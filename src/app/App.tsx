@@ -38,6 +38,8 @@ export function App() {
   const { theme, draft, toggleStep, setFocus } = useStore()
   // Language of the dictionary shown instead of the translation steps, if any.
   const [dictionaryLanguage, setDictionaryLanguage] = useState<string | null>(null)
+  // Whether the sidebar drawer is open; it only is a drawer on small screens.
+  const [sidebarOpen, setSidebarOpen] = useState(false)
 
   // The theme class lives on <html> so the CSS variables apply to the whole page.
   useEffect(() => {
@@ -74,7 +76,33 @@ export function App() {
 
   return (
     <div className="flex h-full flex-col md:flex-row">
-      <Sidebar dictionary={dictionaryLanguage} onOpenDictionary={setDictionaryLanguage} onLeaveDictionary={() => setDictionaryLanguage(null)} />
+      <header className="flex shrink-0 items-center border-b border-(--line) bg-(--surface) px-2 py-1.5 md:hidden">
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          aria-label="Open the menu"
+          aria-expanded={sidebarOpen}
+          aria-controls="sidebar"
+          className="grid size-9 place-items-center rounded-md text-(--muted) hover:text-(--text)"
+        >
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </header>
+      {sidebarOpen && <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-30 bg-black/50 md:hidden" aria-hidden />}
+      <Sidebar
+        open={sidebarOpen}
+        dictionary={dictionaryLanguage}
+        onOpenDictionary={(language) => {
+          setDictionaryLanguage(language)
+          setSidebarOpen(false)
+        }}
+        onLeaveDictionary={() => {
+          setDictionaryLanguage(null)
+          setSidebarOpen(false)
+        }}
+      />
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
         {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
         {dictionaryLanguage ? (

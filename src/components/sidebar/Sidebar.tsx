@@ -7,6 +7,8 @@ import { languagesSummary, usedLanguages } from '../../features/translation/lang
 import { useStore, type HistoryEntry } from '../../store/useStore'
 
 interface Props {
+  /** Whether the drawer is open on small screens; from the md breakpoint up the sidebar is always shown. */
+  open: boolean
   /** Language of the dictionary shown in the main area, if one is open. */
   dictionary: string | null
   onOpenDictionary: (language: string) => void
@@ -14,7 +16,7 @@ interface Props {
   onLeaveDictionary: () => void
 }
 
-export function Sidebar({ dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
+export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
   const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
 
   const [backupOpen, setBackupOpen] = useState(false)
@@ -76,7 +78,12 @@ export function Sidebar({ dictionary, onOpenDictionary, onLeaveDictionary }: Pro
   )
 
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-4 border-b border-(--line) bg-(--surface) p-4 md:h-full md:w-64 md:border-r md:border-b-0">
+    <aside
+      id="sidebar"
+      className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col gap-4 border-r border-(--line) bg-(--surface) p-4 transition-[transform,visibility] duration-200 md:static md:z-auto md:h-full md:w-64 md:max-w-none md:shrink-0 md:translate-x-0 md:visible ${
+        open ? 'translate-x-0' : 'invisible -translate-x-full'
+      }`}
+    >
       <button type="button" onClick={startNew} className="rounded-md bg-(--accent) px-3 py-2 text-sm font-medium text-(--accent-ink)">
         New translation
       </button>
@@ -131,7 +138,7 @@ export function Sidebar({ dictionary, onOpenDictionary, onLeaveDictionary }: Pro
       <section aria-label="Dictionaries" className="border-t border-(--line) pt-3">
         <h2 className="mb-2 text-sm font-medium text-(--muted)">Dictionaries</h2>
         {dictionaryLanguages.length === 0 ? (
-          <p className="text-sm text-(--muted)">A dictionary is created for every language you use.</p>
+          <p className="text-sm text-(--muted)">A dictionary is created for every language you translate to (as long as you add words to it).</p>
         ) : (
           <ul className="max-h-32 space-y-1 overflow-y-auto">
             {dictionaryLanguages.map((language) => (
