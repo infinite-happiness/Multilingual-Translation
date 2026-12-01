@@ -46,6 +46,15 @@ export function IntroStep() {
       </section>
 
       <section className="rounded-lg border border-(--line) p-4">
+        <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Efficiency</h3>
+        <p className="max-w-prose">
+          The purpose of this software is to save time. Even if it takes some time to learn, it should save time once you learn it.
+          When using this software the work that AI has to do is separated from what the computer can do by itself.
+          The result is that you can use the AI less for each chapter, so you will have more AI credits for doing other work.
+        </p>
+      </section>
+
+      <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Dictionary</h3>
         <p className="max-w-prose">
           Furthermore, this software helps you create a dictionary, so that you can keep track of how words are translated throughout multiple
