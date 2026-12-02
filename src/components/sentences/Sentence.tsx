@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TrashIcon } from '../TrashIcon'
 import { splitWords } from '../../features/translation/words'
 import type { Tone } from '../../features/dictionary/tones'
 
@@ -24,6 +25,8 @@ interface Props {
   text: string
   /** When given, the sentence is shown expanded: original and translation badges plus actions. */
   expanded?: ExpandedProps
+  /** When given, the sentence is not expanded and has a trash button that calls it. */
+  onDelete?: () => void
 }
 
 const numberBadge = 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-(--bg) text-xs font-medium tabular-nums text-(--accent)'
@@ -34,7 +37,7 @@ const fieldLayer = 'col-start-1 row-start-1 h-full w-full whitespace-pre-wrap br
 const toneColor = (tone: Tone) => ({ color: `var(--tone-${tone})` })
 
 /** A single sentence shown as a badge, the unit the sentence-by-sentence translation works with. */
-export function Sentence({ number, text, expanded }: Props) {
+export function Sentence({ number, text, expanded, onDelete }: Props) {
   // The comment field is shown when the sentence has a comment or the comment button was pressed.
   const [commentOpen, setCommentOpen] = useState(!!expanded?.comment)
 
@@ -42,7 +45,18 @@ export function Sentence({ number, text, expanded }: Props) {
     return (
       <div className="flex items-start gap-3 rounded-lg border border-(--line) bg-(--raised) px-3 py-2">
         <span className={numberBadge}>{number}</span>
-        <span className="min-w-0 break-words leading-relaxed">{text}</span>
+        <span className="min-w-0 flex-1 break-words leading-relaxed">{text}</span>
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            title="Remove sentence"
+            aria-label={`Remove sentence ${number}`}
+            className="mt-0.5 shrink-0 rounded p-1 text-(--muted) hover:text-(--tone-red) focus-visible:outline-2 focus-visible:outline-(--accent)"
+          >
+            <TrashIcon />
+          </button>
+        )}
       </div>
     )
   }

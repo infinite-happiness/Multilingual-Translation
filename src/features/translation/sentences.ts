@@ -43,6 +43,15 @@ export function paragraphStarts(paragraphs: string[][]): number[] {
   })
 }
 
+/** Removes sentence number `n` (starting at 1) from a sentence list; a paragraph left without sentences is removed as well. */
+export function removeSentence(list: string, n: number): string {
+  const paragraphs = parseSentences(list)
+  const starts = paragraphStarts(paragraphs)
+  return formatParagraphs(
+    paragraphs.map((paragraph, i) => paragraph.filter((_, j) => starts[i] + j + 1 !== n)).filter((paragraph) => paragraph.length > 0),
+  )
+}
+
 /**
  * The number of the sentence to work on next: the first one without any translation text, and once every
  * sentence has text, the first one that is not completed yet. Undefined when every sentence is completed.

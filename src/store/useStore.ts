@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { nextStep, type StepKey } from '../features/translation/steps'
-import { sentencesText } from '../features/translation/sentences'
+import { removeSentence, sentencesText } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
 import { emptyPublishing, type Publishing } from '../features/translation/publishing'
 import { startsCapitalized, wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
@@ -129,6 +129,8 @@ interface Store {
   setTranslation: (n: number, text: string) => void
   setCompleted: (n: number, completed: boolean) => void
   setComment: (n: number, comment: string) => void
+  /** Removes a sentence and moves the translations of the sentences after it down by one number. */
+  deleteSentence: (n: number) => void
   confirmTranslate: () => void
   confirmErrors: () => void
   newDraft: () => void
@@ -341,6 +343,17 @@ export const useStore = create<Store>()(
           const previous = s.draft.translations[n]
           const translations = { ...s.draft.translations, [n]: { text: previous?.text ?? '', completed: previous?.completed ?? false, comment } }
           const draft = { ...s.draft, translations }
+          return { draft, history: syncEntry(s.history, draft) }
+        }),
+      // Translations are keyed by sentence number, so the ones after the removed sentence move down by one.
+      deleteSentence: (n) =>
+        set((s) => {
+          const translations = Object.fromEntries(
+            Object.entries(s.draft.translations)
+              .filter(([key]) => Number(key) !== n)
+              .map(([key, value]) => [Number(key) > n ? Number(key) - 1 : Number(key), value]),
+          )
+          const draft = { ...s.draft, sentences: removeSentence(s.draft.sentences, n), translations }
           return { draft, history: syncEntry(s.history, draft) }
         }),
       confirmErrors: () =>
