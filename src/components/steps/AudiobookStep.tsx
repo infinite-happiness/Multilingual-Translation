@@ -19,19 +19,19 @@ const PROMPTS = [
     id: 'narrator',
     title: 'Calm',
     text: (inLanguage: string) =>
-      `Read in ${inLanguage}, soothing, calming and relaxed.`,
+      `Read ${inLanguage}, soothing, calming and relaxed.`,
   },
   {
     id: 'meditative',
     title: 'Meditative',
     text: (inLanguage: string) =>
-      `Read in ${inLanguage}, spiritual, youthful, epic, soothing, calming and harmonic.`,
+      `Read ${inLanguage}, spiritual, youthful, epic, soothing, calming and harmonic.`,
   },
   {
     id: 'persuasive',
     title: 'Persuasive',
     text: (inLanguage: string) =>
-      `Read in ${inLanguage}, blockbuster trailer style, emotional, youthful, epic, soothing, calming and relaxed`,
+      `Read ${inLanguage}, blockbuster trailer style, emotional, youthful, epic, soothing, calming and relaxed`,
   },
 ]
 
