@@ -30,3 +30,18 @@ export function numberedTranslations(translations: Record<number, SentenceTransl
 /** The prompt for checking the translation for errors, followed by the numbered sentences. */
 export const errorCheckPrompt = (language: string, lines: string[]) =>
   `Find spelling, formatting and grammatical errors in this ${language} text. Only list the sentences that have errors, and keep their numbers.\n\n${lines.join('\n')}`
+
+/** Splits the numbered lines into parts of at most `size` sentences, in order; without a size everything is one part. */
+export function splitLines(lines: string[], size: number | null): string[][] {
+  const step = size ?? lines.length
+  const parts: string[][] = []
+  for (let i = 0; i < lines.length; i += step) parts.push(lines.slice(i, i + step))
+  return parts
+}
+
+/** The sentence numbers a part of numbered lines covers, such as "1 - 25", or just "7" for a part with one sentence. */
+export function sentenceRange(part: string[]): string {
+  const first = parseInt(part[0])
+  const last = parseInt(part[part.length - 1])
+  return first === last ? `${first}` : `${first} - ${last}`
+}
