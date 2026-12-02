@@ -123,7 +123,8 @@ interface Store {
   confirmTitle: (title: string, publishing: Publishing, useFolderPublishing: boolean) => void
   confirmFolder: (folder: string) => void
   confirmLanguages: (language: string, sourceLanguages: SourceLanguage[], useFolderLanguages: boolean) => void
-  confirmText: (text: string) => void
+  /** Sets the text; translations pasted with it are added to the sentences without any translation of their own. */
+  confirmText: (text: string, translations?: Record<number, SentenceTranslation>) => void
   confirmSheet: (text: string, sentences: string, translations: Record<number, SentenceTranslation>) => void
   confirmSentences: () => void
   setTranslation: (n: number, text: string) => void
@@ -131,6 +132,8 @@ interface Store {
   setComment: (n: number, comment: string) => void
   /** Removes a sentence and moves the translations of the sentences after it down by one number. */
   deleteSentence: (n: number) => void
+  /** Deletes every translation of the open draft and keeps its sentences. */
+  clearTranslations: () => void
   confirmTranslate: () => void
   confirmErrors: () => void
   newDraft: () => void
@@ -306,13 +309,14 @@ export const useStore = create<Store>()(
           )
           return { languages: s.languages.includes(language) ? s.languages : [language, ...s.languages], folderLanguages, draft, history }
         }),
-      confirmText: (text) =>
+      confirmText: (text, translations) =>
         set((s) => {
           // The sentence list is only rebuilt when the text changed, so a list from the AI is not overwritten.
           const rebuilt = !(text === s.draft.text && s.draft.sentences)
           const sentences = rebuilt ? sentencesText(text) : s.draft.sentences
           const base = { ...completeStep(s.draft, 'text'), text, sentences }
-          const draft = rebuilt ? resetTranslations(base) : base
+          const reset = rebuilt ? resetTranslations(base) : base
+          const draft = translations ? { ...reset, translations: { ...reset.translations, ...translations } } : reset
           return { history: upsertEntry(s.history, draft), draft }
         }),
       // Data pasted from a Google Sheet replaces the text, the sentence list and the translations.
@@ -354,6 +358,11 @@ export const useStore = create<Store>()(
               .map(([key, value]) => [Number(key) > n ? Number(key) - 1 : Number(key), value]),
           )
           const draft = { ...s.draft, sentences: removeSentence(s.draft.sentences, n), translations }
+          return { draft, history: syncEntry(s.history, draft) }
+        }),
+      clearTranslations: () =>
+        set((s) => {
+          const draft = resetTranslations(s.draft)
           return { draft, history: syncEntry(s.history, draft) }
         }),
       confirmErrors: () =>

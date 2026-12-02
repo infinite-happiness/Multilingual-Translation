@@ -1,18 +1,27 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { splitPromptWithText } from '../../features/translation/prompts'
-import { formatParagraphs } from '../../features/translation/sentences'
+import { formatParagraphs, parseSentences, splitParagraphs } from '../../features/translation/sentences'
 import { parseSheetPaste } from '../../features/translation/sheetPaste'
+import { matchTranslation } from '../../features/translation/translationPaste'
 import { useCopy } from '../../lib/useCopy'
 import { focusOpenStep } from '../../lib/scroll'
+import { ConfirmDialog } from '../ConfirmDialog'
 
 const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed outline-none focus:border-(--accent)'
 const primary = 'rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40'
 const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:opacity-40'
 
+/** How many mismatching paragraphs are described in detail before the rest is summarized. */
+const MAX_LISTED_MISMATCHES = 3
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
+
 export function PasteStep() {
-  const { draft, confirmText, confirmSheet } = useStore()
+  const { draft, confirmText, confirmSheet, clearTranslations } = useStore()
   const [text, setText] = useState(draft.text)
+  const [translation, setTranslation] = useState('')
+  const [clearing, setClearing] = useState(false)
   const [sheet, setSheet] = useState('')
   const { copy, label } = useCopy<'prompt'>()
 
@@ -23,13 +32,29 @@ export function PasteStep() {
   const completedCount = Object.values(pasted.translations).filter((t) => t.completed).length
   const sheetValid = sentenceCount > 0
 
-  const useText = () => {
-    confirmText(text)
+  const hasTranslations = Object.values(draft.translations).some((t) => t.text.trim())
+  // The paragraphs the translation is matched to: the existing sentence list when the text is unchanged, as confirmText keeps it.
+  const target = useMemo(
+    () => (text === draft.text && draft.sentences ? parseSentences(draft.sentences) : splitParagraphs(text)),
+    [text, draft.text, draft.sentences],
+  )
+  const match = useMemo(
+    () => (translation.trim() && !hasTranslations ? matchTranslation(target, splitParagraphs(translation)) : null),
+    [translation, hasTranslations, target],
+  )
+  const importCount = match ? Object.keys(match.translations).length : 0
+
+  const useText = (withTranslation: boolean) => {
+    confirmText(text, withTranslation && match ? match.translations : undefined)
     focusOpenStep()
   }
   const useSheet = () => {
     confirmSheet(pasted.paragraphs.map((paragraph) => paragraph.join('\n')).join('\n\n'), formatParagraphs(pasted.paragraphs), pasted.translations)
     focusOpenStep()
+  }
+  const deleteTranslations = () => {
+    clearTranslations()
+    setClearing(false)
   }
 
   return (
@@ -39,12 +64,84 @@ export function PasteStep() {
           Paste normal text
         </label>
         <p className="max-w-prose leading-relaxed text-(--muted)">
-          If you're starting a new translation, paste the text here.
+          Paste normal text here (from a PDF, website, text document, et.c.). Do not paste spreadsheet data here.
         </p>
         <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} rows={4} className={field} />
-        <button type="button" onClick={useText} disabled={!text.trim()} className={primary}>
-          Use this text
-        </button>
+
+        <label htmlFor="translation" className="block pt-2 font-medium">
+          Paste an existing translation (optional)
+        </label>
+        <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
+          If the text is already translated, completely or only the first part, paste the translation here. It is matched to the text above, paragraph by paragraph, and its sentences are not marked as completed.
+        </p>
+        <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
+          Do not paste spreadsheet data here.
+        </p>
+        {hasTranslations && (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-(--muted)">A translation already exists for this text.</p>
+            <button type="button" onClick={() => setClearing(true)} className={secondary}>
+              Delete existing translations
+            </button>
+          </div>
+        )}
+        <textarea
+          id="translation"
+          value={translation}
+          onChange={(e) => setTranslation(e.target.value)}
+          disabled={hasTranslations || !text.trim()}
+          rows={4}
+          placeholder={text.trim() ? 'Paste the translation here' : 'Paste the text above first'}
+          className={`${field} placeholder:text-(--muted) placeholder:opacity-60 disabled:opacity-40`}
+        />
+        {match && (
+          <div className="space-y-1 text-sm">
+            {importCount === 0 ? (
+              <p className="text-(--tone-red)">
+                {target.length === 0
+                  ? 'There is no text to match the translation to.'
+                  : 'No paragraph of the translation could be matched to the text above.'}
+              </p>
+            ) : (
+              <p className="text-(--muted)">
+                {plural(match.matched, 'paragraph', 'paragraphs')} of {target.length} will get a translation ({plural(importCount, 'sentence', 'sentences')}).
+                {match.pastedParagraphs < target.length && ' The remaining paragraphs stay untranslated.'}
+              </p>
+            )}
+            {match.mismatches.slice(0, MAX_LISTED_MISMATCHES).map((m) => (
+              <p key={m.paragraph} className="text-(--tone-orange)">
+                Paragraph {m.paragraph} does not match: the text has {plural(m.originalSentences, 'sentence', 'sentences')}, but the translation has {m.translationSentences}.
+                The text starts with “{m.originalStart}” and the translation with “{m.translationStart}”.
+              </p>
+            ))}
+            {match.mismatches.length > MAX_LISTED_MISMATCHES && (
+              <p className="text-(--tone-orange)">
+                And {plural(match.mismatches.length - MAX_LISTED_MISMATCHES, 'more paragraph', 'more paragraphs')} that do not match.
+              </p>
+            )}
+            {match.mismatches.length > 0 && (
+              <p className="text-(--muted)">
+                Paragraphs that do not match are left untranslated. To import none of the translation, use the second button below.
+              </p>
+            )}
+            {match.extraParagraphs > 0 && (
+              <p className="text-(--tone-orange)">
+                The translation has {plural(match.extraParagraphs, 'paragraph', 'paragraphs')} more than the text; they are ignored.
+              </p>
+            )}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => useText(true)} disabled={!text.trim()} className={primary}>
+            {importCount > 0 ? 'Use this text and the translation' : 'Use this text'}
+          </button>
+          {match && match.mismatches.length > 0 && (
+            <button type="button" onClick={() => useText(false)} disabled={!text.trim()} className={secondary}>
+              Use this text without the translation
+            </button>
+          )}
+        </div>
       </section>
 
       <section className="space-y-3">
@@ -97,6 +194,10 @@ export function PasteStep() {
           Use this sheet data
         </button>
       </section>
+
+      <ConfirmDialog open={clearing} title="Delete existing translations?" confirmLabel="Delete" onConfirm={deleteTranslations} onClose={() => setClearing(false)}>
+        <p>Are you sure you want to delete all translations of this text? This cannot be undone.</p>
+      </ConfirmDialog>
     </div>
   )
 }
