@@ -28,10 +28,6 @@ create a placeholder, collapsed by default, with instructions for a sign in, goo
 # Google Sheet Referneces
 Google sheet should only be referenced in its own topic, in other places spreadsheet and tsv should be changed as applied. Make this a separate cleanup step.
 
-# Sentence-by-sentence
-- A toggle buttons that shows all/show only sentences with comments
-- A filter button so that i can search for characters, and if they appear (strip diacritics) in any language display that sentence
-
 # Dictionary
 There needs to be referenced words, so that i can see the same entry when clicking manifest or manifests, or if i link reflect with clearly-reflected i will see reflect. so i should be able to type the word it links to, and click if it exists or create.
 

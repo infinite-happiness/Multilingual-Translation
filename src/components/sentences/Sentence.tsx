@@ -64,10 +64,10 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
   const { translation, completed, comment } = expanded
   const hasComment = comment.trim() !== ''
   const showComment = commentOpen || hasComment
-  // A comment makes the frame red, whether or not the sentence is completed.
-  const frame = hasComment ? 'border-(--tone-red)' : completed ? 'border-(--accent)' : 'border-(--line)'
+  // A comment makes the frame and the background reddish, whether or not the sentence is completed.
+  const frame = hasComment ? 'border-(--tone-red) bg-(--tone-red)/15' : completed ? 'border-(--accent) bg-(--raised)' : 'border-(--line) bg-(--raised)'
   return (
-    <div className={`space-y-3 rounded-lg border bg-(--raised) p-3 ${frame}`}>
+    <div className={`space-y-3 rounded-lg border p-3 ${frame}`}>
       <div className="flex items-start gap-3">
         <span className={numberBadge}>{completed ? '✓' : number}</span>
         <div className="min-w-0 flex-1 space-y-2">

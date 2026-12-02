@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { nextSentenceToTranslate, paragraphStarts, parseSentences } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
+import { searchKey } from '../../features/translation/search'
 import { languageTones } from '../../features/dictionary/tones'
 import { wordKey } from '../../features/dictionary/types'
 import { copyText } from '../../lib/clipboard'
@@ -15,6 +16,11 @@ export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
+  // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
+  // when a filter changes and not while a sentence is edited, so a sentence does not disappear while you type in it.
+  const [query, setQuery] = useState('')
+  const [commentsOnly, setCommentsOnly] = useState(false)
+  const [visible, setVisible] = useState<Set<number> | null>(null)
 
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const tones = useMemo(
@@ -35,6 +41,28 @@ export function TranslateStep() {
   const completed = Object.values(draft.translations).filter((t) => t.completed).length
   const allCompleted = total > 0 && completed === total
 
+  // Applies the filters: the search text is looked for in the original sentence, its translation and its comment.
+  const applyFilter = (nextQuery: string, nextCommentsOnly: boolean) => {
+    setQuery(nextQuery)
+    setCommentsOnly(nextCommentsOnly)
+    const needle = searchKey(nextQuery.trim())
+    if (!needle && !nextCommentsOnly) {
+      setVisible(null)
+      return
+    }
+    const passing = new Set<number>()
+    paragraphs.forEach((paragraph, i) =>
+      paragraph.forEach((sentence, j) => {
+        const n = starts[i] + j + 1
+        const translation = draft.translations[n]
+        if (nextCommentsOnly && !translation?.comment?.trim()) return
+        if (needle && ![sentence, translation?.text ?? '', translation?.comment ?? ''].some((part) => searchKey(part).includes(needle))) return
+        passing.add(n)
+      }),
+    )
+    setVisible(passing)
+  }
+
   const copyPrompt = async (n: number, sentence: string) => {
     if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
     setCopied(n)
@@ -43,7 +71,14 @@ export function TranslateStep() {
 
   const nextToTranslate = nextSentenceToTranslate(draft.translations, total)
   const continueTranslating = () => {
-    if (nextToTranslate) focusTranslation(nextToTranslate)
+    if (!nextToTranslate) return
+    // A sentence hidden by a filter is not on the page, so the filters are cleared before going to it.
+    if (visible && !visible.has(nextToTranslate)) {
+      applyFilter('', false)
+      requestAnimationFrame(() => focusTranslation(nextToTranslate))
+    } else {
+      focusTranslation(nextToTranslate)
+    }
   }
   const finish = () => {
     confirmTranslate()
@@ -62,6 +97,7 @@ export function TranslateStep() {
     <div id="translate-step" className="space-y-4">
       <p className="text-sm text-(--muted)">
         {completed} of {total} {total === 1 ? 'sentence' : 'sentences'} completed.
+        {visible && ` ${visible.size} of ${total} shown.`}
       </p>
 
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
@@ -74,6 +110,22 @@ export function TranslateStep() {
             Continue translating
           </button>
         )}
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => applyFilter(e.target.value, commentsOnly)}
+          placeholder="Search sentences"
+          aria-label="Search the original sentences, the translations and the comments"
+          className="min-w-40 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-sm outline-none focus:border-(--accent) [&::-webkit-search-cancel-button]:cursor-pointer"
+        />
+        <button
+          type="button"
+          aria-pressed={commentsOnly}
+          onClick={() => applyFilter(query, !commentsOnly)}
+          className={commentsOnly ? 'rounded-md border border-(--tone-red) bg-(--tone-red)/15 px-4 py-2 text-sm' : secondary}
+        >
+          Only sentences with comments
+        </button>
       </StepActions>
 
       <div>
@@ -86,36 +138,43 @@ export function TranslateStep() {
           <li>Click a word in the original language(s) to add it to a dictionary and glossary. The dictionaries contain all words translated into a language, whereas glossaries only contain words that belong to a translated text or folder. This way you can user the same dictionary for translating many books, and only add the words that belong to a book to its glossary.</li>
         </ul>
 
-        {paragraphs.map((paragraph, i) => (
-          <Paragraph key={i} index={i + 1} total={paragraphs.length} firstSentence={starts[i] + 1} sentenceCount={paragraph.length} totalSentences={total}>
-            {paragraph.map((sentence, j) => {
-              // The sentence number is also the key of its translation.
-              const n = starts[i] + j + 1
-              const translation = draft.translations[n]
-              return (
-                <li key={j}>
-                  <Sentence
-                    number={n}
-                    text={sentence}
-                    expanded={{
-                      translation: translation?.text ?? '',
-                      completed: translation?.completed ?? false,
-                      promptCopied: copied === n,
-                      onTranslationChange: (text) => setTranslation(n, text),
-                      onCompletedChange: (value) => setCompleted(n, value),
-                      comment: translation?.comment ?? '',
-                      onCommentChange: (text) => setComment(n, text),
-                      onCopyPrompt: () => copyPrompt(n, sentence),
-                      onWordClick: setWord,
-                      originalTone: (word) => toneOf(word, false),
-                      translationTone: (word) => toneOf(word, true),
-                    }}
-                  />
-                </li>
-              )
-            })}
-          </Paragraph>
-        ))}
+        {visible?.size === 0 && <p className="text-sm text-(--muted)">No sentences match the filters.</p>}
+
+        {paragraphs.map((paragraph, i) => {
+          // A paragraph without any sentence that passes the filters is left out.
+          if (visible && !paragraph.some((_, j) => visible.has(starts[i] + j + 1))) return null
+          return (
+            <Paragraph key={i} index={i + 1} total={paragraphs.length} firstSentence={starts[i] + 1} sentenceCount={paragraph.length} totalSentences={total}>
+              {paragraph.map((sentence, j) => {
+                // The sentence number is also the key of its translation.
+                const n = starts[i] + j + 1
+                if (visible && !visible.has(n)) return null
+                const translation = draft.translations[n]
+                return (
+                  <li key={j}>
+                    <Sentence
+                      number={n}
+                      text={sentence}
+                      expanded={{
+                        translation: translation?.text ?? '',
+                        completed: translation?.completed ?? false,
+                        promptCopied: copied === n,
+                        onTranslationChange: (text) => setTranslation(n, text),
+                        onCompletedChange: (value) => setCompleted(n, value),
+                        comment: translation?.comment ?? '',
+                        onCommentChange: (text) => setComment(n, text),
+                        onCopyPrompt: () => copyPrompt(n, sentence),
+                        onWordClick: setWord,
+                        originalTone: (word) => toneOf(word, false),
+                        translationTone: (word) => toneOf(word, true),
+                      }}
+                    />
+                  </li>
+                )
+              })}
+            </Paragraph>
+          )
+        })}
       </div>
 
       {allCompleted && finishButton}
