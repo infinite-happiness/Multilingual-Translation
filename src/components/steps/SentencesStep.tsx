@@ -6,6 +6,7 @@ import { focusTranslation, scrollIntoView } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { StepActions } from './StepBar'
 
 export function SentencesStep() {
   const { draft, confirmSentences, deleteSentence } = useStore()
@@ -46,8 +47,8 @@ export function SentencesStep() {
         {paragraphs.length === 1 ? 'paragraph' : 'paragraphs'}.
       </p>
 
-      {/* Sticks to the top of the page while the (long) list scrolls underneath. */}
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3">
+      {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
+      <StepActions>
         {/*
         <button
           type="button"
@@ -60,7 +61,7 @@ export function SentencesStep() {
         <button type="button" onClick={finish} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">
           Done - Sentences look correct
         </button>
-      </div>
+      </StepActions>
 
       <div>
         {paragraphs.map((paragraph, i) => (

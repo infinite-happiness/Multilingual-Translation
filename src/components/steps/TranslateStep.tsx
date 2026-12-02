@@ -1,21 +1,20 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { nextSentenceToTranslate, paragraphStarts, parseSentences } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
 import { languageTones } from '../../features/dictionary/tones'
 import { wordKey } from '../../features/dictionary/types'
 import { copyText } from '../../lib/clipboard'
-import { focusOpenStep, focusTranslation, scrollIntoView } from '../../lib/scroll'
+import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { WordDialog } from '../dictionary/WordDialog'
+import { StepActions } from './StepBar'
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, confirmTranslate, toggleStep } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
-  const root = useRef<HTMLDivElement>(null)
-  const bottom = useRef<HTMLDivElement>(null)
 
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const tones = useMemo(
@@ -57,29 +56,16 @@ export function TranslateStep() {
     </button>
   )
 
-  // The step card that wraps this step, used as the "top" of the long list.
-  const card = () => root.current?.closest('section')
-  const goTop = () => {
-    const el = card()
-    if (el) scrollIntoView(el, 'start')
-  }
-  const goBottom = () => bottom.current && scrollIntoView(bottom.current, 'end')
-  // Collapses the step and keeps its (now short) card in view instead of leaving the page scrolled far below it.
-  const minimize = () => {
-    const el = card()
-    toggleStep('translate')
-    if (el) requestAnimationFrame(() => scrollIntoView(el, 'nearest'))
-  }
   const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
 
   return (
-    <div ref={root} id="translate-step" className="space-y-4">
+    <div id="translate-step" className="space-y-4">
       <p className="text-sm text-(--muted)">
         {completed} of {total} {total === 1 ? 'sentence' : 'sentences'} completed.
       </p>
 
-      {/* Sticks to the top of the page while the (long) list scrolls underneath. */}
-      <div className="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3">
+      {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
+      <StepActions>
         {/* Once every sentence is completed, finishing the step takes the place of continuing. */}
         {allCompleted ? (
           finishButton
@@ -88,16 +74,7 @@ export function TranslateStep() {
             Continue translating
           </button>
         )}
-        <button type="button" onClick={goTop} className={secondary}>
-          Go to top
-        </button>
-        <button type="button" onClick={goBottom} className={secondary}>
-          Go to bottom
-        </button>
-        <button type="button" onClick={minimize} className={secondary}>
-          Minimize
-        </button>
-      </div>
+      </StepActions>
 
       <div>
         <ul className="max-w-prose list-disc space-y-2 pl-5 pb-10 marker:text-(--accent)">
@@ -142,9 +119,6 @@ export function TranslateStep() {
       </div>
 
       {allCompleted && finishButton}
-
-      {/* The end of the list, which "Go to bottom" scrolls to. */}
-      <div ref={bottom} />
 
       <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
     </div>

@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { scrollIntoView } from '../../lib/scroll'
+import { StepBarSlot } from './StepBar'
 
 interface Props {
   n: number
@@ -10,11 +12,45 @@ interface Props {
   children?: ReactNode
 }
 
+const navButton = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
+
 /** Collapsible wrapper shared by every step; collapsed cards form a compact vertical list. */
 export function StepCard({ n, title, status, open, summary, onToggle, children }: Props) {
   const locked = status === 'locked' || status === 'unbuilt'
+  const shown = open && !locked
+  const card = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const bottom = useRef<HTMLDivElement>(null)
+  // Where a step can put its own buttons in the sticky bar (see StepActions).
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  // Whether the open step is taller than the window, which is when it gets the navigation buttons.
+  const [tall, setTall] = useState(false)
+
+  useEffect(() => {
+    const el = body.current
+    if (!el) return
+    const measure = () => setTall(el.offsetHeight > window.innerHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    window.addEventListener('resize', measure)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [shown])
+
+  const goTop = () => card.current && scrollIntoView(card.current, 'start')
+  const goBottom = () => bottom.current && scrollIntoView(bottom.current, 'end')
+  // Collapses the step and keeps its (now short) card in view instead of leaving the page scrolled far below it.
+  const minimize = () => {
+    const el = card.current
+    onToggle()
+    if (el) requestAnimationFrame(() => scrollIntoView(el, 'nearest'))
+  }
+
   return (
-    <section data-step-open={open && !locked ? '' : undefined} className="rounded-lg border border-(--line) bg-(--surface)">
+    <section ref={card} data-step-open={shown ? '' : undefined} className="rounded-lg border border-(--line) bg-(--surface)">
       <button
         type="button"
         onClick={onToggle}
@@ -42,7 +78,32 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
           </span>
         )}
       </button>
-      {open && !locked && <div className="border-t border-(--line) px-4 py-4">{children}</div>}
+      {shown && (
+        <div className="border-t border-(--line) px-4 py-4">
+          {/* Sticks to the top of the page while a long step scrolls underneath; hidden while it holds no buttons. */}
+          <div className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 [&:not(:has(button))]:hidden">
+            <div ref={setSlot} className="contents" />
+            {tall && (
+              <>
+                <button type="button" onClick={goTop} className={navButton}>
+                  Go to top
+                </button>
+                <button type="button" onClick={goBottom} className={navButton}>
+                  Go to bottom
+                </button>
+                <button type="button" onClick={minimize} className={navButton}>
+                  Minimize
+                </button>
+              </>
+            )}
+          </div>
+          <StepBarSlot.Provider value={slot}>
+            <div ref={body}>{children}</div>
+          </StepBarSlot.Provider>
+          {/* The end of the step, which "Go to bottom" scrolls to. */}
+          <div ref={bottom} />
+        </div>
+      )}
     </section>
   )
 }
