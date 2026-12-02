@@ -21,7 +21,7 @@ export function PasteStep() {
   const translationCount = Object.values(pasted.translations).filter((t) => t.text).length
   const commentCount = Object.values(pasted.translations).filter((t) => t.comment).length
   const completedCount = Object.values(pasted.translations).filter((t) => t.completed).length
-  const sheetValid = sentenceCount > 0 && pasted.columns <= 4
+  const sheetValid = sentenceCount > 0
 
   const useText = () => {
     confirmText(text)
@@ -77,14 +77,21 @@ export function PasteStep() {
           className={`${field} placeholder:text-(--muted) placeholder:opacity-60`}
         />
         {sheet.trim() && (
-          <p className="text-sm text-(--muted)">
-            {pasted.columns > 4
-              ? 'More than four columns were pasted. Paste the original, and optionally the translation, the comment and completed.'
-              : sentenceCount === 0
-                ? 'No sentences found in the pasted data.'
-                : `${sentenceCount} ${sentenceCount === 1 ? 'sentence' : 'sentences'} in ${pasted.paragraphs.length} ${pasted.paragraphs.length === 1 ? 'paragraph' : 'paragraphs'
-                }${translationCount > 0 ? `, ${translationCount} with a translation` : ''}${commentCount > 0 ? `, ${commentCount} with a comment` : ''}${completedCount > 0 ? `, ${completedCount} completed` : ''}.`}
-          </p>
+          <>
+            {sentenceCount === 0 ? (
+              <p className="text-sm text-(--tone-red)">No sentences found in the pasted data.</p>
+            ) : (
+              <p className="text-sm text-(--muted)">
+                {`${sentenceCount} ${sentenceCount === 1 ? 'sentence' : 'sentences'} in ${pasted.paragraphs.length} ${pasted.paragraphs.length === 1 ? 'paragraph' : 'paragraphs'
+                  }${translationCount > 0 ? `, ${translationCount} with a translation` : ''}${commentCount > 0 ? `, ${commentCount} with a comment` : ''}${completedCount > 0 ? `, ${completedCount} completed` : ''}.`}
+              </p>
+            )}
+            {sentenceCount > 0 && pasted.columns > 4 && (
+              <p className="text-sm text-(--tone-orange)">
+                More than four columns were pasted. Only the first four are used: the original, translation, comment and completed.
+              </p>
+            )}
+          </>
         )}
         <button type="button" onClick={useSheet} disabled={!sheetValid} className={primary}>
           Use this sheet data
