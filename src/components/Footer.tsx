@@ -18,7 +18,7 @@ export function Footer() {
           <img src={WEBSITE_ICON} alt="" className="size-5" />
           <span>Translation</span>
         </a>
-        <a href={FASTING_CALENDAR_URL} target="_blank" rel="noopener noreferrer" title="Fasting Calendar" className={link}>
+        <a href={FASTING_CALENDAR_URL} target="_blank" title="Fasting Calendar" className={link}>
           <img src={FASTING_CALENDAR_ICON} alt="" className="size-5" />
           <span>Fasting</span>
         </a>
