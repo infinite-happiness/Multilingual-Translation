@@ -24,10 +24,26 @@ export interface Dictionary {
   /** Names of the custom fields that every word of this dictionary has. */
   fields: string[]
   words: Record<string, DictWord>
+  /** Words that show the entry of another word: the key of the linking word to the key of that entry. */
+  aliases: Record<string, string>
 }
 
 /** Words are stored under their lower-case form so capital letters do not create duplicate entries. */
 export const wordKey = (word: string) => word.toLowerCase()
+
+/** The entry a word stands for: its own entry, or the entry it is linked to. */
+export function findEntry(dictionary: Dictionary | undefined, word: string): DictWord | undefined {
+  if (!dictionary) return undefined
+  const key = wordKey(word)
+  const target = dictionary.aliases[key]
+  return dictionary.words[key] ?? (target ? dictionary.words[target] : undefined)
+}
+
+/** The words that are linked to an entry, in the order they were linked. */
+export const aliasesOf = (dictionary: Dictionary | undefined, entry: DictWord): string[] =>
+  Object.entries(dictionary?.aliases ?? {})
+    .filter(([, target]) => target === wordKey(entry.word))
+    .map(([alias]) => alias)
 
 /** True when the first letter is a capital, which decides whether a new entry starts as capitalized. */
 export const startsCapitalized = (word: string) => /^\p{Lu}/u.test(word)

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { entryMatches } from '../../features/dictionary/search'
-import { displayWord, type DictWord } from '../../features/dictionary/types'
+import { aliasesOf, displayWord, type DictWord } from '../../features/dictionary/types'
 import { WordCard } from './WordCard'
 import { WordDialog } from './WordDialog'
 import { DictionaryImportDialog } from './DictionaryImportDialog'
@@ -27,8 +27,9 @@ export function DictionaryView({ language, onBack }: Props) {
   const deleteWord = useStore((s) => s.deleteWord)
 
   const words = Object.values(dictionary?.words ?? {}).sort((a, b) => displayWord(a).localeCompare(displayWord(b)))
-  const shown = words.filter((entry) => entryMatches(entry, query))
+  const shown = words.filter((entry) => entryMatches(entry, query, aliasesOf(dictionary, entry)))
   const count = query.trim() ? `${shown.length} of ${words.length}` : `${words.length}`
+  const linkedToDeleted = wordToDelete ? aliasesOf(dictionary, wordToDelete) : []
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -79,7 +80,7 @@ export function DictionaryView({ language, onBack }: Props) {
       ) : (
         <div className="mt-3 space-y-3">
           {shown.map((entry) => (
-            <WordCard key={entry.word.toLowerCase()} entry={entry} fields={dictionary?.fields ?? []} language={language} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} />
+            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} fields={dictionary?.fields ?? []} language={language} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} />
           ))}
         </div>
       )}
@@ -124,6 +125,11 @@ export function DictionaryView({ language, onBack }: Props) {
           This deletes the word with its {wordToDelete?.translations.length ?? 0}{' '}
           {wordToDelete?.translations.length === 1 ? 'translation' : 'translations'}, their examples and its custom field values.
         </p>
+        {linkedToDeleted.length > 0 && (
+          <p>
+            The {linkedToDeleted.length === 1 ? 'word' : 'words'} linked to it ({linkedToDeleted.join(', ')}) will lose {linkedToDeleted.length === 1 ? 'its' : 'their'} link.
+          </p>
+        )}
       </ConfirmDialog>
     </div>
   )

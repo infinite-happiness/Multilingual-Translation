@@ -4,7 +4,7 @@ import { nextSentenceToTranslate, paragraphStarts, parseSentences } from '../../
 import { sentencePrompt } from '../../features/translation/prompts'
 import { searchKey } from '../../features/translation/search'
 import { languageTones } from '../../features/dictionary/tones'
-import { wordKey } from '../../features/dictionary/types'
+import { findEntry } from '../../features/dictionary/types'
 import { copyText } from '../../lib/clipboard'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
@@ -31,7 +31,7 @@ export function TranslateStep() {
   // The color of a word comes from the language of its dictionary entry. Inside a translation only the languages that are
   // kept untranslated are colored, so the rest of the translation stays blue.
   const toneOf = (word: string, onlyUntranslated: boolean) => {
-    const language = dictionary?.words[wordKey(word)]?.language.toLowerCase()
+    const language = findEntry(dictionary, word)?.language.toLowerCase()
     if (!language || (onlyUntranslated && !untranslated.has(language))) return null
     return tones[language] ?? null
   }

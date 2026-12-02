@@ -1,7 +1,7 @@
 import { splitWords } from './words'
 import { sameLanguage } from './languages'
 import { sheetCell } from './sheet'
-import { displayWord, wordKey, type Dictionary } from '../dictionary/types'
+import { displayWord, findEntry, wordKey, type Dictionary } from '../dictionary/types'
 
 export interface GlossaryEntry {
   word: string
@@ -17,9 +17,11 @@ export function glossaryFor(language: string, paragraphs: string[][], dictionary
   for (const sentence of paragraphs.flat()) {
     for (const piece of splitWords(sentence)) {
       if (!piece.word) continue
-      const key = wordKey(piece.text)
-      const entry = dictionary.words[key]
-      if (!entry || seen.has(key) || !sameLanguage(entry.language, language)) continue
+      const entry = findEntry(dictionary, piece.text)
+      if (!entry) continue
+      // A word that is linked to an entry counts as that entry, which is listed once.
+      const key = wordKey(entry.word)
+      if (seen.has(key) || !sameLanguage(entry.language, language)) continue
       seen.add(key)
       entries.push({ word: displayWord(entry), translations: entry.translations.map((t) => t.text).filter(Boolean) })
     }

@@ -117,6 +117,9 @@ interface Store {
   deleteFolder: (name: string) => void
   deleteDictionary: (language: string) => void
   deleteWord: (language: string, word: string) => void
+  /** Makes a word without an entry of its own show the entry `target` (which must exist) instead. */
+  linkWord: (language: string, word: string, target: string) => void
+  unlinkWord: (language: string, word: string) => void
   removeLanguage: (name: string) => void
   importWords: (language: string, entries: DictWord[], newFields: string[]) => void
   confirmIntro: () => void
@@ -187,6 +190,7 @@ const withWordDefaults = (dictionaries: Record<string, Dictionary>): Record<stri
       language,
       {
         ...dictionary,
+        aliases: dictionary.aliases ?? {},
         words: Object.fromEntries(
           Object.entries(dictionary.words).map(([key, w]) => [key, { ...w, capitalized: w.capitalized ?? startsCapitalized(w.word), language: w.language ?? '' }]),
         ),
@@ -223,19 +227,27 @@ export const useStore = create<Store>()(
       // Saves the custom fields of the language's dictionary together with the edited word.
       saveWord: (language, fields, entry) =>
         set((s) => {
-          const words = s.dictionaries[language]?.words ?? {}
-          return { dictionaries: { ...s.dictionaries, [language]: { fields, words: { ...words, [wordKey(entry.word)]: entry } } } }
+          const dictionary = s.dictionaries[language]
+          const key = wordKey(entry.word)
+          // A word that gets an entry of its own stops being linked to another entry.
+          const aliases = Object.fromEntries(Object.entries(dictionary?.aliases ?? {}).filter(([alias]) => alias !== key))
+          return { dictionaries: { ...s.dictionaries, [language]: { fields, words: { ...(dictionary?.words ?? {}), [key]: entry }, aliases } } }
         }),
       // Adds imported words to the language's dictionary; words that already exist are left untouched.
       importWords: (language, entries, newFields) =>
         set((s) => {
-          const dictionary = s.dictionaries[language] ?? { fields: [], words: {} }
+          const dictionary = s.dictionaries[language] ?? { fields: [], words: {}, aliases: {} }
           const words = { ...dictionary.words }
+          const aliases = { ...dictionary.aliases }
           for (const entry of entries) {
-            if (!(wordKey(entry.word) in words)) words[wordKey(entry.word)] = entry
+            const key = wordKey(entry.word)
+            if (!(key in words)) {
+              words[key] = entry
+              delete aliases[key]
+            }
           }
           const fields = [...dictionary.fields, ...newFields.filter((f) => !dictionary.fields.some((x) => x.toLowerCase() === f.toLowerCase()))]
-          return { dictionaries: { ...s.dictionaries, [language]: { fields, words } } }
+          return { dictionaries: { ...s.dictionaries, [language]: { fields, words, aliases } } }
         }),
       // Deleting the open translation leaves a new blank one in its place.
       deleteTranslation: (id) =>
@@ -259,7 +271,26 @@ export const useStore = create<Store>()(
           const dictionary = s.dictionaries[language]
           if (!dictionary) return s
           const words = Object.fromEntries(Object.entries(dictionary.words).filter(([key]) => key !== wordKey(word)))
-          return { dictionaries: { ...s.dictionaries, [language]: { ...dictionary, words } } }
+          // The words that were linked to the deleted entry have nothing to show anymore.
+          const aliases = Object.fromEntries(Object.entries(dictionary.aliases).filter(([, target]) => target !== wordKey(word)))
+          return { dictionaries: { ...s.dictionaries, [language]: { ...dictionary, words, aliases } } }
+        }),
+      linkWord: (language, word, target) =>
+        set((s) => {
+          const dictionary = s.dictionaries[language]
+          if (!dictionary) return s
+          const key = wordKey(word)
+          // A target that is itself a link leads to its own entry, so links never form chains.
+          const targetKey = dictionary.aliases[wordKey(target)] ?? wordKey(target)
+          if (key === targetKey || key in dictionary.words || !(targetKey in dictionary.words)) return s
+          return { dictionaries: { ...s.dictionaries, [language]: { ...dictionary, aliases: { ...dictionary.aliases, [key]: targetKey } } } }
+        }),
+      unlinkWord: (language, word) =>
+        set((s) => {
+          const dictionary = s.dictionaries[language]
+          if (!dictionary) return s
+          const aliases = Object.fromEntries(Object.entries(dictionary.aliases).filter(([alias]) => alias !== wordKey(word)))
+          return { dictionaries: { ...s.dictionaries, [language]: { ...dictionary, aliases } } }
         }),
       // A language button can only be removed while no translation uses the language.
       removeLanguage: (name) =>
@@ -383,11 +414,11 @@ export const useStore = create<Store>()(
     }),
     {
       name: 'translation-tool',
-      version: 11,
+      version: 12,
       // Version 5 added the sentence list (generated for saved texts), version 6 the translations, version 7 the dictionaries,
       // version 8 the source languages (earlier translations assumed English, so they get it ticked),
       // version 9 the capitalized flag and language of dictionary words,
-      // version 10 the shared languages of folders, version 11 the publishing data.
+      // version 10 the shared languages of folders, version 11 the publishing data, version 12 the links between dictionary words.
       migrate: (persisted, version) => {
         const old = version < 4 ? fromNumbers(persisted as Legacy, version) : (persisted as Store)
         return {

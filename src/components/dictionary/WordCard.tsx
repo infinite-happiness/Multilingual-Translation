@@ -5,6 +5,8 @@ interface Props {
   entry: DictWord
   /** Names of the dictionary's custom fields. */
   fields: string[]
+  /** Words that are linked to this entry and show it. */
+  aliases: string[]
   language: string
   /** Opens the dialog for editing this entry. */
   onOpen: () => void
@@ -13,7 +15,7 @@ interface Props {
 }
 
 /** Read-only view of a dictionary entry: translations in priority order with their examples, then the custom fields. */
-export function WordCard({ entry, fields, language, onOpen, onDelete }: Props) {
+export function WordCard({ entry, fields, aliases, language, onOpen, onDelete }: Props) {
   return (
     // The whole card opens the dialog. The word is a real button inside it, so keyboard users can reach it too
     // (its click bubbles up to the card). A click that ends a text selection is ignored so text can still be copied.
@@ -45,6 +47,8 @@ export function WordCard({ entry, fields, language, onOpen, onDelete }: Props) {
           <span className="rounded-full border border-(--line) px-2 py-0.5 text-xs text-(--muted)">{entry.language}</span>
         )}
       </div>
+
+      {aliases.length > 0 && <p className="text-sm text-(--muted)">Linked words: {aliases.join(', ')}</p>}
 
       {entry.translations.length === 0 ? (
         <p className="text-sm text-(--muted)">No translations yet.</p>

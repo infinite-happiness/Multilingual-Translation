@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore, type SourceLanguage } from '../../store/useStore'
-import { displayWord, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
+import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
 import { TranslationItem } from './TranslationItem'
 import { WordOptions } from './WordOptions'
 import { fieldClass, primaryButton, secondaryButton } from './styles'
@@ -10,6 +10,8 @@ interface Props {
   /** True when a new word is being added; the word is then typed in the editor. */
   creating?: boolean
   language: string
+  /** Switches the dialog to the entry of another word, for instance after linking to it. */
+  onNavigate: (word: string) => void
   onClose: () => void
 }
 
@@ -22,15 +24,20 @@ const defaultLanguageFor = (dictionaryLanguage: string) => {
   return draft.language === dictionaryLanguage ? defaultLanguage(draft.sourceLanguages) : ''
 }
 
-/** Edits the dictionary entry of one word; nothing reaches the dictionary until Save is pressed. */
-export function WordEditor({ word, creating = false, language, onClose }: Props) {
+/**
+ * Edits the dictionary entry of one word; nothing reaches the dictionary until Save is pressed, except links to
+ * other words, which are stored as soon as they are made or removed.
+ */
+export function WordEditor({ word, creating = false, language, onNavigate, onClose }: Props) {
   const saveWord = useStore((s) => s.saveWord)
+  const linkWord = useStore((s) => s.linkWord)
+  const unlinkWord = useStore((s) => s.unlinkWord)
   const dictionary = useStore((s) => s.dictionaries[language])
   // The editor works on copies of the stored data.
   const [fields, setFields] = useState(() => useStore.getState().dictionaries[language]?.fields ?? [])
   const [entry, setEntry] = useState<DictWord>(
     () =>
-      useStore.getState().dictionaries[language]?.words[wordKey(word)] ?? {
+      findEntry(useStore.getState().dictionaries[language], word) ?? {
         word,
         capitalized: startsCapitalized(word),
         language: defaultLanguageFor(language),
@@ -42,6 +49,7 @@ export function WordEditor({ word, creating = false, language, onClose }: Props)
   // For a new word the Capitalized box follows the typed word until the box is changed by hand.
   const [capitalizedTouched, setCapitalizedTouched] = useState(false)
   const [newField, setNewField] = useState('')
+  const [linkInput, setLinkInput] = useState('')
 
   const setTranslations = (translations: DictTranslation[]) => setEntry((e) => ({ ...e, translations }))
 
@@ -69,6 +77,7 @@ export function WordEditor({ word, creating = false, language, onClose }: Props)
 
   const typedWord = entry.word.trim()
   const exists = creating && !!dictionary?.words[wordKey(typedWord)]
+  const linkedTo = creating && !exists && typedWord ? findEntry(dictionary, typedWord) : undefined
   const changeWord = (value: string) =>
     setEntry((e) => ({ ...e, word: value, capitalized: capitalizedTouched ? e.capitalized : startsCapitalized(value) }))
   const changeOptions = (patch: Partial<DictWord>) => {
@@ -81,20 +90,91 @@ export function WordEditor({ word, creating = false, language, onClose }: Props)
     onClose()
   }
 
+  // The opened word has no entry of its own but is linked to one, and that entry is the one shown here.
+  const openedKey = wordKey(word)
+  const hasOwnEntry = !!dictionary?.words[openedKey]
+  const linksTo = !creating && !hasOwnEntry ? findEntry(dictionary, word) : undefined
+  const canLink = !creating && !hasOwnEntry && !linksTo
+  const aliases = creating ? [] : aliasesOf(dictionary, entry)
+
+  const linkTyped = linkInput.trim()
+  const linkEntry = linkTyped ? findEntry(dictionary, linkTyped) : undefined
+  const linkToSelf = !!linkTyped && wordKey(linkTyped) === openedKey
+  const link = () => {
+    if (!linkTyped || linkToSelf) return
+    // A word that is not in the dictionary yet is created without translations, in the language of this word, so it can be filled in next.
+    const target: DictWord = linkEntry ?? { word: linkTyped, capitalized: startsCapitalized(linkTyped), language: entry.language, translations: [], custom: {} }
+    if (!linkEntry) saveWord(language, dictionary?.fields ?? [], target)
+    linkWord(language, word, target.word)
+    onNavigate(target.word)
+  }
+  const removeLink = () => {
+    unlinkWord(language, word)
+    onNavigate(word)
+  }
+
   return (
     <>
       <p className="text-sm text-(--muted)">Dictionary · {language}</p>
       <h2 id="word-title" className="mt-1 break-words text-xl font-medium">
         {creating ? 'New word' : displayWord(entry)}
       </h2>
+      {linksTo && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md bg-(--raised) px-3 py-2 text-sm">
+          <span>
+            “{word}” is linked to this entry, so it shows the same entry.
+          </span>
+          <button type="button" onClick={removeLink} className={secondaryButton}>
+            Remove link
+          </button>
+        </div>
+      )}
       {creating && (
         <label className="mt-4 block text-sm text-(--muted)">
           Word
           <input id="new-word" autoFocus value={entry.word} onChange={(e) => changeWord(e.target.value)} className={`${fieldClass} mt-1 text-(--text)`} />
           {exists && <span className="mt-1 block">“{typedWord}” is already in the dictionary. Open it from the list to edit it.</span>}
+          {linkedTo && (
+            <span className="mt-1 block">
+              “{typedWord}” is already linked to “{displayWord(linkedTo)}”. Open that word from the list to edit it.
+            </span>
+          )}
         </label>
       )}
       <WordOptions entry={entry} language={language} onChange={changeOptions} />
+
+      {canLink && (
+        <section className="mt-5 space-y-3">
+          <h3 className="font-medium">Link to another word</h3>
+          <p className="text-sm text-(--muted)">
+            If “{word}” is another form of a word, such as a plural, link it to that word and it will show the same entry.
+          </p>
+          <div className="flex gap-2">
+            <input
+              list="link-targets"
+              value={linkInput}
+              onChange={(e) => setLinkInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && link()}
+              aria-label="The word to link to"
+              placeholder="The word to link to"
+              className={fieldClass}
+            />
+            <datalist id="link-targets">
+              {Object.values(dictionary?.words ?? {}).map((w) => (
+                <option key={wordKey(w.word)} value={displayWord(w)} />
+              ))}
+            </datalist>
+            <button type="button" onClick={link} disabled={!linkTyped || linkToSelf} className={`${secondaryButton} shrink-0`}>
+              {linkEntry ? 'Link' : 'Create and link'}
+            </button>
+          </div>
+          {linkToSelf && <p className="text-sm text-(--muted)">A word cannot be linked to itself.</p>}
+          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary.</p>}
+          {!linkToSelf && linkTyped && !linkEntry && (
+            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. It is added without translations, so you can fill it in next.</p>
+          )}
+        </section>
+      )}
 
       <section className="mt-5 space-y-3">
         <h3 className="font-medium">Translations</h3>
@@ -160,11 +240,33 @@ export function WordEditor({ word, creating = false, language, onClose }: Props)
         </div>
       </section>
 
+      {aliases.length > 0 && (
+        <section className="mt-6 space-y-2">
+          <h3 className="font-medium">Linked words</h3>
+          <p className="text-sm text-(--muted)">These words show this entry. A link is removed as soon as you press its x.</p>
+          <ul className="flex flex-wrap gap-2">
+            {aliases.map((alias) => (
+              <li key={alias} className="flex items-center gap-1 rounded-full border border-(--line) py-0.5 pr-1 pl-3 text-sm">
+                {alias}
+                <button
+                  type="button"
+                  onClick={() => unlinkWord(language, alias)}
+                  aria-label={`Remove the link from ${alias}`}
+                  className="grid size-6 place-items-center rounded-full text-(--muted) hover:text-(--tone-red)"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="sticky bottom-0 -mx-6 -mb-6 mt-6 flex justify-end gap-2 border-t border-(--line) bg-(--surface) px-6 py-4">
         <button type="button" onClick={onClose} className={secondaryButton}>
           Cancel
         </button>
-        <button type="button" onClick={save} disabled={creating && (!typedWord || exists)} className={primaryButton}>
+        <button type="button" onClick={save} disabled={creating && (!typedWord || exists || !!linkedTo)} className={primaryButton}>
           Save
         </button>
       </div>

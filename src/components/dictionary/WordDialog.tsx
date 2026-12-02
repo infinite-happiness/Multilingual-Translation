@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { WordEditor } from './WordEditor'
 
 interface Props {
@@ -13,6 +13,8 @@ interface Props {
 /** Dialog for the dictionary entry of a word, or for adding a new word. Escape or Cancel closes it without saving. */
 export function WordDialog({ word, creating = false, language, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  // A link made in the editor switches the dialog to another word. The id changes every time, so the editor also restarts for the same word.
+  const [navigation, setNavigation] = useState<{ word: string; id: number } | null>(null)
   const open = creating || word !== null
 
   // Keeps the native dialog in step with whether a word is open.
@@ -23,15 +25,29 @@ export function WordDialog({ word, creating = false, language, onClose }: Props)
     if (!open && el.open) el.close()
   }, [open])
 
+  const close = () => {
+    setNavigation(null)
+    onClose()
+  }
+
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      onClose={close}
       aria-labelledby="word-title"
       className="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg border border-(--line) bg-(--surface) p-6 text-(--text) backdrop:bg-black/60"
     >
       {/* Mounted only while open, so the editor starts from the stored entry (or an empty one) each time. */}
-      {open && <WordEditor key={creating ? 'new' : word} word={word ?? ''} creating={creating} language={language} onClose={onClose} />}
+      {open && (
+        <WordEditor
+          key={navigation ? `link-${navigation.id}` : creating ? 'new' : word}
+          word={navigation?.word ?? word ?? ''}
+          creating={creating && !navigation}
+          language={language}
+          onNavigate={(target) => setNavigation((previous) => ({ word: target, id: (previous?.id ?? 0) + 1 }))}
+          onClose={close}
+        />
+      )}
     </dialog>
   )
 }

@@ -4,32 +4,49 @@ Backup step needs to be completely reworked. Every button needs to be displayed 
 The section has to be per type of copy. Here is the text. N needs to be the correct number, and ICON the correct icon.
 
 ### JSON
-Back up all your N folders, N translations to one file. You save your work with the ICON icon in the sidebar. Click ICON to load the file into this system.
-Save | DESCRIPTION
+Back up your folders and translations to a file. These tools are also in the sidebar.
+ICON Export | DESCRIPTION
+ICON Import | DESCRIPTION
 
 ### TSV
-Save translation as TSV | DESCRIPTION
-Save original as TSV | DESCRIPTION
-Save all as TSV | DESCRIPTION
-Save LANG glossary as TSV | DESCRIPTION
-Save LANG dictionary as TSV | DESCRIPTION
+ICON Save translation as TSV | DESCRIPTION
+ICON Save original as TSV | DESCRIPTION
+ICON Save all as TSV | DESCRIPTION
+ICON Save LANG glossary as TSV | DESCRIPTION
+ICON Save LANG dictionary as TSV | DESCRIPTION
 
 ### Spreadsheet
 ## keep google drive and google sheet instructions as they are, but make those instructions collapsed by default
-Copy translation to spreadsheet | DESCRIPTION
-Copy original to spreadsheet | DESCRIPTION
-Copy all to spreadsheet | DESCRIPTION
-Copy LANG glossary to spreadsheet | DESCRIPTION
-Copy LANG dictionary to spreadsheet | DESCRIPTION
+ICON Copy translation to spreadsheet | DESCRIPTION
+ICON Copy original to spreadsheet | DESCRIPTION
+ICON Copy all to spreadsheet | DESCRIPTION
+ICON Copy LANG glossary to spreadsheet | DESCRIPTION
+ICON Copy LANG dictionary to spreadsheet | DESCRIPTION
 
 ## automatic backup
-create a placeholder, collapsed by default, with instructions for a sign in, google cloud api key etc for automatically creating spreadsheets of the translations and dictionaries, as well as google docs with finished translations
+SKIP FOR NOW: create a placeholder, collapsed by default, with instructions for a sign in, google cloud api key etc for automatically creating spreadsheets of the translations and dictionaries, as well as google docs with finished translations
 
 # Google Sheet Referneces
 Google sheet should only be referenced in its own topic, in other places spreadsheet and tsv should be changed as applied. Make this a separate cleanup step.
 
 # Dictionary
-There needs to be referenced words, so that i can see the same entry when clicking manifest or manifests, or if i link reflect with clearly-reflected i will see reflect. so i should be able to type the word it links to, and click if it exists or create.
+It needs to take less space on desktop, so in dictionary view, make the rows minimized, showing different translations, and maximize to show examples too. Also make the available languages tickable, so you can show only words of the selected languages.
+When you add a word, there are so many rows, so much things, it's not user friendly. Make it more like a table. word, capitalize and language can be in the same row. Translation and example are on the same row. Make the dialog wider, both for adding words and dictionary view.
+Custom fields are per language translated from? Maybe, depends if it's complicated.
 
 # Save Load
-There should be no save or load, but instead export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should import everything, but also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to the bottom.
+Before implementing this, we should decide if the current save format, both in browser and .json are optimal. There should be no save or load, but instead export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
+
+# Terms Step
+Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
+Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".
+This step has an Accept button instead of Done.
+You shouldn't need to click "start translating" or "accept" to go on to title step.
+
+# Rename Folder
+When you click a folder, its global settings should be available, as well as rename it.
+
+# Mobile Icons
+The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
+For other screens, the sticky menu should be placed on a top navbar, on the top that is, not with transparency above.
+Once the buttons stick they are allowed to take wider space than the content on large screens, so they don't wrap as aggressively as the content.
