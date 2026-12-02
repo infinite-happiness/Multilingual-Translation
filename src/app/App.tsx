@@ -104,27 +104,32 @@ export function App() {
         }}
       />
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
-        {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
-        {dictionaryLanguage ? (
-          <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={() => setDictionaryLanguage(null)} />
-        ) : (
-          <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl space-y-3">
-            {STEPS.map((s, i) => (
-              <StepCard
-                key={s.key}
-                n={i + 1}
-                title={s.title}
-                status={statusOf(i)}
-                open={draft.open.includes(s.key)}
-                summary={summaries[s.key]}
-                onToggle={() => toggleStep(s.key)}
-              >
-                {BODIES[s.key]}
-              </StepCard>
-            ))}
+        {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
+        <div className="flex min-h-full flex-col">
+          <div className="flex-1">
+            {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
+            {dictionaryLanguage ? (
+              <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={() => setDictionaryLanguage(null)} />
+            ) : (
+              <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl space-y-3">
+                {STEPS.map((s, i) => (
+                  <StepCard
+                    key={s.key}
+                    n={i + 1}
+                    title={s.title}
+                    status={statusOf(i)}
+                    open={draft.open.includes(s.key)}
+                    summary={summaries[s.key]}
+                    onToggle={() => toggleStep(s.key)}
+                  >
+                    {BODIES[s.key]}
+                  </StepCard>
+                ))}
+              </div>
+            )}
           </div>
-        )}
-        <Footer />
+          <Footer />
+        </div>
       </main>
     </div>
   )

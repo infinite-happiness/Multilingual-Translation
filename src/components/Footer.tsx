@@ -12,7 +12,7 @@ const link =
 /** A quiet footer at the end of the main area: website links on the left, the source code link and version on the right. */
 export function Footer() {
   return (
-    <footer className="mx-auto mt-10 flex max-w-3xl items-start justify-between gap-3">
+    <footer className="mx-auto mt-10 flex w-full max-w-3xl items-start justify-between gap-3">
       <nav aria-label="Websites" className="flex gap-3">
         <a href={WEBSITE_URL} target="_blank" title="Multilingual Translation" className={link}>
           <img src={WEBSITE_ICON} alt="" className="size-5" />

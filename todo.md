@@ -35,8 +35,5 @@ Google sheet should only be referenced in its own topic, in other places spreads
 # Dictionary
 There needs to be referenced words, so that i can see the same entry when clicking manifest or manifests, or if i link reflect with clearly-reflected i will see reflect. so i should be able to type the word it links to, and click if it exists or create.
 
-# Footer
-The footer menu should never be higher up than the bottom of the screen.
-
 # Save Load
 There should be no save or load, but instead export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should import everything, but also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to the bottom.
