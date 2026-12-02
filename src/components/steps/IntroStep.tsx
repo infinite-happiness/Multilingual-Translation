@@ -15,7 +15,7 @@ export function IntroStep() {
         <p>Namaskar 🙏</p>
         <p>v{__BUILD_DATE__} alpha</p>
       </div>
-      <h2 className="text-2xl font-semibold">AI Optimized Multilingual Translation</h2>
+      <h2 className="text-2xl font-semibold">MLT - AI Optimized Multilingual Translation</h2>
       <p>AI can certainly be used for translation, but at the same time there are some pitfalls to avoid, in order to make the translations high quality,</p>
 
       <section className="rounded-lg border border-(--line) p-4">
@@ -48,8 +48,8 @@ export function IntroStep() {
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Efficiency</h3>
         <p className="max-w-prose">
-          The purpose of this software is to save time. Even if it takes some time to learn, it should save time once you learn it.
-          When using this software the work that AI has to do is separated from what the computer can do by itself.
+          The purpose of this software, MLT, is to save time. Even if it takes some time to learn, it should save time once you learn it.
+          When using MLT the work that AI has to do is separated from what the computer can do by itself.
           The result is that you can use the AI less for each chapter, so you will save AI credits for doing other work.
         </p>
       </section>
@@ -57,7 +57,7 @@ export function IntroStep() {
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Dictionary</h3>
         <p className="max-w-prose">
-          Furthermore, this software helps you create a dictionary, so that you can keep track of how words are translated throughout multiple
+          Furthermore, MLT helps you create a dictionary, so that you can keep track of how words are translated throughout multiple
           discourses/chapters/books (including grammatical rules).
         </p>
       </section>
@@ -65,18 +65,18 @@ export function IntroStep() {
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Glossary</h3>
         <p className="max-w-prose">
-          This software even creates a glossary of selected words belonging to a discourse/chapter/book.
+          MLT even creates a glossary of selected words belonging to a discourse/chapter/book.
         </p>
       </section>
 
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Backups</h3>
-        <p className="max-w-prose">This software also helps with backups, since one should always keep multiple backups of important work.</p>
+        <p className="max-w-prose">MLT also helps with backups, since one should always keep multiple backups of important work.</p>
       </section>
 
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Audiobooks</h3>
-        <p className="max-w-prose">In 2026 you can create audiobooks for free in many languages. This software helps you with that.</p>
+        <p className="max-w-prose">In 2026 you can create audiobooks for free in many languages. MLT helps you with that.</p>
       </section>
 
       <button type="button" onClick={start} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">

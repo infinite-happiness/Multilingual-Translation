@@ -50,3 +50,6 @@ When you click a folder, its global settings should be available, as well as ren
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
 For other screens, the sticky menu should be placed on a top navbar, on the top that is, not with transparency above.
 Once the buttons stick they are allowed to take wider space than the content on large screens, so they don't wrap as aggressively as the content.
+
+# Sentence by sentence
+Each sentence by sentence needs its own copy button, both for original and translated text, on the right side of the translation, an icon.
