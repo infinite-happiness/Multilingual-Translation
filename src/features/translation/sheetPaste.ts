@@ -1,14 +1,13 @@
 import { parseTsvRows } from '../../lib/tsv'
-import type { SentenceTranslation } from '../../store/useStore'
+import type { SentenceItem } from '../../store/useStore'
 import { COMPLETED } from './sheet'
 
 const TRUE_VALUES = [COMPLETED, 'true', 'yes', 'y', '1', 'x', '✓']
 const isCompleted = (cell: string) => TRUE_VALUES.includes(cell.trim().toLowerCase())
 
 export interface SheetPaste {
-  paragraphs: string[][]
-  /** Translations, comments and completion by sentence number, from the optional second to fourth columns. */
-  translations: Record<number, SentenceTranslation>
+  /** The sentences from the first column with the translation, comment and completion from the optional second to fourth columns. */
+  sentences: SentenceItem[]
   /** How many columns hold data. */
   columns: number
 }
@@ -21,25 +20,20 @@ export function parseSheetPaste(text: string): SheetPaste {
   const rows = parseTsvRows(text)
   const columns = Math.max(0, ...rows.map((row) => row.reduce((last, cell, i) => (cell.trim() ? i + 1 : last), 0)))
 
-  const paragraphs: string[][] = []
-  const translations: Record<number, SentenceTranslation> = {}
-  let current: string[] = []
-  let number = 0
+  const sentences: SentenceItem[] = []
   for (const row of rows) {
     const original = (row[0] ?? '').trim()
     if (!original) {
-      if (current.length > 0) paragraphs.push(current)
-      current = []
+      // An empty row ends the paragraph of the sentence above it.
+      if (sentences.length > 0) sentences[sentences.length - 1].paragraphEnd = true
       continue
     }
-    current.push(original)
-    number += 1
     const translation = (row[1] ?? '').trim()
     const comment = (row[2] ?? '').trim()
     // A sentence can only be completed when it has a translation.
     const completed = !!translation && isCompleted(row[3] ?? '')
-    if (translation || comment) translations[number] = { text: translation, completed, ...(comment && { comment }) }
+    sentences.push({ original, translation, completed, paragraphEnd: false, ...(comment && { comment }) })
   }
-  if (current.length > 0) paragraphs.push(current)
-  return { paragraphs, translations, columns }
+  if (sentences.length > 0) sentences[sentences.length - 1].paragraphEnd = true
+  return { sentences, columns }
 }

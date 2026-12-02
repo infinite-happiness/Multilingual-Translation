@@ -1,12 +1,24 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
+import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 
 export function FolderStep() {
-  const { folders, draft, confirmFolder } = useStore()
+  const { folders, draft, history, confirmFolder } = useStore()
   const [value, setValue] = useState('')
+  const [error, setError] = useState('')
   // Completes the step with the chosen folder (an empty name means no folder), then moves on to the step that opens next.
+  // A folder that already has a translation with the title of this one is refused.
   const choose = (name: string) => {
+    if (titleTaken(history, draft.id, name, draft.title)) {
+      setError(
+        name
+          ? `The folder “${name}” already has a translation titled “${draft.title}”. Choose another folder or change the title.`
+          : `A translation that is not in a folder is already titled “${draft.title}”. Choose a folder or change the title.`,
+      )
+      return
+    }
+    setError('')
     confirmFolder(name)
     focusOpenStep()
   }
@@ -42,6 +54,11 @@ export function FolderStep() {
           No folder
         </button>
       </div>
+      {error && (
+        <p role="alert" className="text-sm text-(--tone-red)">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

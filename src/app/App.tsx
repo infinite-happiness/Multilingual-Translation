@@ -14,7 +14,7 @@ import { SentencesStep } from '../components/steps/SentencesStep'
 import { TranslateStep } from '../components/steps/TranslateStep'
 import { ErrorCheckStep } from '../components/steps/ErrorCheckStep'
 import { FinalTextStep } from '../components/steps/FinalTextStep'
-import { parseSentences } from '../features/translation/sentences'
+import { toParagraphs } from '../features/translation/sentences'
 import { languagesSummary } from '../features/translation/languages'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
@@ -51,9 +51,9 @@ export function App() {
     if (draft.focus) document.getElementById(draft.focus)?.focus()
   }, [draft.id])
 
-  const paragraphs = parseSentences(draft.sentences)
-  const sentenceCount = paragraphs.reduce((total, paragraph) => total + paragraph.length, 0)
-  const translatedCount = Object.values(draft.translations).filter((t) => t.text.trim()).length
+  const paragraphs = toParagraphs(draft.sentences)
+  const sentenceCount = draft.sentences.length
+  const translatedCount = draft.sentences.filter((sentence) => sentence.translation.trim()).length
   const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   const summaries: Partial<Record<StepKey, string | undefined>> = {

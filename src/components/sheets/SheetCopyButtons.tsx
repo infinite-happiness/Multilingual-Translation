@@ -1,5 +1,4 @@
 import { useStore } from '../../store/useStore'
-import { parseSentences } from '../../features/translation/sentences'
 import { sheetText, type SheetColumns } from '../../features/translation/sheet'
 import { useCopy } from '../../lib/useCopy'
 
@@ -16,7 +15,6 @@ const BUTTONS: [SheetColumns, string][] = [
 export function SheetCopyButtons() {
   const draft = useStore((s) => s.draft)
   const { copy, label } = useCopy<SheetColumns>()
-  const paragraphs = parseSentences(draft.sentences)
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -24,8 +22,8 @@ export function SheetCopyButtons() {
         <button
           key={columns}
           type="button"
-          disabled={paragraphs.length === 0}
-          onClick={() => copy(columns, sheetText(paragraphs, draft.translations, columns))}
+          disabled={draft.sentences.length === 0}
+          onClick={() => copy(columns, sheetText(draft.sentences, columns))}
           className="rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:opacity-40"
         >
           {label(columns, text)}

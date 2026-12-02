@@ -1,17 +1,20 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/publishing'
+import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
 export function TitleStep() {
-  const { draft, confirmTitle } = useStore()
+  const { draft, history, confirmTitle } = useStore()
   const [value, setValue] = useState(draft.title)
   const [publishing, setPublishing] = useState<Publishing>(draft.publishing)
   const [useFolder, setUseFolder] = useState(draft.useFolderPublishing)
+  // The folder of a new translation is only chosen in the next step, which checks the title then.
+  const taken = draft.done.includes('folder') && titleTaken(history, draft.id, draft.folder, value)
   const submit = () => {
-    if (!value.trim()) return
+    if (!value.trim() || taken) return
     confirmTitle(value.trim(), publishing, useFolder)
     focusOpenStep()
   }
@@ -27,8 +30,14 @@ export function TitleStep() {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}
+          aria-invalid={taken}
           className={field}
         />
+        {taken && (
+          <p role="alert" className="text-sm text-(--tone-red)">
+            {draft.folder ? `The folder “${draft.folder}” already has a translation with this title.` : 'A translation that is not in a folder already has this title.'}
+          </p>
+        )}
       </div>
 
       <section className="space-y-3">
@@ -57,7 +66,7 @@ export function TitleStep() {
         )}
       </section>
 
-      <button type="button" onClick={submit} disabled={!value.trim()} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
+      <button type="button" onClick={submit} disabled={!value.trim() || taken} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
         Done
       </button>
     </div>

@@ -12,8 +12,8 @@ export interface ParagraphMismatch {
 }
 
 export interface TranslationMatch {
-  /** The matched sentences by sentence number (starting at 1); none of them is completed. */
-  translations: Record<number, { text: string; completed: boolean }>
+  /** The matched sentences by position in the original text (starting at 0), empty for a sentence without a match; none of them is completed. */
+  translations: string[]
   /** How many paragraphs of the original got their translation. */
   matched: number
   /** How many paragraphs the pasted translation has. */
@@ -32,7 +32,7 @@ const beginning = (text: string): string => (text.length > 60 ? `${text.slice(0,
  */
 export function matchTranslation(original: string[][], translation: string[][]): TranslationMatch {
   const starts = paragraphStarts(original)
-  const translations: TranslationMatch['translations'] = {}
+  const translations: TranslationMatch['translations'] = Array<string>(original.flat().length).fill('')
   const mismatches: ParagraphMismatch[] = []
   let matched = 0
 
@@ -50,7 +50,7 @@ export function matchTranslation(original: string[][], translation: string[][]):
       return
     }
     paragraph.forEach((sentence, j) => {
-      translations[starts[i] + j + 1] = { text: sentence, completed: false }
+      translations[starts[i] + j] = sentence
     })
     matched += 1
   })

@@ -1,4 +1,4 @@
-import type { SentenceTranslation } from '../../store/useStore'
+import type { SentenceItem } from '../../store/useStore'
 
 export type SheetColumns = 'original' | 'translation' | 'all'
 
@@ -12,18 +12,13 @@ export const sheetCell = (text: string) => (/["\t\r\n]/.test(text) ? `"${text.re
  * Clipboard text for pasting into a Google Sheet: one row per sentence and an empty row after every paragraph,
  * with the original, the translation, or all four columns: the original, the translation, the comment and whether the sentence is completed. Sentences without a translation, comment or completion get an empty cell.
  */
-export function sheetText(paragraphs: string[][], translations: Record<number, SentenceTranslation>, columns: SheetColumns): string {
+export function sheetText(sentences: SentenceItem[], columns: SheetColumns): string {
   const rows: string[] = []
-  let number = 0
-  for (const paragraph of paragraphs) {
-    for (const sentence of paragraph) {
-      const entry = translations[++number]
-      const translation = entry?.text ?? ''
-      rows.push(
-        columns === 'original' ? sheetCell(sentence) : columns === 'translation' ? sheetCell(translation) : [sheetCell(sentence), sheetCell(translation), sheetCell(entry?.comment ?? ''), entry?.completed ? COMPLETED : ''].join('\t'),
-      )
-    }
-    rows.push('')
+  for (const { original, translation, comment, completed, paragraphEnd } of sentences) {
+    rows.push(
+      columns === 'original' ? sheetCell(original) : columns === 'translation' ? sheetCell(translation) : [sheetCell(original), sheetCell(translation), sheetCell(comment ?? ''), completed ? COMPLETED : ''].join('\t'),
+    )
+    if (paragraphEnd) rows.push('')
   }
   return rows.join('\n')
 }

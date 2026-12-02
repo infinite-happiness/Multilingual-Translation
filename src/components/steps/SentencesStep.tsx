@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
-import { nextSentenceToTranslate, paragraphStarts, parseSentences } from '../../features/translation/sentences'
+import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { useCopy } from '../../lib/useCopy'
 import { focusTranslation, scrollIntoView } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
@@ -12,14 +12,14 @@ export function SentencesStep() {
   const { draft, confirmSentences, deleteSentence } = useStore()
   const { copy, label } = useCopy<'sentences'>()
 
-  const paragraphs = parseSentences(draft.sentences)
+  const paragraphs = originalParagraphs(draft.sentences)
   const starts = paragraphStarts(paragraphs)
-  const count = paragraphs.reduce((total, paragraph) => total + paragraph.length, 0)
+  const count = draft.sentences.length
 
-  // Number of the sentence the removal dialog is open for, if any.
+  // Position of the sentence the removal dialog is open for, if any.
   const [removing, setRemoving] = useState<number | null>(null)
-  const removingText = removing !== null ? paragraphs.flat()[removing - 1] : undefined
-  const removingHasTranslation = removing !== null && !!draft.translations[removing]?.text.trim()
+  const removingSentence = removing !== null ? draft.sentences[removing] : undefined
+  const removingHasTranslation = !!removingSentence?.translation.trim()
   const remove = () => {
     if (removing !== null) deleteSentence(removing)
     setRemoving(null)
@@ -29,7 +29,7 @@ export function SentencesStep() {
   const finish = () => {
     confirmSentences()
     requestAnimationFrame(() => {
-      const next = nextSentenceToTranslate(draft.translations, count)
+      const next = nextSentenceToTranslate(draft.sentences)
       if (next) {
         focusTranslation(next)
         return
@@ -68,7 +68,7 @@ export function SentencesStep() {
           <Paragraph key={i} index={i + 1} total={paragraphs.length} firstSentence={starts[i] + 1} sentenceCount={paragraph.length} totalSentences={count}>
             {paragraph.map((sentence, j) => (
               <li key={j}>
-                <Sentence number={starts[i] + j + 1} text={sentence} onDelete={count > 1 ? () => setRemoving(starts[i] + j + 1) : undefined} />
+                <Sentence number={starts[i] + j + 1} text={sentence} onDelete={count > 1 ? () => setRemoving(starts[i] + j) : undefined} />
               </li>
             ))}
           </Paragraph>
@@ -79,7 +79,7 @@ export function SentencesStep() {
       </button>
       <ConfirmDialog open={removing !== null} title="Remove this sentence?" confirmLabel="Remove" onConfirm={remove} onClose={() => setRemoving(null)}>
         <p>Are you sure you want to remove this sentence?</p>
-        <p className="rounded-md bg-(--bg) px-3 py-2 text-(--text)">{removingText}</p>
+        <p className="rounded-md bg-(--bg) px-3 py-2 text-(--text)">{removingSentence?.original}</p>
         {removingHasTranslation && <p>Its translation will be removed too.</p>}
       </ConfirmDialog>
     </div>

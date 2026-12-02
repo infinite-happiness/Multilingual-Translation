@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { splitPromptWithText } from '../../features/translation/prompts'
-import { formatParagraphs, parseSentences, splitParagraphs } from '../../features/translation/sentences'
+import { originalParagraphs, splitParagraphs } from '../../features/translation/sentences'
 import { parseSheetPaste } from '../../features/translation/sheetPaste'
 import { matchTranslation } from '../../features/translation/translationPaste'
 import { useCopy } from '../../lib/useCopy'
@@ -26,30 +26,31 @@ export function PasteStep() {
   const { copy, label } = useCopy<'prompt'>()
 
   const pasted = useMemo(() => parseSheetPaste(sheet), [sheet])
-  const sentenceCount = pasted.paragraphs.reduce((total, paragraph) => total + paragraph.length, 0)
-  const translationCount = Object.values(pasted.translations).filter((t) => t.text).length
-  const commentCount = Object.values(pasted.translations).filter((t) => t.comment).length
-  const completedCount = Object.values(pasted.translations).filter((t) => t.completed).length
+  const sentenceCount = pasted.sentences.length
+  const paragraphCount = pasted.sentences.filter((sentence) => sentence.paragraphEnd).length
+  const translationCount = pasted.sentences.filter((sentence) => sentence.translation).length
+  const commentCount = pasted.sentences.filter((sentence) => sentence.comment).length
+  const completedCount = pasted.sentences.filter((sentence) => sentence.completed).length
   const sheetValid = sentenceCount > 0
 
-  const hasTranslations = Object.values(draft.translations).some((t) => t.text.trim())
+  const hasTranslations = draft.sentences.some((sentence) => sentence.translation.trim())
   // The paragraphs the translation is matched to: the existing sentence list when the text is unchanged, as confirmText keeps it.
   const target = useMemo(
-    () => (text === draft.text && draft.sentences ? parseSentences(draft.sentences) : splitParagraphs(text)),
+    () => (text === draft.text && draft.sentences.length > 0 ? originalParagraphs(draft.sentences) : splitParagraphs(text)),
     [text, draft.text, draft.sentences],
   )
   const match = useMemo(
     () => (translation.trim() && !hasTranslations ? matchTranslation(target, splitParagraphs(translation)) : null),
     [translation, hasTranslations, target],
   )
-  const importCount = match ? Object.keys(match.translations).length : 0
+  const importCount = match ? match.translations.filter(Boolean).length : 0
 
   const useText = (withTranslation: boolean) => {
     confirmText(text, withTranslation && match ? match.translations : undefined)
     focusOpenStep()
   }
   const useSheet = () => {
-    confirmSheet(pasted.paragraphs.map((paragraph) => paragraph.join('\n')).join('\n\n'), formatParagraphs(pasted.paragraphs), pasted.translations)
+    confirmSheet(originalParagraphs(pasted.sentences).map((paragraph) => paragraph.join('\n')).join('\n\n'), pasted.sentences)
     focusOpenStep()
   }
   const deleteTranslations = () => {
@@ -179,7 +180,7 @@ export function PasteStep() {
               <p className="text-sm text-(--tone-red)">No sentences found in the pasted data.</p>
             ) : (
               <p className="text-sm text-(--muted)">
-                {`${sentenceCount} ${sentenceCount === 1 ? 'sentence' : 'sentences'} in ${pasted.paragraphs.length} ${pasted.paragraphs.length === 1 ? 'paragraph' : 'paragraphs'
+                {`${sentenceCount} ${sentenceCount === 1 ? 'sentence' : 'sentences'} in ${paragraphCount} ${paragraphCount === 1 ? 'paragraph' : 'paragraphs'
                   }${translationCount > 0 ? `, ${translationCount} with a translation` : ''}${commentCount > 0 ? `, ${commentCount} with a comment` : ''}${completedCount > 0 ? `, ${completedCount} completed` : ''}.`}
               </p>
             )}

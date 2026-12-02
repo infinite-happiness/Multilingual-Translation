@@ -1,4 +1,4 @@
-import type { SentenceTranslation, SourceLanguage } from '../../store/useStore'
+import type { SentenceItem, SourceLanguage } from '../../store/useStore'
 
 const SPLIT_PROMPT =
   'Break down this text into a list of sentences, exactly as they are, with the exact same character codes. ' +
@@ -19,11 +19,10 @@ export function sentencePrompt(language: string, sourceLanguages: SourceLanguage
 }
 
 /** The translated sentences as numbered lines, keeping their sentence numbers; untranslated sentences are left out. */
-export function numberedTranslations(translations: Record<number, SentenceTranslation>): string[] {
-  return Object.entries(translations)
-    .map(([number, translation]) => [Number(number), translation.text.replace(/\s*\n\s*/g, ' ').trim()] as const)
+export function numberedTranslations(sentences: SentenceItem[]): string[] {
+  return sentences
+    .map(({ translation }, i) => [i + 1, translation.replace(/\s*\n\s*/g, ' ').trim()] as const)
     .filter(([, text]) => text !== '')
-    .sort(([a], [b]) => a - b)
     .map(([number, text]) => `${number}. ${text}`)
 }
 

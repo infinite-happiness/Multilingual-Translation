@@ -1,16 +1,21 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { nextStep, type StepKey } from '../features/translation/steps'
-import { removeSentence, sentencesText } from '../features/translation/sentences'
+import { parseSentences, removeSentence, sentenceList, sentencesFromText } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
+import { titleTaken } from '../features/translation/titles'
 import { emptyPublishing, type Publishing } from '../features/translation/publishing'
 import { startsCapitalized, wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
 
-export interface SentenceTranslation {
-  text: string
+/** A sentence of the text with its translation. */
+export interface SentenceItem {
+  original: string
+  translation: string
   completed: boolean
   /** A note on the sentence; a sentence with a comment is framed in red. */
   comment?: string
+  /** Whether the sentence is the last one of its paragraph. */
+  paragraphEnd: boolean
 }
 
 /** A language the text is written in; only ticked ones are translated, the rest is kept as it is. */
@@ -39,10 +44,8 @@ export interface Draft {
   /** Whether the publishing data is the one shared by the translation's folder. */
   useFolderPublishing: boolean
   text: string
-  /** The sentence list: one sentence per line, with an empty line after each paragraph. */
-  sentences: string
-  /** Translations by sentence number (starting at 1). */
-  translations: Record<number, SentenceTranslation>
+  /** The sentences of the text with their translations, in order. */
+  sentences: SentenceItem[]
   /** Keys of the completed steps. */
   done: StepKey[]
   /** Keys of the steps currently expanded. */
@@ -60,8 +63,7 @@ export interface HistoryEntry {
   publishing: Publishing
   useFolderPublishing: boolean
   text: string
-  sentences: string
-  translations: Record<number, SentenceTranslation>
+  sentences: SentenceItem[]
   createdAt: number
   /** Progress, panel and focus state, so reopening a translation looks the way it was left. */
   done: StepKey[]
@@ -70,7 +72,7 @@ export interface HistoryEntry {
 }
 
 const toEntry = (d: Draft, createdAt: number): HistoryEntry => ({
-  id: d.id, title: d.title, folder: d.folder, language: d.language, sourceLanguages: d.sourceLanguages, useFolderLanguages: d.useFolderLanguages, publishing: d.publishing, useFolderPublishing: d.useFolderPublishing, text: d.text, sentences: d.sentences, translations: d.translations, createdAt, done: d.done, open: d.open, focus: d.focus,
+  id: d.id, title: d.title, folder: d.folder, language: d.language, sourceLanguages: d.sourceLanguages, useFolderLanguages: d.useFolderLanguages, publishing: d.publishing, useFolderPublishing: d.useFolderPublishing, text: d.text, sentences: d.sentences, createdAt, done: d.done, open: d.open, focus: d.focus,
 })
 
 // Stores the draft in the list, keeping the position and creation time of an existing entry.
@@ -89,10 +91,20 @@ const completeStep = (d: Draft, key: StepKey): Draft => {
   return { ...d, done: d.done.includes(key) ? d.done : [...d.done, key], open: next ? [next] : [] }
 }
 
-// A new sentence list invalidates the translations made for the old one.
-const resetTranslations = (d: Draft): Draft => ({ ...d, translations: {}, done: d.done.filter((key) => key !== 'translate') })
+// Takes the translation, comment and completion off every sentence and keeps the sentences themselves.
+const resetTranslations = (d: Draft): Draft => ({
+  ...d,
+  sentences: d.sentences.map(({ original, paragraphEnd }) => ({ original, paragraphEnd, translation: '', completed: false })),
+  done: d.done.filter((key) => key !== 'translate'),
+})
 
-const emptyDraft = (): Draft => ({ id: crypto.randomUUID(), title: '', folder: '', language: '', sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, text: '', sentences: '', translations: {}, done: [], open: ['intro'], focus: '' })
+// Changes the sentence at `index` of the draft.
+const updateSentence = (d: Draft, index: number, change: Partial<SentenceItem>): Draft => ({
+  ...d,
+  sentences: d.sentences.map((sentence, i) => (i === index ? { ...sentence, ...change } : sentence)),
+})
+
+const emptyDraft = (): Draft => ({ id: crypto.randomUUID(), title: '', folder: '', language: '', sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, text: '', sentences: [], done: [], open: ['intro'], focus: '' })
 
 interface Store {
   theme: 'dark' | 'light'
@@ -126,15 +138,16 @@ interface Store {
   confirmTitle: (title: string, publishing: Publishing, useFolderPublishing: boolean) => void
   confirmFolder: (folder: string) => void
   confirmLanguages: (language: string, sourceLanguages: SourceLanguage[], useFolderLanguages: boolean) => void
-  /** Sets the text; translations pasted with it are added to the sentences without any translation of their own. */
-  confirmText: (text: string, translations?: Record<number, SentenceTranslation>) => void
-  confirmSheet: (text: string, sentences: string, translations: Record<number, SentenceTranslation>) => void
+  /** Sets the text and splits it into sentences; `translations` holds a pasted translation for each sentence position, empty where a sentence has none. */
+  confirmText: (text: string, translations?: string[]) => void
+  confirmSheet: (text: string, sentences: SentenceItem[]) => void
   confirmSentences: () => void
-  setTranslation: (n: number, text: string) => void
-  setCompleted: (n: number, completed: boolean) => void
-  setComment: (n: number, comment: string) => void
-  /** Removes a sentence and moves the translations of the sentences after it down by one number. */
-  deleteSentence: (n: number) => void
+  /** The sentence actions take the position of the sentence in the list, starting at 0. */
+  setTranslation: (index: number, translation: string) => void
+  setCompleted: (index: number, completed: boolean) => void
+  setComment: (index: number, comment: string) => void
+  /** Removes a sentence together with its translation. */
+  deleteSentence: (index: number) => void
   /** Deletes every translation of the open draft and keeps its sentences. */
   clearTranslations: () => void
   confirmTranslate: () => void
@@ -142,6 +155,23 @@ interface Store {
   newDraft: () => void
   openEntry: (e: HistoryEntry) => void
 }
+
+// Saves before version 13 hold the sentences as one text and the translations by sentence number (starting at 1).
+interface LegacyTranslation {
+  text: string
+  completed: boolean
+  comment?: string
+}
+type LegacyEntry = Omit<HistoryEntry, 'sentences'> & { sentences: string; translations: Record<number, LegacyTranslation> }
+type LegacyDraft = Omit<Draft, 'sentences'> & { sentences: string; translations: Record<number, LegacyTranslation> }
+type LegacyStore = Omit<Store, 'history' | 'draft'> & { history: LegacyEntry[]; draft: LegacyDraft }
+
+// Builds the sentence list of a save before version 13. A save from before the sentence text existed (version 5) gets its sentences from its text.
+const sentencesOf = ({ text, sentences, translations }: { text: string; sentences: string; translations?: Record<number, LegacyTranslation> }): SentenceItem[] =>
+  (sentences ? sentenceList(parseSentences(sentences)) : sentencesFromText(text)).map((sentence, i) => {
+    const saved = translations?.[i + 1]
+    return saved ? { ...sentence, translation: saved.text, completed: saved.completed, ...(saved.comment && { comment: saved.comment }) } : sentence
+  })
 
 // Saves from before version 4 hold step numbers instead of keys; this is the numbering they used.
 const LEGACY_KEYS: StepKey[] = ['intro', 'title', 'folder', 'language', 'text', 'sentences', 'prompt', 'translate', 'errors', 'final']
@@ -156,11 +186,11 @@ const assumedSources = (language: string): SourceLanguage[] => (language ? [{ na
 // Converts saves that hold step numbers (before version 4) to step keys. Saves from before version 3 lack the
 // introduction step and saves from before version 2 also lack the folder step, so their numbers are first
 // brought to the numbering of version 3.
-const fromNumbers = (old: Legacy, version: number): Store => {
+const fromNumbers = (old: Legacy, version: number): LegacyStore => {
   const toV3 = (n: number) => (version >= 3 ? n : version < 2 && n >= 2 ? n + 2 : n + 1)
   const keys = (numbers: number[] = []) => numbers.map((n) => LEGACY_KEYS[toV3(n) - 1]).filter(Boolean)
   const doneKeys = (count: number) => LEGACY_KEYS.slice(0, toV3(count))
-  const history: HistoryEntry[] = (old.history ?? []).map((h) => ({
+  const history: LegacyEntry[] = (old.history ?? []).map((h) => ({
     ...h,
     title: h.title ?? '',
     folder: h.folder ?? '',
@@ -176,11 +206,11 @@ const fromNumbers = (old: Legacy, version: number): Store => {
   }))
   const d = version >= 1 ? old.draft : undefined
   // A blank draft is replaced so that it starts with the introduction.
-  const draft: Draft =
+  const draft: LegacyDraft =
     d && d.done > 0
       ? { ...d, folder: d.folder ?? '', sentences: '', translations: {}, sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, done: doneKeys(d.done), open: keys(d.open), focus: d.focus ?? '' }
-      : emptyDraft()
-  return { ...old, history, draft, folders: old.folders ?? [], openFolders: old.openFolders ?? [] } as Store
+      : { ...emptyDraft(), sentences: '', translations: {} }
+  return { ...old, history, draft, folders: old.folders ?? [], openFolders: old.openFolders ?? [] } as LegacyStore
 }
 
 // Words saved before version 9 have no capitalized flag or language: they keep the look they have and get no language.
@@ -298,6 +328,8 @@ export const useStore = create<Store>()(
       confirmIntro: () => set((s) => ({ draft: completeStep(s.draft, 'intro') })),
       confirmTitle: (title, publishing, useFolderPublishing) =>
         set((s) => {
+          // A title can only be used once in a folder. Before the folder step is done the folder is not known yet, so the folder step checks it then.
+          if (s.draft.done.includes('folder') && titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
           const shared = useFolderPublishing && !!s.draft.folder
           const draft = { ...completeStep(s.draft, 'title'), title, publishing, useFolderPublishing: shared }
           // Shared publishing data is stored on the folder and copied to every translation in it that uses it.
@@ -312,6 +344,8 @@ export const useStore = create<Store>()(
           // Folder names are compared case-insensitively so "Gita" and "gita" stay one folder.
           const existing = s.folders.find((f) => f.toLowerCase() === name.toLowerCase())
           const folder = existing ?? name
+          // A title can only be used once in a folder.
+          if (titleTaken(s.history, s.draft.id, folder, s.draft.title)) return s
           const base = { ...completeStep(s.draft, 'folder'), folder }
           // A folder with shared languages gives them to the translation and the Languages step is skipped (it stays available).
           const shared = folder ? s.folderLanguages[folder] : undefined
@@ -343,17 +377,20 @@ export const useStore = create<Store>()(
       confirmText: (text, translations) =>
         set((s) => {
           // The sentence list is only rebuilt when the text changed, so a list from the AI is not overwritten.
-          const rebuilt = !(text === s.draft.text && s.draft.sentences)
-          const sentences = rebuilt ? sentencesText(text) : s.draft.sentences
+          const rebuilt = !(text === s.draft.text && s.draft.sentences.length > 0)
+          const sentences = rebuilt ? sentencesFromText(text) : s.draft.sentences
           const base = { ...completeStep(s.draft, 'text'), text, sentences }
           const reset = rebuilt ? resetTranslations(base) : base
-          const draft = translations ? { ...reset, translations: { ...reset.translations, ...translations } } : reset
+          const draft = translations
+            ? { ...reset, sentences: reset.sentences.map((sentence, i) => (translations[i] ? { ...sentence, translation: translations[i], completed: false } : sentence)) }
+            : reset
           return { history: upsertEntry(s.history, draft), draft }
         }),
       // Data pasted from a Google Sheet replaces the text, the sentence list and the translations.
-      confirmSheet: (text, sentences, translations) =>
+      confirmSheet: (text, sentences) =>
         set((s) => {
-          const draft = { ...resetTranslations({ ...completeStep(s.draft, 'text'), text, sentences }), translations }
+          const completed = completeStep(s.draft, 'text')
+          const draft = { ...completed, text, sentences, done: completed.done.filter((key) => key !== 'translate') }
           return { draft, history: upsertEntry(s.history, draft) }
         }),
       confirmSentences: () =>
@@ -361,34 +398,24 @@ export const useStore = create<Store>()(
           const draft = completeStep(s.draft, 'sentences')
           return { draft, history: syncEntry(s.history, draft) }
         }),
-      setTranslation: (n, text) =>
+      setTranslation: (index, translation) =>
         set((s) => {
-          const translations = { ...s.draft.translations, [n]: { ...s.draft.translations[n], text, completed: s.draft.translations[n]?.completed ?? false } }
-          const draft = { ...s.draft, translations }
+          const draft = updateSentence(s.draft, index, { translation })
           return { draft, history: syncEntry(s.history, draft) }
         }),
-      setCompleted: (n, completed) =>
+      setCompleted: (index, completed) =>
         set((s) => {
-          const translations = { ...s.draft.translations, [n]: { ...s.draft.translations[n], text: s.draft.translations[n]?.text ?? '', completed } }
-          const draft = { ...s.draft, translations }
+          const draft = updateSentence(s.draft, index, { completed })
           return { draft, history: syncEntry(s.history, draft) }
         }),
-      setComment: (n, comment) =>
+      setComment: (index, comment) =>
         set((s) => {
-          const previous = s.draft.translations[n]
-          const translations = { ...s.draft.translations, [n]: { text: previous?.text ?? '', completed: previous?.completed ?? false, comment } }
-          const draft = { ...s.draft, translations }
+          const draft = updateSentence(s.draft, index, { comment })
           return { draft, history: syncEntry(s.history, draft) }
         }),
-      // Translations are keyed by sentence number, so the ones after the removed sentence move down by one.
-      deleteSentence: (n) =>
+      deleteSentence: (index) =>
         set((s) => {
-          const translations = Object.fromEntries(
-            Object.entries(s.draft.translations)
-              .filter(([key]) => Number(key) !== n)
-              .map(([key, value]) => [Number(key) > n ? Number(key) - 1 : Number(key), value]),
-          )
-          const draft = { ...s.draft, sentences: removeSentence(s.draft.sentences, n), translations }
+          const draft = { ...s.draft, sentences: removeSentence(s.draft.sentences, index) }
           return { draft, history: syncEntry(s.history, draft) }
         }),
       clearTranslations: () =>
@@ -409,30 +436,32 @@ export const useStore = create<Store>()(
       newDraft: () => set({ draft: emptyDraft() }),
       openEntry: (e) =>
         set({
-          draft: { id: e.id, title: e.title, folder: e.folder, language: e.language, sourceLanguages: e.sourceLanguages, useFolderLanguages: e.useFolderLanguages, publishing: e.publishing, useFolderPublishing: e.useFolderPublishing, text: e.text, sentences: e.sentences, translations: e.translations, done: e.done, open: e.open, focus: e.focus },
+          draft: { id: e.id, title: e.title, folder: e.folder, language: e.language, sourceLanguages: e.sourceLanguages, useFolderLanguages: e.useFolderLanguages, publishing: e.publishing, useFolderPublishing: e.useFolderPublishing, text: e.text, sentences: e.sentences, done: e.done, open: e.open, focus: e.focus },
         }),
     }),
     {
       name: 'translation-tool',
-      version: 12,
-      // Version 5 added the sentence list (generated for saved texts), version 6 the translations, version 7 the dictionaries,
+      version: 13,
+      // Version 5 added the sentence text (generated for saved texts), version 6 the translations, version 7 the dictionaries,
       // version 8 the source languages (earlier translations assumed English, so they get it ticked),
       // version 9 the capitalized flag and language of dictionary words,
-      // version 10 the shared languages of folders, version 11 the publishing data, version 12 the links between dictionary words.
+      // version 10 the shared languages of folders, version 11 the publishing data, version 12 the links between dictionary words,
+      // version 13 the sentence list, which replaced the sentence text and the translations by sentence number.
       migrate: (persisted, version) => {
-        const old = version < 4 ? fromNumbers(persisted as Legacy, version) : (persisted as Store)
+        const old = version < 4 ? fromNumbers(persisted as Legacy, version) : (persisted as LegacyStore)
+        const { translations: draftTranslations, ...draft } = old.draft
         return {
           ...old,
           dictionaries: withWordDefaults(old.dictionaries ?? {}),
           folderLanguages: old.folderLanguages ?? {},
           folderPublishing: old.folderPublishing ?? {},
-          history: old.history.map((h) => ({ ...h, sentences: h.sentences || sentencesText(h.text), translations: h.translations ?? {},
+          history: old.history.map(({ translations, ...h }) => ({ ...h, sentences: sentencesOf({ ...h, translations }),
             sourceLanguages: version < 8 ? assumedSources(h.language) : h.sourceLanguages,
             useFolderLanguages: h.useFolderLanguages ?? false,
             publishing: h.publishing ?? emptyPublishing(),
             useFolderPublishing: h.useFolderPublishing ?? false,
           })),
-          draft: { ...old.draft, sentences: old.draft.sentences || sentencesText(old.draft.text), translations: old.draft.translations ?? {},
+          draft: { ...draft, sentences: sentencesOf({ ...draft, translations: draftTranslations }),
             sourceLanguages: version < 8 ? assumedSources(old.draft.language) : old.draft.sourceLanguages,
             useFolderLanguages: old.draft.useFolderLanguages ?? false,
             publishing: old.draft.publishing ?? emptyPublishing(),

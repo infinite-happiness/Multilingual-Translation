@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
-import { nextSentenceToTranslate, paragraphStarts, parseSentences } from '../../features/translation/sentences'
+import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
 import { searchKey } from '../../features/translation/search'
 import { languageTones } from '../../features/dictionary/tones'
@@ -35,10 +35,10 @@ export function TranslateStep() {
     if (!language || (onlyUntranslated && !untranslated.has(language))) return null
     return tones[language] ?? null
   }
-  const paragraphs = parseSentences(draft.sentences)
+  const paragraphs = originalParagraphs(draft.sentences)
   const starts = paragraphStarts(paragraphs)
-  const total = paragraphs.reduce((sum, paragraph) => sum + paragraph.length, 0)
-  const completed = Object.values(draft.translations).filter((t) => t.completed).length
+  const total = draft.sentences.length
+  const completed = draft.sentences.filter((sentence) => sentence.completed).length
   const allCompleted = total > 0 && completed === total
 
   // Applies the filters: the search text is looked for in the original sentence, its translation and its comment.
@@ -51,15 +51,11 @@ export function TranslateStep() {
       return
     }
     const passing = new Set<number>()
-    paragraphs.forEach((paragraph, i) =>
-      paragraph.forEach((sentence, j) => {
-        const n = starts[i] + j + 1
-        const translation = draft.translations[n]
-        if (nextCommentsOnly && !translation?.comment?.trim()) return
-        if (needle && ![sentence, translation?.text ?? '', translation?.comment ?? ''].some((part) => searchKey(part).includes(needle))) return
-        passing.add(n)
-      }),
-    )
+    draft.sentences.forEach(({ original, translation, comment }, i) => {
+      if (nextCommentsOnly && !comment?.trim()) return
+      if (needle && ![original, translation, comment ?? ''].some((part) => searchKey(part).includes(needle))) return
+      passing.add(i + 1)
+    })
     setVisible(passing)
   }
 
@@ -69,7 +65,7 @@ export function TranslateStep() {
     window.setTimeout(() => setCopied(null), 2000)
   }
 
-  const nextToTranslate = nextSentenceToTranslate(draft.translations, total)
+  const nextToTranslate = nextSentenceToTranslate(draft.sentences)
   const continueTranslating = () => {
     if (!nextToTranslate) return
     // A sentence hidden by a filter is not on the page, so the filters are cleared before going to it.
@@ -146,23 +142,23 @@ export function TranslateStep() {
           return (
             <Paragraph key={i} index={i + 1} total={paragraphs.length} firstSentence={starts[i] + 1} sentenceCount={paragraph.length} totalSentences={total}>
               {paragraph.map((sentence, j) => {
-                // The sentence number is also the key of its translation.
+                // The number shown for a sentence is its position in the list plus one.
                 const n = starts[i] + j + 1
                 if (visible && !visible.has(n)) return null
-                const translation = draft.translations[n]
+                const item = draft.sentences[n - 1]
                 return (
                   <li key={j}>
                     <Sentence
                       number={n}
                       text={sentence}
                       expanded={{
-                        translation: translation?.text ?? '',
-                        completed: translation?.completed ?? false,
+                        translation: item.translation,
+                        completed: item.completed,
                         promptCopied: copied === n,
-                        onTranslationChange: (text) => setTranslation(n, text),
-                        onCompletedChange: (value) => setCompleted(n, value),
-                        comment: translation?.comment ?? '',
-                        onCommentChange: (text) => setComment(n, text),
+                        onTranslationChange: (text) => setTranslation(n - 1, text),
+                        onCompletedChange: (value) => setCompleted(n - 1, value),
+                        comment: item.comment ?? '',
+                        onCommentChange: (text) => setComment(n - 1, text),
                         onCopyPrompt: () => copyPrompt(n, sentence),
                         onWordClick: setWord,
                         originalTone: (word) => toneOf(word, false),

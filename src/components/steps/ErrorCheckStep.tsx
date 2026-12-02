@@ -11,7 +11,7 @@ export function ErrorCheckStep() {
   const { draft, confirmErrors } = useStore()
   const { copy, label } = useCopy<string>()
   const [size, setSize] = useState<number | null>(50)
-  const lines = numberedTranslations(draft.translations)
+  const lines = numberedTranslations(draft.sentences)
   const parts = splitLines(lines, size)
 
   const done = () => {
