@@ -15,7 +15,7 @@ export function IntroStep() {
         <p>Namaskar 🙏</p>
         <p>v{__BUILD_DATE__} alpha</p>
       </div>
-      <h2 className="text-2xl font-semibold">AI Optimized Multi-Lingual Translation</h2>
+      <h2 className="text-2xl font-semibold">AI Optimized Multilingual Translation</h2>
       <p>AI can certainly be used for translation, but at the same time there are some pitfalls to avoid, in order to make the translations high quality,</p>
 
       <section className="rounded-lg border border-(--line) p-4">

@@ -14,7 +14,7 @@ export function Footer() {
   return (
     <footer className="mx-auto mt-10 flex max-w-3xl items-start justify-between gap-3">
       <nav aria-label="Websites" className="flex gap-3">
-        <a href={WEBSITE_URL} target="_blank" rel="noopener noreferrer" title="Website" className={link}>
+        <a href={WEBSITE_URL} target="_blank" title="Multilingual Translation" className={link}>
           <img src={WEBSITE_ICON} alt="" className="size-5" />
           <span>Translation</span>
         </a>
