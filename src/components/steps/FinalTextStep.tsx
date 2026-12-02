@@ -12,7 +12,7 @@ export function FinalTextStep() {
   const draft = useStore((s) => s.draft)
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const history = useStore((s) => s.history)
-  const { copy, label } = useCopy<'text'>()
+  const { copy, label } = useCopy<'text' | 'original'>()
 
   const sentences = parseSentences(draft.sentences)
 
@@ -24,6 +24,8 @@ export function FinalTextStep() {
     if (!folderSources.some((s) => sameLanguage(s.name, source.name))) folderSources.push(source)
   }
   const paragraphs = finalParagraphs(sentences, draft.translations)
+  // The original text of every sentence, in the same paragraph format as the translation.
+  const originalText = sentences.map((paragraph) => paragraph.join(' ')).join('\n\n')
   const total = sentences.reduce((sum, paragraph) => sum + paragraph.length, 0)
   const translated = Object.values(draft.translations).filter((t) => t.text.trim()).length
   const missing = Math.max(0, total - translated)
@@ -38,7 +40,16 @@ export function FinalTextStep() {
           onClick={() => copy('text', paragraphs.join('\n\n'))}
           className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
         >
-          {label('text', 'Copy text')}
+          {label('text', 'Copy translation')}
+        </button>
+
+        <button
+          type="button"
+          disabled={sentences.length === 0}
+          onClick={() => copy('original', originalText)}
+          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
+        >
+          {label('original', 'Copy original language text')}
         </button>
       </StepActions>
       {missing > 0 && (
