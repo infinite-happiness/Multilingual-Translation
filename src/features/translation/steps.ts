@@ -21,7 +21,7 @@ export const STEPS: readonly StepDef[] = [
   { key: 'translate', title: 'Sentence-by-sentence translation' },
   { key: 'errors', title: 'Error check' },
   { key: 'final', title: 'Final text' },
-  { key: 'backup', title: 'Backup', gated: false },
+  { key: 'backup', title: 'Backup EXPERIMENTAL', gated: false },
   { key: 'audiobook', title: 'Audiobook', gated: false },
 ]
 

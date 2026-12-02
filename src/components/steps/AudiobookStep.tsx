@@ -97,7 +97,7 @@ export function AudiobookStep() {
             <li>You can describe the style, accent, pace and tone in plain language in the prompt, and Gemini follows it. However, not all descriptions produce what you expect, so you need to experiment to get a good prompt.</li>
             <li>It supports many languages. For English it's recommended that you instruct what accent to use (in the prompt).</li>
             <li>Each voice has its own character, so listen to a few before choosing one.</li>
-            <li>Sanskrit pronunciation is normally inconsistent (you can use Devanagari). Some words (in any language) are sometimes skipped or replacd.</li>
+            <li>Sanskrit pronunciation is normally inconsistent (you can use Devanagari). Some words (in any language) are sometimes skipped or replaced.</li>
             <li>If you're having trouble creating and downloading audio, ask AI for help.</li>
           </ul>
 

@@ -50,7 +50,7 @@ export function IntroStep() {
         <p className="max-w-prose">
           The purpose of this software is to save time. Even if it takes some time to learn, it should save time once you learn it.
           When using this software the work that AI has to do is separated from what the computer can do by itself.
-          The result is that you can use the AI less for each chapter, so you will have more AI credits for doing other work.
+          The result is that you can use the AI less for each chapter, so you will save AI credits for doing other work.
         </p>
       </section>
 

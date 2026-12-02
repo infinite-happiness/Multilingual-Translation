@@ -7,6 +7,9 @@ const BUTTONS: [SheetColumns, string][] = [
   ['original', 'Copy original to Google Sheet'],
   ['translation', 'Copy translation to Google Sheet'],
   ['all', 'Copy all to Google Sheet'],
+  ['tsv', 'Save as TSV'],
+  ['glossary ', 'Glossary copy or save as'],
+  ['dict', 'Dictionary copy or save as'],
 ]
 
 /** The three buttons that copy the current translation to the clipboard for pasting into a Google Sheet. */
