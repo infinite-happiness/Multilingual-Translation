@@ -4,6 +4,7 @@ import { finalParagraphs } from '../../features/translation/finalText'
 import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
+import { StepActions } from './StepBar'
 import { sameLanguage } from '../../features/translation/languages'
 import { useCopy } from '../../lib/useCopy'
 
@@ -29,21 +30,22 @@ export function FinalTextStep() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
+      {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
+      <StepActions>
         <button
           type="button"
           disabled={paragraphs.length === 0}
           onClick={() => copy('text', paragraphs.join('\n\n'))}
-          className="rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:opacity-40"
+          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
         >
           {label('text', 'Copy text')}
         </button>
-        {missing > 0 && (
-          <span className="text-sm text-(--muted)">
-            {missing} {missing === 1 ? 'sentence has' : 'sentences have'} no translation yet and {missing === 1 ? 'is' : 'are'} left out.
-          </span>
-        )}
-      </div>
+      </StepActions>
+      {missing > 0 && (
+        <p className="text-sm text-(--muted)">
+          {missing} {missing === 1 ? 'sentence has' : 'sentences have'} no translation yet and {missing === 1 ? 'is' : 'are'} left out.
+        </p>
+      )}
 
       {paragraphs.length === 0 ? (
         <p className="text-(--muted)">The translation will appear here as soon as sentences are translated.</p>
