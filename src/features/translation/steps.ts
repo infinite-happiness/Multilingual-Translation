@@ -11,8 +11,8 @@ export interface StepDef {
 /** The order of this list is the order of the steps; displayed numbers are derived from it. */
 export const STEPS: readonly StepDef[] = [
   { key: 'intro', title: 'Introduction' },
-  { key: 'title', title: 'Title' },
   { key: 'folder', title: 'Folder' },
+  { key: 'title', title: 'Title' },
   { key: 'language', title: 'Languages' },
   { key: 'text', title: 'Paste the text' },
   { key: 'sentences', title: 'Sentences' },

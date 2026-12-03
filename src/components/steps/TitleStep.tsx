@@ -11,8 +11,7 @@ export function TitleStep() {
   const [value, setValue] = useState(draft.title)
   const [publishing, setPublishing] = useState<Publishing>(draft.publishing)
   const [useFolder, setUseFolder] = useState(draft.useFolderPublishing)
-  // The folder of a new translation is only chosen in the next step, which checks the title then.
-  const taken = draft.done.includes('folder') && titleTaken(history, draft.id, draft.folder, value)
+  const taken = titleTaken(history, draft.id, draft.folder, value)
   const submit = () => {
     if (!value.trim() || taken) return
     confirmTitle(value.trim(), publishing, useFolder)

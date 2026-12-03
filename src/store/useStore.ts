@@ -328,10 +328,12 @@ export const useStore = create<Store>()(
       confirmIntro: () => set((s) => ({ draft: completeStep(s.draft, 'intro') })),
       confirmTitle: (title, publishing, useFolderPublishing) =>
         set((s) => {
-          // A title can only be used once in a folder. Before the folder step is done the folder is not known yet, so the folder step checks it then.
-          if (s.draft.done.includes('folder') && titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
+          // A title can only be used once in a folder.
+          if (titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
           const shared = useFolderPublishing && !!s.draft.folder
-          const draft = { ...completeStep(s.draft, 'title'), title, publishing, useFolderPublishing: shared }
+          // When the folder gave the languages, the Languages step is already done and the Text step opens next.
+          const afterTitle = completeStep(s.draft, 'title')
+          const draft = { ...(s.draft.useFolderLanguages ? completeStep(afterTitle, 'language') : afterTitle), title, publishing, useFolderPublishing: shared }
           // Shared publishing data is stored on the folder and copied to every translation in it that uses it.
           const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: publishing } : s.folderPublishing
           const history = upsertEntry(s.history, draft).map((h) =>
@@ -347,10 +349,10 @@ export const useStore = create<Store>()(
           // A title can only be used once in a folder.
           if (titleTaken(s.history, s.draft.id, folder, s.draft.title)) return s
           const base = { ...completeStep(s.draft, 'folder'), folder }
-          // A folder with shared languages gives them to the translation and the Languages step is skipped (it stays available).
+          // A folder with shared languages gives them to the translation, so the Languages step counts as done and is skipped (it stays available).
           const shared = folder ? s.folderLanguages[folder] : undefined
           const withLanguages = shared
-            ? completeStep({ ...base, language: shared.language, sourceLanguages: shared.sourceLanguages, useFolderLanguages: true }, 'language')
+            ? { ...base, language: shared.language, sourceLanguages: shared.sourceLanguages, useFolderLanguages: true, done: base.done.includes('language') ? base.done : [...base.done, 'language'] }
             : { ...base, useFolderLanguages: false }
           // A folder with shared publishing data gives it to the translation too.
           const sharedPublishing = folder ? s.folderPublishing[folder] : undefined
@@ -360,7 +362,7 @@ export const useStore = create<Store>()(
           return {
             folders: folder && !existing ? [folder, ...s.folders] : s.folders,
             draft,
-            history: upsertEntry(s.history, draft),
+            history: syncEntry(s.history, draft),
           }
         }),
       confirmLanguages: (language, sourceLanguages, useFolderLanguages) =>
