@@ -1,0 +1,125 @@
+import { draftOf, type HistoryEntry, type SentenceItem, type StoredState } from '../../store/useStore'
+import { sameLanguage } from '../translation/languages'
+import { toParagraphs } from '../translation/sentences'
+import { nextStep, type StepKey } from '../translation/steps'
+import type { ImportPlan, MergeTranslationPlan, NewTranslationPlan, SentencePlan } from './plan'
+
+/** The parts of the state that an import changes. */
+export type ImportResult = Pick<StoredState, 'folders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'>
+
+// An imported translation has its text and sentences in place, so those steps count as done and the next step opens.
+const IMPORTED_DONE: StepKey[] = ['intro', 'folder', 'title', 'language', 'text', 'sentences']
+
+// The sentence a choice results in. Only the translation, comment and completion come from the file; the original text
+// and the paragraph structure stay those of the app.
+const chosen = ({ mine, imported, choice }: Extract<SentencePlan, { kind: 'differs' }>): SentenceItem =>
+  choice === 'imported'
+    ? { original: mine.original, translation: imported.translation, completed: imported.completed, paragraphEnd: mine.paragraphEnd, ...(imported.comment && { comment: imported.comment }) }
+    : mine
+
+const mergedSentences = (plan: SentencePlan[]): SentenceItem[] =>
+  plan.flatMap((item) => {
+    if (item.kind === 'keep') return [item.sentence]
+    if (item.kind === 'differs') return [chosen(item)]
+    return item.take ? [item.sentence] : []
+  })
+
+// The original text of a list of sentences: the sentences of a paragraph on separate lines, and an empty line between paragraphs.
+const textOf = (sentences: SentenceItem[]) =>
+  toParagraphs(sentences)
+    .map((paragraph) => paragraph.map((sentence) => sentence.original).join('\n'))
+    .join('\n\n')
+
+function mergeInto(entry: HistoryEntry, plan: MergeTranslationPlan): HistoryEntry {
+  const sentences = mergedSentences(plan.sentences)
+  // The text is only rebuilt when sentences were added, so a translation that gets nothing new keeps its text as it is.
+  const added = plan.sentences.some((item) => item.kind === 'add' && item.take)
+  return {
+    ...entry,
+    language: plan.language?.choice === 'imported' ? plan.language.imported : entry.language,
+    sourceLanguages: plan.sourceLanguages?.choice === 'imported' ? plan.sourceLanguages.imported : entry.sourceLanguages,
+    publishing: plan.publishing?.choice === 'imported' ? plan.publishing.imported : entry.publishing,
+    text: added ? textOf(sentences) : entry.text,
+    sentences,
+  }
+}
+
+function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folderLanguages' | 'folderPublishing'>): HistoryEntry {
+  const { translation } = plan
+  // A translation that follows its folder takes the settings the folder has after the import; when the folder has none, it keeps its own.
+  const sharedLanguages = translation.useFolderLanguages && plan.folder ? state.folderLanguages[plan.folder] : undefined
+  const sharedPublishing = translation.useFolderPublishing && plan.folder ? state.folderPublishing[plan.folder] : undefined
+  const next = nextStep('sentences')
+  return {
+    id: crypto.randomUUID(),
+    title: translation.title,
+    folder: plan.folder,
+    language: sharedLanguages?.language ?? translation.language,
+    sourceLanguages: sharedLanguages?.sourceLanguages ?? translation.sourceLanguages,
+    useFolderLanguages: sharedLanguages !== undefined,
+    publishing: sharedPublishing ?? translation.publishing,
+    useFolderPublishing: sharedPublishing !== undefined,
+    text: translation.text,
+    sentences: translation.sentences,
+    createdAt: translation.createdAt,
+    done: [...IMPORTED_DONE],
+    open: next ? [next] : [],
+    focus: '',
+  }
+}
+
+/**
+ * Adds what the plan says to the state and returns the parts of the state that changed. Nothing the app has is removed.
+ * A sentence conflict without a choice counts as keeping the version of the app.
+ */
+export function applyImport(state: StoredState, plan: ImportPlan): ImportResult {
+  const folders = [...plan.folders.filter((folder) => !folder.exists).map((folder) => folder.name), ...state.folders]
+  const folderLanguages = { ...state.folderLanguages }
+  const folderPublishing = { ...state.folderPublishing }
+  let history = state.history
+
+  for (const folder of plan.folders) {
+    if (folder.languages?.choice === 'imported') {
+      const shared = folder.languages.imported
+      folderLanguages[folder.name] = shared
+      // Translations that follow the languages of their folder follow them here too, as when the languages are changed in the app.
+      history = history.map((h) => (h.folder === folder.name && h.useFolderLanguages ? { ...h, language: shared.language, sourceLanguages: shared.sourceLanguages } : h))
+    }
+    if (folder.publishing?.choice === 'imported') {
+      const shared = folder.publishing.imported
+      folderPublishing[folder.name] = shared
+      history = history.map((h) => (h.folder === folder.name && h.useFolderPublishing ? { ...h, publishing: shared } : h))
+    }
+  }
+
+  const merges = new Map<string, MergeTranslationPlan>()
+  for (const item of plan.translations) if (item.kind === 'merge') merges.set(item.existingId, item)
+  history = history.map((entry) => {
+    const merge = merges.get(entry.id)
+    return merge ? mergeInto(entry, merge) : entry
+  })
+
+  const created = plan.translations.filter((item): item is NewTranslationPlan => item.kind === 'new').map((item) => createEntry(item, { folderLanguages, folderPublishing }))
+  // Translations are listed newest first, which is the order of their creation times.
+  history = [...history, ...created].sort((a, b) => b.createdAt - a.createdAt)
+
+  // Every language that is now in use gets its button.
+  const languages = [...state.languages]
+  const used = [
+    ...created.map((entry) => entry.language),
+    ...plan.folders.flatMap((folder) => (folder.languages?.choice === 'imported' ? [folder.languages.imported.language] : [])),
+    ...plan.translations.flatMap((item) => (item.kind === 'merge' && item.language?.choice === 'imported' ? [item.language.imported] : [])),
+  ]
+  for (const language of used) {
+    if (language && !languages.some((known) => sameLanguage(known, language))) languages.unshift(language)
+  }
+
+  const dictionaries = { ...state.dictionaries }
+  for (const dictionary of plan.dictionaries) dictionaries[dictionary.language] = dictionary.merged
+
+  // The open translation mirrors its entry in the list, so it follows when the import changed that entry.
+  const listed = history.find((entry) => entry.id === state.draft.id)
+  const draft = listed ? { ...draftOf(listed), done: state.draft.done, open: state.draft.open, focus: state.draft.focus } : state.draft
+
+  return { folders, folderLanguages, folderPublishing, languages, dictionaries, history, draft }
+}

@@ -1,6 +1,7 @@
 import type { StepKey } from '../features/translation/steps'
 import type { Dictionary } from '../features/dictionary/types'
 import { draftOf, emptyDraft, type Draft, type HistoryEntry, type StoredState } from '../store/useStore'
+import { isDictionary, isObject, isPublishing, isSentenceList, isSourceLanguages } from '../lib/validate'
 
 // The saved data is split into records, so a change to one translation only writes that translation:
 // - meta: the settings, the folders and the view state of the open translation
@@ -93,27 +94,16 @@ export function recordOf(state: StoredState, key: string): unknown {
   return undefined
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
-
 // Whether the value has the fields of a translation; a draft is a translation that has no creation time yet.
 const isTranslation = (value: unknown, listed: boolean): boolean =>
   isObject(value) &&
   typeof value.id === 'string' &&
   (!listed || typeof value.createdAt === 'number') &&
   ['title', 'folder', 'language', 'text'].every((key) => typeof value[key] === 'string') &&
-  ['sourceLanguages', 'done', 'open'].every((key) => Array.isArray(value[key])) &&
-  isObject(value.publishing) &&
-  Array.isArray(value.sentences) &&
-  value.sentences.every(
-    (sentence) =>
-      isObject(sentence) &&
-      typeof sentence.original === 'string' &&
-      typeof sentence.translation === 'string' &&
-      typeof sentence.completed === 'boolean' &&
-      typeof sentence.paragraphEnd === 'boolean',
-  )
-
-const isDictionary = (value: unknown): boolean => isObject(value) && Array.isArray(value.fields) && isObject(value.words) && isObject(value.aliases)
+  ['done', 'open'].every((key) => Array.isArray(value[key])) &&
+  isSourceLanguages(value.sourceLanguages) &&
+  isPublishing(value.publishing) &&
+  isSentenceList(value.sentences)
 
 /**
  * Whether the state has the shape the app needs. Data in any other shape (from an older version of the app, or damaged)
