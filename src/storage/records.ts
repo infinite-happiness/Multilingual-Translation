@@ -93,6 +93,40 @@ export function recordOf(state: StoredState, key: string): unknown {
   return undefined
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+// Whether the value has the fields of a translation; a draft is a translation that has no creation time yet.
+const isTranslation = (value: unknown, listed: boolean): boolean =>
+  isObject(value) &&
+  typeof value.id === 'string' &&
+  (!listed || typeof value.createdAt === 'number') &&
+  ['title', 'folder', 'language', 'text'].every((key) => typeof value[key] === 'string') &&
+  ['sourceLanguages', 'done', 'open'].every((key) => Array.isArray(value[key])) &&
+  isObject(value.publishing) &&
+  Array.isArray(value.sentences) &&
+  value.sentences.every(
+    (sentence) =>
+      isObject(sentence) &&
+      typeof sentence.original === 'string' &&
+      typeof sentence.translation === 'string' &&
+      typeof sentence.completed === 'boolean' &&
+      typeof sentence.paragraphEnd === 'boolean',
+  )
+
+const isDictionary = (value: unknown): boolean => isObject(value) && Array.isArray(value.fields) && isObject(value.words) && isObject(value.aliases)
+
+/**
+ * Whether the state has the shape the app needs. Data in any other shape (from an older version of the app, or damaged)
+ * would break the app as soon as it is shown, so it has to be refused instead.
+ */
+export const isValidState = (state: Record<string, unknown>): boolean =>
+  (state.theme === 'dark' || state.theme === 'light') &&
+  ['languages', 'folders', 'openFolders', 'history'].every((key) => Array.isArray(state[key])) &&
+  ['folderLanguages', 'folderPublishing', 'dictionaries'].every((key) => isObject(state[key])) &&
+  (state.history as unknown[]).every((entry) => isTranslation(entry, true)) &&
+  isTranslation(state.draft, false) &&
+  Object.values(state.dictionaries as object).every(isDictionary)
+
 /**
  * Builds the state from the saved records, converting records of an older format first. Returns null when nothing is
  * saved yet. Throws when the records cannot be used, so that the caller does not write over them.
@@ -116,18 +150,17 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
   const listed = history.find((h) => h.id === meta.draftId)
   const draft = meta.unlisted ?? (listed ? { ...draftOf(listed), done: meta.done, open: meta.open, focus: meta.focus } : emptyDraft())
 
-  return {
-    state: {
-      theme: meta.theme,
-      languages: meta.languages,
-      folders: meta.folders,
-      openFolders: meta.openFolders,
-      folderLanguages: meta.folderLanguages,
-      folderPublishing: meta.folderPublishing,
-      dictionaries,
-      history,
-      draft,
-    },
-    upgraded: stored.version < FORMAT_VERSION,
+  const state: StoredState = {
+    theme: meta.theme,
+    languages: meta.languages,
+    folders: meta.folders,
+    openFolders: meta.openFolders,
+    folderLanguages: meta.folderLanguages,
+    folderPublishing: meta.folderPublishing,
+    dictionaries,
+    history,
+    draft,
   }
+  if (!isValidState(state)) throw new Error('The saved data is damaged.')
+  return { state, upgraded: stored.version < FORMAT_VERSION }
 }

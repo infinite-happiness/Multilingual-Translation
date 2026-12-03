@@ -285,7 +285,7 @@ export const useStore = create<Store>()((set) => ({
       // A folder with shared languages gives them to the translation, so the Languages step counts as done and is skipped (it stays available).
       const shared = folder ? s.folderLanguages[folder] : undefined
       const withLanguages = shared
-        ? { ...base, language: shared.language, sourceLanguages: shared.sourceLanguages, useFolderLanguages: true, done: base.done.includes('language') ? base.done : [...base.done, 'language'] }
+        ? { ...base, language: shared.language, sourceLanguages: shared.sourceLanguages, useFolderLanguages: true, done: base.done.includes('language') ? base.done : [...base.done, 'language' as const] }
         : { ...base, useFolderLanguages: false }
       // A folder with shared publishing data gives it to the translation too.
       const sharedPublishing = folder ? s.folderPublishing[folder] : undefined

@@ -1,5 +1,5 @@
 import { useStore, type StoredState } from '../store/useStore'
-import { FORMAT_VERSION } from '../storage/records'
+import { FORMAT_VERSION, isValidState } from '../storage/records'
 
 /** Serializes everything the app stores: the state (JSON leaves out the actions) and the version of the format. */
 export function createBackup() {
@@ -18,7 +18,7 @@ export async function offerInPreview(filename: string, data: string) {
 }
 
 export interface ParsedBackup {
-  state: Record<string, unknown>
+  state: StoredState
   version: number
   translations: number
   words: number
@@ -37,13 +37,15 @@ export function parseBackup(text: string): ParsedBackup {
     throw new Error('This file does not look like a backup made by this app.')
   }
   if (version > FORMAT_VERSION) throw new Error('This backup was made by a newer version of the app.')
+  if (version < FORMAT_VERSION) throw new Error('This backup was made by an older version of the app and cannot be imported.')
+  if (!isValidState(state)) throw new Error('This backup is damaged and cannot be imported.')
 
   const dictionaries = (state.dictionaries ?? {}) as Record<string, { words?: object }>
   const words = Object.values(dictionaries).reduce((total, dictionary) => total + Object.keys(dictionary?.words ?? {}).length, 0)
-  return { state, version, translations: state.history.length, words }
+  return { state: state as unknown as StoredState, version, translations: state.history.length, words }
 }
 
 /** Replaces everything that is stored with the contents of the backup: the changes to the store are saved like any other change. */
 export async function restoreBackup(backup: ParsedBackup) {
-  useStore.setState(backup.state as Partial<StoredState>)
+  useStore.setState(backup.state)
 }
