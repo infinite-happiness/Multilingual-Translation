@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { BackupDialog } from './BackupDialog'
-import { ImportBackupDialog } from './ImportBackupDialog'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { ExportDialog } from '../transfer/ExportDialog'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
+import { hasContent } from '../../features/transfer/export'
 import { useStore, type HistoryEntry } from '../../store/useStore'
 
 interface Props {
@@ -19,8 +19,8 @@ interface Props {
 export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
   const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
 
-  const [backupOpen, setBackupOpen] = useState(false)
-  const [importBackupOpen, setImportBackupOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
+  const canExport = hasContent({ folders, history, dictionaries })
   const [pending, setPending] = useState<{ kind: 'translation'; entry: HistoryEntry } | { kind: 'folder'; name: string } | null>(null)
   // Every language with a button in the language step gets a dictionary, and so does every language that has dictionary data.
   const dictionaryLanguages = [...new Set([...usedLanguages(languages, history), ...Object.keys(dictionaries)])]
@@ -184,31 +184,34 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
           </button>
           <button
             type="button"
-            onClick={() => setBackupOpen(true)}
-            aria-label="Back up your translations"
-            title="Back up your translations"
-            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
+            onClick={() => setExportOpen(true)}
+            disabled={!canExport}
+            aria-label="Export"
+            title="Export translations and dictionaries to a file"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-              <path d="M17 21v-8H7v8M7 3v5h8" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M12 15V3" />
             </svg>
           </button>
           <button
             type="button"
-            onClick={() => setImportBackupOpen(true)}
-            aria-label="Import a backup file"
-            title="Import a backup file"
-            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
+            disabled
+            aria-label="Import"
+            title="Importing comes in the next step"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) disabled:cursor-not-allowed disabled:opacity-40"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m17 8-5-5-5 5" />
+              <path d="M12 3v12" />
             </svg>
           </button>
         </div>
       </div>
-      <BackupDialog open={backupOpen} onClose={() => setBackupOpen(false)} />
-      <ImportBackupDialog open={importBackupOpen} onClose={() => setImportBackupOpen(false)} />
+      <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <ConfirmDialog
         open={!!dialog}
         title={dialog?.title ?? ''}

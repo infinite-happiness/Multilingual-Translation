@@ -74,3 +74,6 @@ The bottom left menu is hard coded, but should be derived from another repo.
 
 ## Zip
 Investigate how difficult it would be to save as .zip instead of json. In case of .zip, also some version control could be there. Like daily backups, so once a save happens on a different date than the prev a new file is created, keeping backups 7 days back in the zip.
+
+## run.ps1
+on the dev server / deploy menu, add "pnpm exec tsc --noEmit" as an option

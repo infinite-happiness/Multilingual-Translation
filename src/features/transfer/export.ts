@@ -33,6 +33,10 @@ export const selectEverything = (state: StoredState): ExportSelection => ({
   dictionaries: Object.keys(state.dictionaries),
 })
 
+/** Whether the app has anything that can be exported. */
+export const hasContent = (state: Pick<StoredState, 'folders' | 'history' | 'dictionaries'>): boolean =>
+  state.folders.length > 0 || state.history.length > 0 || Object.keys(state.dictionaries).length > 0
+
 /** Builds the export of the selected folders, translations and dictionaries. Translations keep their order, newest first. */
 export function createExport(state: StoredState, selection: ExportSelection, exportedAt = new Date()): ExportFile {
   const chosen = new Set(selection.translations)
