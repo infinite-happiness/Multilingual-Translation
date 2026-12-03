@@ -1,10 +1,11 @@
-import { useStore } from '../store/useStore'
+import { useStore, type StoredState } from '../store/useStore'
+import { FORMAT_VERSION } from '../storage/records'
 
-/** Serializes everything the app stores in the same shape the persist middleware writes to localStorage. */
+/** Serializes everything the app stores: the state (JSON leaves out the actions) and the version of the format. */
 export function createBackup() {
-  const json = JSON.stringify({ state: useStore.getState(), version: useStore.persist.getOptions().version }, null, 2)
+  const json = JSON.stringify({ state: useStore.getState(), version: FORMAT_VERSION }, null, 2)
   const date = new Date().toISOString().slice(0, 10)
-  return { filename: `translations-backup-${date}.json`, json }
+  return { filename: `mlt-backup-${date}.json`, json }
 }
 
 type Host = { use: (name: string) => Promise<{ save: (file: { filename: string; data: string }) => Promise<unknown> } | null> }
@@ -35,15 +36,14 @@ export function parseBackup(text: string): ParsedBackup {
   if (!state || typeof state !== 'object' || typeof version !== 'number' || !Array.isArray(state.history)) {
     throw new Error('This file does not look like a backup made by this app.')
   }
-  if (version > (useStore.persist.getOptions().version ?? 0)) throw new Error('This backup was made by a newer version of the app.')
+  if (version > FORMAT_VERSION) throw new Error('This backup was made by a newer version of the app.')
 
   const dictionaries = (state.dictionaries ?? {}) as Record<string, { words?: object }>
   const words = Object.values(dictionaries).reduce((total, dictionary) => total + Object.keys(dictionary?.words ?? {}).length, 0)
   return { state, version, translations: state.history.length, words }
 }
 
-/** Replaces everything that is stored with the contents of the backup, migrating it first if it comes from an older version. */
+/** Replaces everything that is stored with the contents of the backup: the changes to the store are saved like any other change. */
 export async function restoreBackup(backup: ParsedBackup) {
-  localStorage.setItem(useStore.persist.getOptions().name!, JSON.stringify({ state: backup.state, version: backup.version }))
-  await useStore.persist.rehydrate()
+  useStore.setState(backup.state as Partial<StoredState>)
 }

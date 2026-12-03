@@ -1,0 +1,133 @@
+import type { StepKey } from '../features/translation/steps'
+import type { Dictionary } from '../features/dictionary/types'
+import { draftOf, emptyDraft, type Draft, type HistoryEntry, type StoredState } from '../store/useStore'
+
+// The saved data is split into records, so a change to one translation only writes that translation:
+// - meta: the settings, the folders and the view state of the open translation
+// - translation:<id>: one translation
+// - dictionary:<language>: the dictionary of one language
+const META = 'meta'
+const TRANSLATION = 'translation:'
+const DICTIONARY = 'dictionary:'
+
+const FIRST_VERSION = 13
+
+// Each step converts the records of one format version to the next, so the first one converts version 13.
+// A change to what is saved adds a step here, and that raises FORMAT_VERSION.
+const UPGRADES: ((records: Map<string, unknown>) => void)[] = []
+
+/** The version of the format the records are saved in. */
+export const FORMAT_VERSION = FIRST_VERSION + UPGRADES.length
+
+interface Meta extends Pick<StoredState, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing'> {
+  version: number
+  /** The open translation. Its translation record holds its content once it is listed, so only its view state is kept here. */
+  draftId: string
+  done: StepKey[]
+  open: StepKey[]
+  focus: string
+  /** The whole open translation while it is not listed yet; otherwise null. */
+  unlisted: Draft | null
+}
+
+const metaOf = (state: StoredState): Meta => {
+  const { draft } = state
+  const listed = state.history.some((h) => h.id === draft.id)
+  return {
+    version: FORMAT_VERSION,
+    theme: state.theme,
+    languages: state.languages,
+    folders: state.folders,
+    openFolders: state.openFolders,
+    folderLanguages: state.folderLanguages,
+    folderPublishing: state.folderPublishing,
+    draftId: draft.id,
+    done: draft.done,
+    open: draft.open,
+    focus: draft.focus,
+    unlisted: listed ? null : draft,
+  }
+}
+
+/** The keys of every record of the state. */
+export const allKeys = (state: StoredState): string[] => [
+  META,
+  ...state.history.map((h) => TRANSLATION + h.id),
+  ...Object.keys(state.dictionaries).map((language) => DICTIONARY + language),
+]
+
+/**
+ * The keys of the records that differ between two states. The state is only ever replaced by new objects
+ * and never changed in place, so objects that are the same object did not change.
+ */
+export function changedKeys(prev: StoredState, next: StoredState): string[] {
+  const keys: string[] = []
+
+  const before = metaOf(prev)
+  const after = metaOf(next)
+  if ((Object.keys(after) as (keyof Meta)[]).some((key) => !Object.is(before[key], after[key]))) keys.push(META)
+
+  if (prev.history !== next.history) {
+    const previous = new Map(prev.history.map((h) => [h.id, h]))
+    for (const entry of next.history) {
+      if (previous.get(entry.id) !== entry) keys.push(TRANSLATION + entry.id)
+      previous.delete(entry.id)
+    }
+    // What is left was removed.
+    for (const id of previous.keys()) keys.push(TRANSLATION + id)
+  }
+
+  if (prev.dictionaries !== next.dictionaries) {
+    for (const language of new Set([...Object.keys(prev.dictionaries), ...Object.keys(next.dictionaries)])) {
+      if (prev.dictionaries[language] !== next.dictionaries[language]) keys.push(DICTIONARY + language)
+    }
+  }
+  return keys
+}
+
+/** The content of the record with the key in the state; undefined when the state has no such record anymore, which means it is to be deleted. */
+export function recordOf(state: StoredState, key: string): unknown {
+  if (key === META) return metaOf(state)
+  if (key.startsWith(TRANSLATION)) return state.history.find((h) => h.id === key.slice(TRANSLATION.length))
+  if (key.startsWith(DICTIONARY)) return state.dictionaries[key.slice(DICTIONARY.length)]
+  return undefined
+}
+
+/**
+ * Builds the state from the saved records, converting records of an older format first. Returns null when nothing is
+ * saved yet. Throws when the records cannot be used, so that the caller does not write over them.
+ */
+export function fromRecords(rows: [string, unknown][]): { state: StoredState; upgraded: boolean } | null {
+  if (rows.length === 0) return null
+  const records = new Map(rows)
+  const stored = records.get(META) as Meta | undefined
+  if (typeof stored?.version !== 'number') throw new Error('The saved data has no settings record.')
+  if (stored.version > FORMAT_VERSION) throw new Error('The saved data was made by a newer version of the app.')
+  if (stored.version < FIRST_VERSION) throw new Error('The saved data has an unknown format.')
+  for (let version = stored.version; version < FORMAT_VERSION; version++) UPGRADES[version - FIRST_VERSION](records)
+
+  const meta = records.get(META) as Meta
+  const withPrefix = (prefix: string) => [...records].filter(([key]) => key.startsWith(prefix))
+  // Translations are listed newest first, which is the order they were created in.
+  const history = withPrefix(TRANSLATION)
+    .map(([, value]) => value as HistoryEntry)
+    .sort((a, b) => b.createdAt - a.createdAt)
+  const dictionaries = Object.fromEntries(withPrefix(DICTIONARY).map(([key, value]) => [key.slice(DICTIONARY.length), value as Dictionary]))
+  const listed = history.find((h) => h.id === meta.draftId)
+  const draft = meta.unlisted ?? (listed ? { ...draftOf(listed), done: meta.done, open: meta.open, focus: meta.focus } : emptyDraft())
+
+  return {
+    state: {
+      theme: meta.theme,
+      languages: meta.languages,
+      folders: meta.folders,
+      openFolders: meta.openFolders,
+      folderLanguages: meta.folderLanguages,
+      folderPublishing: meta.folderPublishing,
+      dictionaries,
+      history,
+      draft,
+    },
+    upgraded: stored.version < FORMAT_VERSION,
+  }
+}

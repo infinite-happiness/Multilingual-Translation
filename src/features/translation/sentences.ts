@@ -28,14 +28,6 @@ export const sentenceList = (paragraphs: string[][]): SentenceItem[] =>
 /** Splits text into sentences without translations. */
 export const sentencesFromText = (text: string): SentenceItem[] => sentenceList(splitParagraphs(text))
 
-/** Reads a sentence text (one sentence per line, empty lines between paragraphs) back into paragraphs; this is how saves before version 13 hold their sentences. */
-export function parseSentences(list: string): string[][] {
-  return list
-    .split(/\n\s*\n/)
-    .map((block) => block.split('\n').filter((line) => line.trim()))
-    .filter((paragraph) => paragraph.length > 0)
-}
-
 /** Groups the sentences into paragraphs, in order. Sentences after the last paragraph end form a paragraph of their own. */
 export function toParagraphs(sentences: SentenceItem[]): SentenceItem[][] {
   const paragraphs: SentenceItem[][] = []

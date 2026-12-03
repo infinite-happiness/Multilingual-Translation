@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore'
 import { STEPS, type StepKey } from '../features/translation/steps'
 import { Sidebar } from '../components/sidebar/Sidebar'
 import { Footer } from '../components/Footer'
+import { SaveStatus } from '../components/SaveStatus'
 import { DictionaryView } from '../components/dictionary/DictionaryView'
 import { StepCard } from '../components/steps/StepCard'
 import { IntroStep } from '../components/steps/IntroStep'
@@ -106,6 +107,7 @@ export function App() {
       <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
         {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
         <div className="flex min-h-full flex-col">
+          <SaveStatus />
           <div className="flex-1">
             {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
             {dictionaryLanguage ? (

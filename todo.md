@@ -33,6 +33,7 @@ Google sheet should only be referenced in its own topic, in other places spreads
 It needs to take less space on desktop, so in dictionary view, make the rows minimized, showing different translations, and maximize to show examples too. Also make the available languages tickable, so you can show only words of the selected languages.
 When you add a word, there are so many rows, so much things, it's not user friendly. Make it more like a table. word, capitalize and language can be in the same row. Translation and example are on the same row. Make the dialog wider, both for adding words and dictionary view.
 Custom fields are per language translated from? Maybe, depends if it's complicated.
+Can't delete empty dict.
 
 # Save Load
 Before implementing this, we should decide if the current save format, both in browser and .json are optimal. There should be no save or load, but instead export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
@@ -44,7 +45,10 @@ This step has an Accept button instead of Done.
 You shouldn't need to click "start translating" or "accept" to go on to title step.
 
 # Rename Folder
-When you click a folder, its global settings should be available, as well as rename it.
+When you click a folder, its global settings should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
+
+# Languages
+Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to languages can be added, which doesn't make sense.
 
 # Mobile Icons
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
