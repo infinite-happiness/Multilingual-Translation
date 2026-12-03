@@ -36,13 +36,16 @@ Custom fields are per language translated from? Maybe, depends if it's complicat
 Can't delete empty dict.
 
 # Save Load
-Before implementing this, we should decide if the current save format, both in browser and .json are optimal. There should be no save or load, but instead export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
+Before implementing this, we should decide if the current save format, both in browser and .json are optimal. Create export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should have impot everything, and also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
+Actually there should be export, save and save as, which work normally. Save overwrite current file, or triggers save as if no file is selected. If there is nothing to save or export, make those buttons disabled.
+Changes should be tracked, so the icon has an orange highlighted icon when not saved, and if closing browser without saving a reminder dialog shows up.
 
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
 Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".
 This step has an Accept button instead of Done.
 You shouldn't need to click "start translating" or "accept" to go on to title step.
+The done/accept/start translating buttons need to be in the sticky menu. You shouldn't have to scroll to go to next step.
 
 # Rename Folder
 When you click a folder, its global settings should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
@@ -54,6 +57,20 @@ Clicking Done when a source language is written but not added removes it. Make i
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
 For other screens, the sticky menu should be placed on a top navbar, on the top that is, not with transparency above.
 Once the buttons stick they are allowed to take wider space than the content on large screens, so they don't wrap as aggressively as the content.
+The save icon must be added in blue in all sticky menues, after the main button (accept/done/start translating), highlighted the same way as in the sidebar, as soon as there is something to save (not when there is nothing to save yet, and the icon is disabled in the sidebar).
 
 # Sentence by sentence
 Each sentence by sentence needs its own copy button, both for original and translated text, on the right side of the translation, an icon.
+
+# Publishing data
+Like languages and folder, create buttons for each publishing data that exists from before so you can just click them in (create lists in browser db so db doesn't have to be scanned all the time)
+
+# Final text
+In the final text make it so that if you hover or tap a sentence, its original appears as a title/tooltip. This function has to be explained above the text.
+
+# Later
+## Bottom menu
+The bottom left menu is hard coded, but should be derived from another repo.
+
+## Zip
+Investigate how difficult it would be to save as .zip instead of json. In case of .zip, also some version control could be there. Like daily backups, so once a save happens on a different date than the prev a new file is created, keeping backups 7 days back in the zip.

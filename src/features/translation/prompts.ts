@@ -15,7 +15,7 @@ export function sentencePrompt(language: string, sourceLanguages: SourceLanguage
   const names = joinNames(sourceLanguages.filter((s) => s.translate).map((s) => s.name))
   const terms = names ? `${names} terms` : 'terms'
   const onlyList = names ? `Only list ${names} terms.` : 'Only list terms that need translating.'
-  return `Translate this sentence into ${language}, with a table of alternative translations for ambiguous ${terms}. ${onlyList}\n\n${sentence}`
+  return `Translate this sentence into ${language}, with a table of alternative translations for ambiguous ${terms}. Put your translation as a code block so that it easily can be copied to clipboard. Make sure untranslated words keep their exact characters. ${onlyList}\n\n${sentence}`
 }
 
 /** The translated sentences as numbered lines, keeping their sentence numbers; untranslated sentences are left out. */
