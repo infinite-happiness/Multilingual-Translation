@@ -23,12 +23,12 @@ function EditForm({ number, original, onSave, onClose }: Omit<Props, 'number'> &
       <ModalBody>
         <label className="block text-sm text-(--muted)">
           Original sentence {number}
-          <textarea
+          <input
+            type="text"
             autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            rows={3}
-            className="mt-1 block w-full field-sizing-content resize-none rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--text) outline-none focus:border-(--accent)"
+            className="mt-1 block w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--text) outline-none focus:border-(--accent)"
           />
         </label>
       </ModalBody>

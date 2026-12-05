@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { TrashIcon } from '../TrashIcon'
 import { CopyIcon } from '../CopyIcon'
 import { EditIcon } from '../EditIcon'
@@ -12,12 +12,12 @@ export interface ExpandedProps {
   completed: boolean
   promptCopied: boolean
   onTranslationChange: (text: string) => void
+  /** Called with the new original sentence when its inline edit is saved. */
+  onOriginalChange: (text: string) => void
   onCompletedChange: (completed: boolean) => void
   comment: string
   onCommentChange: (comment: string) => void
   onCopyPrompt: () => void
-  /** Opens the dialog that changes the original sentence. */
-  onEditOriginal: () => void
   onWordClick: (word: string) => void
   /** The color of a word of the original sentence, or null when it has none (it is not in the dictionary or has no language). */
   originalTone: (word: string) => Tone | null
@@ -36,7 +36,7 @@ interface Props {
 
 const numberBadge = 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-(--bg) text-xs font-medium tabular-nums text-(--accent)'
 const button = 'rounded-md border border-(--line) px-3 py-1.5 text-sm hover:border-(--muted)'
-// An icon-only button beside the original sentence or the translation; the translation field is nudged by the same width (see `iconSlot`) so the copy buttons line up.
+// An icon-only button beside the original sentence or the translation; the translation row has an empty slot of the same size (`iconSlot`) so the copy buttons line up.
 const iconButton = 'mt-1 shrink-0 rounded p-1.5 text-(--muted) hover:text-(--text) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:opacity-40 disabled:hover:text-(--muted)'
 const iconSlot = 'size-7 shrink-0'
 // The translation field is a transparent textarea on top of a copy of its text, so single words can be colored while typing.
@@ -48,6 +48,10 @@ const toneColor = (tone: Tone) => ({ color: `var(--tone-${tone})` })
 export function Sentence({ number, text, expanded, onDelete }: Props) {
   // The comment field is shown when the sentence has a comment or the comment button was pressed.
   const [commentOpen, setCommentOpen] = useState(!!expanded?.comment)
+  // The text in the inline edit field of the original sentence; null while the original is not being edited.
+  const [editing, setEditing] = useState<string | null>(null)
+  // Set when Escape ends the edit, so the blur that follows discards the change instead of saving it.
+  const discardEdit = useRef(false)
   const { copy, label } = useCopy<'original' | 'translation'>()
   const copied = (key: 'original' | 'translation') => label(key, '') === 'Copied'
 
@@ -76,76 +80,102 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
   const showComment = commentOpen || hasComment
   // A comment makes the frame and the background reddish, whether or not the sentence is completed.
   const frame = hasComment ? 'border-(--tone-red) bg-(--tone-red)/15' : completed ? 'border-(--accent) bg-(--raised)' : 'border-(--line) bg-(--raised)'
+
+  // Ends the inline edit when the field loses focus. An empty or unchanged value keeps the sentence as it is.
+  const finishEdit = () => {
+    const next = (editing ?? '').trim()
+    if (!discardEdit.current && next && next !== text) expanded.onOriginalChange(next)
+    discardEdit.current = false
+    setEditing(null)
+  }
+
   return (
     <div className={`space-y-3 rounded-lg border p-3 ${frame}`}>
       <div className="flex items-start gap-3">
         <span className={numberBadge}>{completed ? '✓' : number}</span>
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex items-start gap-1">
-          <p className="min-w-0 flex-1 break-words rounded-md bg-(--bg) px-3 py-2 leading-relaxed">
-            {splitWords(text).map((piece, i) => {
-              if (!piece.word) return piece.text
-              const tone = expanded.originalTone(piece.text)
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => expanded.onWordClick(piece.text)}
-                  style={tone ? toneColor(tone) : undefined}
-                  className={`rounded-sm hover:bg-(--line) focus-visible:outline-2 focus-visible:outline-(--accent) ${
-                    tone ? '' : 'underline decoration-1 decoration-dashed decoration-(--muted)/50 underline-offset-4'
-                  }`}
-                >
-                  {piece.text}
-                </button>
-              )
-            })}
-          </p>
-          <button type="button" onClick={expanded.onEditOriginal} title="Edit original sentence" aria-label={`Edit original of sentence ${number}`} className={iconButton}>
-            <EditIcon />
-          </button>
-          <button type="button" onClick={() => copy('original', text)} title="Copy original sentence" aria-label={`Copy original of sentence ${number}`} className={iconButton}>
-            <CopyIcon copied={copied('original')} />
-          </button>
+            {editing !== null ? (
+              <input
+                type="text"
+                autoFocus
+                value={editing}
+                onChange={(e) => setEditing(e.target.value)}
+                onBlur={finishEdit}
+                onKeyDown={(e) => {
+                  // Enter saves and Escape discards; both end the edit through the blur.
+                  if (e.key === 'Escape') discardEdit.current = true
+                  if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
+                }}
+                aria-label={`Original of sentence ${number}`}
+                className="min-w-0 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed outline-none focus:border-(--accent)"
+              />
+            ) : (
+              <p className="min-w-0 flex-1 break-words rounded-md bg-(--bg) px-3 py-2 leading-relaxed">
+                {splitWords(text).map((piece, i) => {
+                  if (!piece.word) return piece.text
+                  const tone = expanded.originalTone(piece.text)
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => expanded.onWordClick(piece.text)}
+                      style={tone ? toneColor(tone) : undefined}
+                      className={`rounded-sm hover:bg-(--line) focus-visible:outline-2 focus-visible:outline-(--accent) ${
+                        tone ? '' : 'underline decoration-1 decoration-dashed decoration-(--muted)/50 underline-offset-4'
+                      }`}
+                    >
+                      {piece.text}
+                    </button>
+                  )
+                })}
+              </p>
+            )}
+            <button type="button" onClick={() => setEditing(text)} title="Edit original sentence" aria-label={`Edit original of sentence ${number}`} className={iconButton}>
+              <EditIcon />
+            </button>
+            <button type="button" onClick={() => copy('original', text)} title="Copy original sentence" aria-label={`Copy original of sentence ${number}`} className={iconButton}>
+              <CopyIcon copied={copied('original')} />
+            </button>
           </div>
           <div className="flex items-start gap-1">
-          <div className="grid min-w-0 flex-1">
-            <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--blue)`}>
-              {splitWords(translation).map((piece, i) => {
-                const tone = piece.word ? expanded.translationTone(piece.text) : null
-                return tone ? (
-                  <span key={i} style={toneColor(tone)}>
-                    {piece.text}
-                  </span>
-                ) : (
-                  piece.text
-                )
-              })}
-              {/* Keeps a trailing line break from collapsing, so both layers have the same height. */}
-              {'\u200b'}
+            <div className="grid min-w-0 flex-1">
+              <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--blue)`}>
+                {splitWords(translation).map((piece, i) => {
+                  const tone = piece.word ? expanded.translationTone(piece.text) : null
+                  return tone ? (
+                    <span key={i} style={toneColor(tone)}>
+                      {piece.text}
+                    </span>
+                  ) : (
+                    piece.text
+                  )
+                })}
+                {/* Keeps a trailing line break from collapsing, so both layers have the same height. */}
+                {'\u200b'}
+              </div>
+              <textarea
+                id={`translation-${number}`}
+                rows={1}
+                value={translation}
+                readOnly={completed}
+                onChange={(e) => expanded.onTranslationChange(e.target.value)}
+                aria-label={`Translation of sentence ${number}`}
+                placeholder="Paste or type the translation"
+                className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--blue) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
+              />
             </div>
-            <textarea
-              id={`translation-${number}`}
-              rows={1}
-              value={translation}
-              readOnly={completed}
-              onChange={(e) => expanded.onTranslationChange(e.target.value)}
-              aria-label={`Translation of sentence ${number}`}
-              placeholder="Paste or type the translation"
-              className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--blue) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
-            />
-          </div>
-          <span className={iconSlot} aria-hidden />
-          <button
-            type="button"
-            disabled={!translation}
-            onClick={() => copy('translation', translation)}
-            title="Copy translation"
-            aria-label={`Copy translation of sentence ${number}`}
-            className={iconButton}
-          >
-            <CopyIcon copied={copied('translation')} />
-          </button>
+            <span className={iconSlot} aria-hidden />
+            <button
+              type="button"
+              disabled={!translation}
+              onClick={() => copy('translation', translation)}
+              title="Copy translation"
+              aria-label={`Copy translation of sentence ${number}`}
+              className={iconButton}
+            >
+              <CopyIcon copied={copied('translation')} />
+            </button>
           </div>
         </div>
       </div>
