@@ -37,15 +37,6 @@ Importing a dictionary should be done from the same import button that already e
 Importing a dictionary should use the same rules as importing a project, being able to tick and select words and translations to import.
 
 
-# Save Load
-Before implementing this, we should decide if the current save format, both in browser and .json are optimal. Create export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should have impot everything, and also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
-Actually there should be export, save and save as, which work normally. Save overwrite current file, or triggers save as if no file is selected. If there is nothing to save or export, make those buttons disabled.
-Changes should be tracked, so the icon has an orange highlighted icon when not saved, and if closing browser without saving a reminder dialog shows up.
-
-Auto file name. When exporting, if only one translation is selected, or a single whole folder, suggest a file name like following. Keep the date suffix in the end. Convert to ascii if possible. Convert spaces to minus characters. Use the title of the translation. If the translation(s) are in a folder, prefix with the folder name following the same rules, followed by _ and the title or FULL.
-
-Save, save as are named save project and save project as
-
 # New project PRIORITY1
 In the sidebar, create a button to create a new project and clear everything (empty the db). A dialog whether to save changes first must appear when applicable.
 
@@ -87,7 +78,7 @@ Clicking Done when a source language is written but not added removes it. Make i
 
 
 # Title step
-When title step is minimzed, after the title, also add "Publishing data" as a text.
+When title step is minimzed, in the text after the title, add "Publishing data" as a text, so the user knows where to find it
 
 # Google Sheet Referneces
 Google sheet should only be referenced in its own topic, in other places "copy to spreadsheet" and "save as tsv" should be changed as applicable, preferably reusing code for those two buttons.

@@ -58,6 +58,24 @@ export function paragraphStarts(paragraphs: unknown[][]): number[] {
 }
 
 /**
+ * Replaces the original of the sentence at `index` (starting at 0) in the pasted text. The sentences are exact pieces of the text, in order,
+ * so each one is searched for from the end of the previous match, which finds the right place even when a sentence occurs more than once.
+ * Returns the text unchanged when a sentence cannot be found, which happens when the text no longer matches the sentences.
+ */
+export function replaceSentenceInText(text: string, sentences: SentenceItem[], index: number, original: string): string {
+  if (!sentences[index]) return text
+  let position = 0
+  for (let i = 0; i < index; i++) {
+    const found = text.indexOf(sentences[i].original, position)
+    if (found === -1) return text
+    position = found + sentences[i].original.length
+  }
+  const found = text.indexOf(sentences[index].original, position)
+  if (found === -1) return text
+  return text.slice(0, found) + original + text.slice(found + sentences[index].original.length)
+}
+
+/**
  * Removes the sentence at `index` (starting at 0). When it ended its paragraph, the sentence before it ends the paragraph
  * instead, unless that sentence already ended the previous paragraph, which means the removed sentence was a paragraph on its own.
  */

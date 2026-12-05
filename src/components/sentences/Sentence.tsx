@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { TrashIcon } from '../TrashIcon'
+import { CopyIcon } from '../CopyIcon'
+import { EditIcon } from '../EditIcon'
+import { useCopy } from '../../lib/useCopy'
 import { splitWords } from '../../features/translation/words'
 import type { Tone } from '../../features/dictionary/tones'
 
@@ -13,6 +16,8 @@ export interface ExpandedProps {
   comment: string
   onCommentChange: (comment: string) => void
   onCopyPrompt: () => void
+  /** Opens the dialog that changes the original sentence. */
+  onEditOriginal: () => void
   onWordClick: (word: string) => void
   /** The color of a word of the original sentence, or null when it has none (it is not in the dictionary or has no language). */
   originalTone: (word: string) => Tone | null
@@ -31,6 +36,9 @@ interface Props {
 
 const numberBadge = 'mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-(--bg) text-xs font-medium tabular-nums text-(--accent)'
 const button = 'rounded-md border border-(--line) px-3 py-1.5 text-sm hover:border-(--muted)'
+// An icon-only button beside the original sentence or the translation; the translation field is nudged by the same width (see `iconSlot`) so the copy buttons line up.
+const iconButton = 'mt-1 shrink-0 rounded p-1.5 text-(--muted) hover:text-(--text) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:opacity-40 disabled:hover:text-(--muted)'
+const iconSlot = 'size-7 shrink-0'
 // The translation field is a transparent textarea on top of a copy of its text, so single words can be colored while typing.
 // Both layers share these classes so the text lines up exactly.
 const fieldLayer = 'col-start-1 row-start-1 h-full w-full whitespace-pre-wrap break-words rounded-md border px-3 py-2 leading-relaxed'
@@ -40,6 +48,8 @@ const toneColor = (tone: Tone) => ({ color: `var(--tone-${tone})` })
 export function Sentence({ number, text, expanded, onDelete }: Props) {
   // The comment field is shown when the sentence has a comment or the comment button was pressed.
   const [commentOpen, setCommentOpen] = useState(!!expanded?.comment)
+  const { copy, label } = useCopy<'original' | 'translation'>()
+  const copied = (key: 'original' | 'translation') => label(key, '') === 'Copied'
 
   if (!expanded) {
     return (
@@ -71,7 +81,8 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
       <div className="flex items-start gap-3">
         <span className={numberBadge}>{completed ? '✓' : number}</span>
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="break-words rounded-md bg-(--bg) px-3 py-2 leading-relaxed">
+          <div className="flex items-start gap-1">
+          <p className="min-w-0 flex-1 break-words rounded-md bg-(--bg) px-3 py-2 leading-relaxed">
             {splitWords(text).map((piece, i) => {
               if (!piece.word) return piece.text
               const tone = expanded.originalTone(piece.text)
@@ -90,7 +101,15 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
               )
             })}
           </p>
-          <div className="grid">
+          <button type="button" onClick={expanded.onEditOriginal} title="Edit original sentence" aria-label={`Edit original of sentence ${number}`} className={iconButton}>
+            <EditIcon />
+          </button>
+          <button type="button" onClick={() => copy('original', text)} title="Copy original sentence" aria-label={`Copy original of sentence ${number}`} className={iconButton}>
+            <CopyIcon copied={copied('original')} />
+          </button>
+          </div>
+          <div className="flex items-start gap-1">
+          <div className="grid min-w-0 flex-1">
             <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--blue)`}>
               {splitWords(translation).map((piece, i) => {
                 const tone = piece.word ? expanded.translationTone(piece.text) : null
@@ -115,6 +134,18 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
               placeholder="Paste or type the translation"
               className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--blue) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
             />
+          </div>
+          <span className={iconSlot} aria-hidden />
+          <button
+            type="button"
+            disabled={!translation}
+            onClick={() => copy('translation', translation)}
+            title="Copy translation"
+            aria-label={`Copy translation of sentence ${number}`}
+            className={iconButton}
+          >
+            <CopyIcon copied={copied('translation')} />
+          </button>
           </div>
         </div>
       </div>

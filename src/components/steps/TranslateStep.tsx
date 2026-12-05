@@ -10,11 +10,14 @@ import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { WordDialog } from '../dictionary/WordDialog'
+import { EditOriginalDialog } from '../sentences/EditOriginalDialog'
 import { StepActions } from './StepBar'
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, confirmTranslate } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
+  // Number of the sentence whose original is being edited in the dialog, if any.
+  const [editing, setEditing] = useState<number | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
   // when a filter changes and not while a sentence is edited, so a sentence does not disappear while you type in it.
@@ -161,6 +164,7 @@ export function TranslateStep() {
                         comment: item.comment ?? '',
                         onCommentChange: (text) => setComment(n - 1, text),
                         onCopyPrompt: () => copyPrompt(n, sentence),
+                        onEditOriginal: () => setEditing(n),
                         onWordClick: setWord,
                         originalTone: (word) => toneOf(word, false),
                         translationTone: (word) => toneOf(word, true),
@@ -177,6 +181,15 @@ export function TranslateStep() {
       {allCompleted && finishButton}
 
       <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
+      <EditOriginalDialog
+        number={editing}
+        original={editing !== null ? draft.sentences[editing - 1].original : ''}
+        onSave={(original) => {
+          if (editing !== null) setOriginal(editing - 1, original)
+          setEditing(null)
+        }}
+        onClose={() => setEditing(null)}
+      />
     </div>
   )
 }

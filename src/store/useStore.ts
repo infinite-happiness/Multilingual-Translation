@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { nextStep, type StepKey } from '../features/translation/steps'
-import { removeSentence, sentencesFromText } from '../features/translation/sentences'
+import { removeSentence, replaceSentenceInText, sentencesFromText } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
 import { titleTaken } from '../features/translation/titles'
 import { emptyPublishing, type Publishing } from '../features/translation/publishing'
@@ -150,6 +150,8 @@ export interface Store {
   setTranslation: (index: number, translation: string) => void
   setCompleted: (index: number, completed: boolean) => void
   setComment: (index: number, comment: string) => void
+  /** Changes the original text of a sentence, in the sentence list and in the pasted text; the translation and completion stay as they are. */
+  setOriginal: (index: number, original: string) => void
   /** Removes a sentence together with its translation. */
   deleteSentence: (index: number) => void
   /** Deletes every translation of the open draft and keeps its sentences. */
@@ -346,6 +348,13 @@ export const useStore = create<Store>()((set) => ({
   setComment: (index, comment) =>
     set((s) => {
       const draft = updateSentence(s.draft, index, { comment })
+      return { draft, history: syncEntry(s.history, draft) }
+    }),
+  setOriginal: (index, original) =>
+    set((s) => {
+      // The pasted text changes with the sentence, so both keep the same wording.
+      const text = replaceSentenceInText(s.draft.text, s.draft.sentences, index, original)
+      const draft = { ...updateSentence(s.draft, index, { original }), text }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   deleteSentence: (index) =>
