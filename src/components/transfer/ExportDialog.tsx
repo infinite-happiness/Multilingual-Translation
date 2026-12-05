@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { createExport, serializeExport } from '../../features/transfer/export'
+import { exportFileName } from '../../features/transfer/fileName'
 import { allState, exportTree, selectAll, toExportSelection } from '../../features/transfer/selection'
 import { saveTextAs } from '../../lib/download'
 import { plural } from '../../lib/plural'
@@ -40,9 +41,8 @@ function ExportForm({ onClose }: { onClose: () => void }) {
     setProblem('')
     try {
       const file = createExport(useStore.getState(), toExportSelection(data, selection))
-      const date = new Date().toISOString().slice(0, 10)
       // The browser only opens its file dialog for something the user just did, so nothing may be awaited before this call.
-      const saved = await saveTextAs(`mlt-export-${date}.json`, serializeExport(file))
+      const saved = await saveTextAs(exportFileName(data, selection), serializeExport(file))
       if (saved) setDone({ translations: file.translations.length, dictionaries: Object.keys(file.dictionaries).length, name: saved.name })
     } catch {
       setProblem('The file could not be saved.')

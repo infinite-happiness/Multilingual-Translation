@@ -1,4 +1,4 @@
-# Backup step
+# Backup step PRIORITY3
 Backup step needs to be completely reworked. Every button needs to be displayed in a table, with an icon, and an explanation visible next to it. It's probably best to create a DRY system. The save and copy dictionary buttons need to be in the dictionary interface as well.
 
 The section has to be per type of copy. Here is the text. N needs to be the correct number, and ICON the correct icon.
@@ -39,8 +39,13 @@ Changes should be tracked, so the icon has an orange highlighted icon when not s
 
 Auto file name. When exporting, if only one translation is selected, or a single whole folder, suggest a file name like following. Keep the date suffix in the end. Convert to ascii if possible. Convert spaces to minus characters. Use the title of the translation. If the translation(s) are in a folder, prefix with the folder name following the same rules, followed by _ and the title or FULL.
 
-# Clear folders
-In the sidebar, create a button to clear everything, similar to export/import where you can choose what to clear, and everything ticked by default. If project is not saved the user should be prompted first.
+Save, save as are named save project and save project as
+
+# New project PRIORITY1
+In the sidebar, create a button to create a new project and clear everything (empty the db). A dialog whether to save changes first must appear when applicable.
+
+# Local folder PRIORITY1
+In the publishing data an url should be added (source text url). Here you can paste a local address, or url, with an open and copy button, so you can easily open it up in the browser. Since browser can't open links to local html files, a copy button is needed.
 
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
@@ -49,14 +54,14 @@ This step has an Accept button instead of Done.
 You shouldn't need to click "start translating" or "accept" to go on to title step.
 The done/accept/start translating buttons need to be in the sticky menu. You shouldn't have to scroll to go to next step.
 
-# Step allowing
+# Step allowing PRIORITY2
 Steps should be available as soon as they can. Folder, title, languages, paste the text are available from start, sentences, translation step and error check and final text are available as soon as text is pasted. The title will be a untitled-N added as title and in input.
 
 # Rename Folder
 When you click a folder, its global settings should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 
 # Languages
-Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to languages can be added, which doesn't make sense.
+Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense.
 
 # Mobile Icons
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
@@ -64,7 +69,7 @@ For other screens, the sticky menu should be placed on a top navbar, on the top 
 Once the buttons stick they are allowed to take wider space than the content on large screens, so they don't wrap as aggressively as the content.
 The save icon must be added in blue in all sticky menues, after the main button (accept/done/start translating), highlighted the same way as in the sidebar, as soon as there is something to save (not when there is nothing to save yet, and the icon is disabled in the sidebar).
 
-# Sentence by sentence
+# Sentence by sentence PRIORITY1
 Each sentence by sentence needs its own copy button, both for original and translated text, on the right side of the translation, an icon. The original has an edit icon to the left of the copy icon, so that you can change the original sentence.
 
 # Publishing data
@@ -74,8 +79,11 @@ Like languages and folder, create buttons for each publishing data that exists f
 In the final text make it so that if you hover or tap a sentence, its original appears as a title/tooltip. Comment appears too in the tooltip. In the tooltip there is also an edit button which opens up a dialog where you can edit the translation and comment. If a sentence is not completed display it in a subtly different color. If the sentence has a comment, create a subtle dotted underline. Tooltips has to be explained above the text.
 
 # Later
+# Title step
+When title step is minimzed, after the title, also add "Publishing data" as a text.
+
 # Google Sheet Referneces
-Google sheet should only be referenced in its own topic, in other places spreadsheet and tsv should be changed as applied. Make this a separate cleanup step.
+Google sheet should only be referenced in its own topic, in other places "copy to spreadsheet" and "save as tsv" should be changed as applicable, preferably reusing code for those two buttons.
 
 ## Bottom menu
 The bottom left menu is hard coded, but should be derived from a json in another repo.
