@@ -177,9 +177,9 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
             className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m17 8-5-5-5 5" />
-              <path d="M12 3v12" />
+              <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
+              <path d="M12 18v-5" />
+              <path d="m9.5 15.5 2.5-2.5 2.5 2.5" />
             </svg>
           </button>
           <button
@@ -214,14 +214,15 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
             onClick={() => setExportOpen(true)}
             disabled={!canExport}
             aria-label="Export"
-            title="Export translations and dictionaries to a file"
+            title="Select and save translations and dictionaries to a file"
             className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
-          >
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M12 15V3" />
-            </svg>
+            >
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <path d="M7 3v5h8" />
+                <path d="M12 11v7" />
+                <path d="m9 15 3 3 3-3" />
+              </svg>
           </button>
         </div>
         <div className="flex gap-2">
