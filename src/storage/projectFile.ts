@@ -1,6 +1,7 @@
 import { createStore, get, set, type UseStore } from 'idb-keyval'
 import { create } from 'zustand'
-import { createExport, selectEverything, serializeExport } from '../features/transfer/export'
+import { contentChanged } from '../features/transfer/changes'
+import { createExport, hasContent, selectEverything, serializeExport } from '../features/transfer/export'
 import { datestamp } from '../features/transfer/fileName'
 import { chooseFile, downloadText, writeText, type FileTarget } from '../lib/download'
 import { useStore } from '../store/useStore'
@@ -9,20 +10,33 @@ import { setSaveProblem, useSaveStatus } from './status'
 interface ProjectFile {
   /** The name of the file that Save project writes to; null while there is none. */
   fileName: string | null
+  /** Whether the content changed since the project was last saved to a file. Only counts while there is content. */
+  unsaved: boolean
 }
 
-export const useProjectFile = create<ProjectFile>()(() => ({ fileName: null }))
+export const useProjectFile = create<ProjectFile>()(() => ({ fileName: null, unsaved: false }))
 
-// The file is kept in a database of its own, so it never gets between the records of the project and what loads them.
+/** Whether the project has changes that are not in a file, which is when closing the page loses them. */
+export function useUnsaved(): boolean {
+  const unsaved = useProjectFile((s) => s.unsaved)
+  const content = useStore((s) => hasContent(s))
+  return unsaved && content
+}
+
+// The file and the answer are kept in a database of their own, so they never get between the records of the project and what loads them.
 const DATABASE = 'mlt-project'
 const OBJECT_STORE = 'file'
-const KEY = 'current'
+const FILE_KEY = 'current'
+const UNSAVED_KEY = 'unsaved'
 
 let database: UseStore | undefined
 const files = () => (database ??= createStore(DATABASE, OBJECT_STORE))
 
 /** The file that Save project writes to, once the user has chosen one. */
 let current: FileTarget | null = null
+
+/** Counts the changes to the content, so that a save can tell whether something changed while the file was being written. */
+let changes = 0
 
 // The whole project, which is what is saved.
 const projectText = () => {
@@ -32,28 +46,57 @@ const projectText = () => {
 
 const defaultName = () => `${datestamp()}.json`
 
-const reportSaved = () => {
-  if (useSaveStatus.getState().problem === 'file') setSaveProblem(null)
+function setUnsaved(unsaved: boolean) {
+  if (useProjectFile.getState().unsaved === unsaved) return
+  useProjectFile.setState({ unsaved })
+  // Without the answer a reload counts a project that has content as unsaved, which is the safe way round.
+  void set(UNSAVED_KEY, unsaved, files()).catch(() => undefined)
 }
 
-/** Picks up the file of an earlier visit, so that Save project goes on writing to it. */
-export async function restoreProjectFile(): Promise<void> {
+// `seen` is the number of changes when the project was turned into text. When more changes came since, the file lacks them.
+const reportSaved = (seen: number) => {
+  if (useSaveStatus.getState().problem === 'file') setSaveProblem(null)
+  if (changes === seen) setUnsaved(false)
+}
+
+/**
+ * Picks up the file and the unsaved state of the earlier visit, and from then on keeps track of changes: it marks the project
+ * as unsaved when its content changes, and makes the browser ask before the page is closed while there is something unsaved.
+ * Has to be called once the saved data is loaded, since loading it is not a change.
+ */
+export async function startProject(): Promise<void> {
+  let remembered: boolean | undefined
   try {
-    const file = await get<FileTarget>(KEY, files())
+    const file = await get<FileTarget>(FILE_KEY, files())
     if (file) {
       current = file
       useProjectFile.setState({ fileName: file.name })
     }
+    remembered = await get<boolean>(UNSAVED_KEY, files())
   } catch {
-    // Without the file the next save asks for one.
+    // Without them the next save asks for a file, and a project with content counts as unsaved.
   }
+  useProjectFile.setState({ unsaved: remembered ?? hasContent(useStore.getState()) })
+
+  useStore.subscribe((state, previous) => {
+    if (!contentChanged(previous, state)) return
+    changes += 1
+    setUnsaved(true)
+  })
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!useProjectFile.getState().unsaved || !hasContent(useStore.getState())) return
+    event.preventDefault()
+    // Older browsers only ask when this is set.
+    event.returnValue = ''
+  })
 }
 
 async function remember(file: FileTarget) {
   current = file
   useProjectFile.setState({ fileName: file.name })
   try {
-    await set(KEY, file, files())
+    await set(FILE_KEY, file, files())
   } catch {
     // The file then only lasts until the page is closed.
   }
@@ -75,6 +118,7 @@ async function mayWrite(file: FileTarget): Promise<boolean> {
  * project could not be saved, in which case the reason is shown on the page. Has to be called while handling a click.
  */
 export async function saveProjectAs(): Promise<boolean> {
+  const seen = changes
   const text = projectText()
   try {
     const file = await chooseFile(defaultName())
@@ -85,7 +129,7 @@ export async function saveProjectAs(): Promise<boolean> {
     } else {
       await downloadText(defaultName(), text)
     }
-    reportSaved()
+    reportSaved(seen)
     return true
   } catch {
     setSaveProblem('file')
@@ -100,11 +144,12 @@ export async function saveProjectAs(): Promise<boolean> {
 export async function saveProject(): Promise<boolean> {
   const file = current
   if (!file) return saveProjectAs()
+  const seen = changes
   const text = projectText()
   try {
     if (await mayWrite(file)) {
       await writeText(file, text)
-      reportSaved()
+      reportSaved(seen)
       return true
     }
   } catch {

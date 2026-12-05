@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { hasContent } from '../../features/transfer/export'
-import { saveProject, saveProjectAs, useProjectFile } from '../../storage/projectFile'
+import { saveProject, saveProjectAs, useProjectFile, useUnsaved } from '../../storage/projectFile'
 import { useStore } from '../../store/useStore'
 import { ExportDialog } from '../transfer/ExportDialog'
 import { primaryButton, secondaryButton } from '../transfer/styles'
@@ -12,6 +12,7 @@ export function BackupPanel() {
   const importer = useImport()
   const canExport = useStore((s) => hasContent(s))
   const projectName = useProjectFile((s) => s.fileName)
+  const unsaved = useUnsaved()
 
   return (
     <div className="space-y-4">
@@ -33,6 +34,7 @@ export function BackupPanel() {
           Import
         </button>
       </div>
+      {unsaved && <p className="text-sm text-(--tone-orange)">There are changes that are not saved to a file yet.</p>}
       {projectName && <p className="text-sm text-(--muted)">Save project writes to {projectName}.</p>}
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       {importer.element}

@@ -5,7 +5,7 @@ import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
 import { hasContent } from '../../features/transfer/export'
-import { saveProject, saveProjectAs, useProjectFile } from '../../storage/projectFile'
+import { saveProject, saveProjectAs, useProjectFile, useUnsaved } from '../../storage/projectFile'
 import { useStore, type HistoryEntry } from '../../store/useStore'
 
 interface Props {
@@ -25,6 +25,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
   const importer = useImport()
   const canExport = hasContent({ folders, history, dictionaries })
   const projectName = useProjectFile((s) => s.fileName)
+  const unsaved = useUnsaved()
   const [pending, setPending] = useState<{ kind: 'translation'; entry: HistoryEntry } | { kind: 'folder'; name: string } | null>(null)
   // Every language with a button in the language step gets a dictionary, and so does every language that has dictionary data.
   const dictionaryLanguages = [...new Set([...usedLanguages(languages, history), ...Object.keys(dictionaries)])]
@@ -186,9 +187,11 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
             type="button"
             onClick={() => void saveProject()}
             disabled={!canExport}
-            aria-label="Save project"
-            title={projectName ? `Save project to ${projectName}` : 'Save project'}
-            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
+            aria-label={unsaved ? 'Save project, there are unsaved changes' : 'Save project'}
+            title={`${projectName ? `Save project to ${projectName}` : 'Save project'}${unsaved ? ' (unsaved changes)' : ''}`}
+            className={`grid size-9 place-items-center rounded-md border disabled:cursor-not-allowed disabled:opacity-40 ${
+              unsaved ? 'border-(--tone-orange) text-(--tone-orange) hover:bg-(--raised)' : 'border-(--line) text-(--muted) hover:text-(--text) disabled:hover:text-(--muted)'
+            }`}
           >
             <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />

@@ -27,10 +27,15 @@ ICON Copy LANG glossary to spreadsheet | DESCRIPTION
 ICON Copy LANG dictionary to spreadsheet | DESCRIPTION
 
 # Dictionary
-It needs to take less space on desktop, so in dictionary view, make the rows minimized, showing different translations, and maximize to show examples too. Also make the available languages tickable, so you can show only words of the selected languages.
-When you add a word, there are so many rows, so much things, it's not user friendly. Make it more like a table. word, capitalize and language can be in the same row. Translation and example are on the same row. Make the dialog wider, both for adding words and dictionary view.
+Dictionary rows only need one example column.
+Make the dictionary view, and add word dialog wider.
+It needs to take less space on desktop, so in dictionary view, make the rows minimized, showing everything that fits on one row. Also make the available languages tickable, so you can show only words of the selected languages.
+When you add a word, there are so many rows, so much things, it's not user friendly. Make it more like a table, smaller fields to fit everything on one row.
 Custom fields are per language translated from? Maybe, depends if it's complicated.
 Can't delete empty dict, even though the ui says the dict will be created when there are words.
+Importing a dictionary should be done from the same import button that already exists in the sidebar, which can import tsv file and should, if trivial, automatically differentiate translation files from dictionary files, or otherwise ask the user in a dialog.
+Importing a dictionary should use the same rules as importing a project, being able to tick and select words and translations to import.
+
 
 # Save Load
 Before implementing this, we should decide if the current save format, both in browser and .json are optimal. Create export and import. Export should have the option to check which folders, translations and dictionaries, to export. Import should have impot everything, and also have the choice what to import, and also resolve conflicts. For translations, each differing sentence should be asked about, being able to choose which one to use (where empty by default is not selected). For dictionaries, each new row of translations are simply added to a word. Import should have checkboxes for what to import. Folders have their own checkboxes which selects all translations in the folder. Conflicts should also have buttons or checkboxes for what to do.
