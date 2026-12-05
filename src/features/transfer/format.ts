@@ -6,7 +6,7 @@ import type { FolderLanguages, SentenceItem, SourceLanguage } from '../../store/
 export const EXPORT_APP = 'mlt'
 
 /** The version of the file format. It is raised when the format changes in a way that older versions of the app cannot read. */
-export const EXPORT_VERSION = 1
+export const EXPORT_VERSION = 2
 
 /** A folder with the settings its translations can share. */
 export interface ExportedFolder {

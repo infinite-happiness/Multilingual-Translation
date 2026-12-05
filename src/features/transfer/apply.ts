@@ -1,5 +1,6 @@
 import { draftOf, type HistoryEntry, type SentenceItem, type StoredState } from '../../store/useStore'
 import { sameLanguage } from '../translation/languages'
+import { forFolder, fromFolder } from '../translation/publishing'
 import { toParagraphs } from '../translation/sentences'
 import { nextStep, type StepKey } from '../translation/steps'
 import type { ImportPlan, MergeTranslationPlan, NewTranslationPlan, SentencePlan } from './plan'
@@ -59,7 +60,7 @@ function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folder
     language: sharedLanguages?.language ?? translation.language,
     sourceLanguages: sharedLanguages?.sourceLanguages ?? translation.sourceLanguages,
     useFolderLanguages: sharedLanguages !== undefined,
-    publishing: sharedPublishing ?? translation.publishing,
+    publishing: sharedPublishing ? fromFolder(sharedPublishing, translation.publishing) : translation.publishing,
     useFolderPublishing: sharedPublishing !== undefined,
     text: translation.text,
     sentences: translation.sentences,
@@ -89,8 +90,8 @@ export function applyImport(state: StoredState, plan: ImportPlan): ImportResult 
     }
     if (folder.publishing?.choice === 'imported') {
       const shared = folder.publishing.imported
-      folderPublishing[folder.name] = shared
-      history = history.map((h) => (h.folder === folder.name && h.useFolderPublishing ? { ...h, publishing: shared } : h))
+      folderPublishing[folder.name] = forFolder(shared)
+      history = history.map((h) => (h.folder === folder.name && h.useFolderPublishing ? { ...h, publishing: fromFolder(shared, h.publishing) } : h))
     }
   }
 

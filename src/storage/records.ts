@@ -13,9 +13,29 @@ const DICTIONARY = 'dictionary:'
 
 const FIRST_VERSION = 13
 
+// The publishing data of an older version has no source text URL.
+const withSourceUrl = (publishing: object) => ({ ...publishing, sourceUrl: '' })
+
 // Each step converts the records of one format version to the next, so the first one converts version 13.
 // A change to what is saved adds a step here, and that raises FORMAT_VERSION.
-const UPGRADES: ((records: Map<string, unknown>) => void)[] = []
+const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
+  // 13 to 14: the publishing data got a source text URL, so every place that holds publishing data gets an empty one.
+  (records) => {
+    for (const [key, value] of records) {
+      if (key === META) {
+        const meta = value as Meta
+        records.set(key, {
+          ...meta,
+          folderPublishing: Object.fromEntries(Object.entries(meta.folderPublishing).map(([folder, publishing]) => [folder, withSourceUrl(publishing)])),
+          unlisted: meta.unlisted && { ...meta.unlisted, publishing: withSourceUrl(meta.unlisted.publishing) },
+        })
+      } else if (key.startsWith(TRANSLATION)) {
+        const entry = value as HistoryEntry
+        records.set(key, { ...entry, publishing: withSourceUrl(entry.publishing) })
+      }
+    }
+  },
+]
 
 /** The version of the format the records are saved in. */
 export const FORMAT_VERSION = FIRST_VERSION + UPGRADES.length

@@ -3,6 +3,7 @@ import { useStore } from '../../store/useStore'
 import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/publishing'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
+import { SourceUrlButtons } from './SourceUrlButtons'
 
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
@@ -54,6 +55,19 @@ export function TitleStep() {
             />
           </label>
         ))}
+        <div className="text-sm text-(--muted)">
+          <label htmlFor="publishing-sourceUrl">Source text URL</label>
+          <div className="mt-1 flex max-w-md items-center gap-2">
+            <input
+              id="publishing-sourceUrl"
+              value={publishing.sourceUrl}
+              onChange={(e) => setPublishing({ ...publishing, sourceUrl: e.target.value })}
+              className="min-w-0 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-(--text) outline-none focus:border-(--accent)"
+            />
+            <SourceUrlButtons value={publishing.sourceUrl} />
+          </div>
+          <p className="mt-1">A web address or a local path. Browsers cannot open local files, so copy a local path instead. It is not shared with the folder.</p>
+        </div>
         {draft.folder && (
           <label className="flex max-w-prose items-start gap-2 text-sm">
             <input type="checkbox" checked={useFolder} onChange={(e) => setUseFolder(e.target.checked)} className="mt-0.5 size-4 accent-(--accent)" />

@@ -12,7 +12,7 @@ export const isSourceLanguages = (value: unknown): boolean =>
 
 export const isFolderLanguages = (value: unknown): boolean => isObject(value) && isString(value.language) && isSourceLanguages(value.sourceLanguages)
 
-export const isPublishing = (value: unknown): boolean => isObject(value) && PUBLISHING_FIELDS.every(({ key }) => isString(value[key]))
+export const isPublishing = (value: unknown): boolean => isObject(value) && PUBLISHING_FIELDS.every(({ key }) => isString(value[key])) && isString(value.sourceUrl)
 
 export const isSentenceList = (value: unknown): boolean =>
   Array.isArray(value) &&

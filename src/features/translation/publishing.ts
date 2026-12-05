@@ -7,6 +7,11 @@ export interface Publishing {
   originalYear: string
   originalPublisher: string
   translatedBy: string
+  /**
+   * Where the source text can be found: a web address or a local path. It belongs to the translation itself, so it is not part of
+   * PUBLISHING_FIELDS, is not shared with the folder and is left out of the copied publishing text.
+   */
+  sourceUrl: string
 }
 
 export const PUBLISHING_FIELDS: { key: keyof Publishing; label: string }[] = [
@@ -17,7 +22,16 @@ export const PUBLISHING_FIELDS: { key: keyof Publishing; label: string }[] = [
   { key: 'translatedBy', label: 'Translated by' },
 ]
 
-export const emptyPublishing = (): Publishing => ({ publisher: '', originalTitle: '', originalYear: '', originalPublisher: '', translatedBy: '' })
+export const emptyPublishing = (): Publishing => ({ publisher: '', originalTitle: '', originalYear: '', originalPublisher: '', translatedBy: '', sourceUrl: '' })
+
+/** The publishing data that a folder shares: everything except the source text URL, which differs per translation. */
+export const forFolder = (publishing: Publishing): Publishing => ({ ...publishing, sourceUrl: '' })
+
+/** The shared publishing data of a folder for a translation, which keeps the source text URL of its own. */
+export const fromFolder = (shared: Publishing, own: Publishing): Publishing => ({ ...shared, sourceUrl: own.sourceUrl })
+
+/** Whether the source text URL is a web address that the browser can open, as opposed to a local path. */
+export const isWebAddress = (sourceUrl: string): boolean => /^https?:\/\/\S+$/i.test(sourceUrl.trim())
 
 /** The fields that have a value, with their labels. */
 export const filledFields = (publishing: Publishing) =>

@@ -3,7 +3,7 @@ import { nextStep, type StepKey } from '../features/translation/steps'
 import { removeSentence, replaceSentenceInText, sentencesFromText } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
 import { titleTaken } from '../features/translation/titles'
-import { emptyPublishing, type Publishing } from '../features/translation/publishing'
+import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
 import { wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
 
 /** A sentence of the text with its translation. */
@@ -269,10 +269,10 @@ export const useStore = create<Store>()((set) => ({
       // When the folder gave the languages, the Languages step is already done and the Text step opens next.
       const afterTitle = completeStep(s.draft, 'title')
       const draft = { ...(s.draft.useFolderLanguages ? completeStep(afterTitle, 'language') : afterTitle), title, publishing, useFolderPublishing: shared }
-      // Shared publishing data is stored on the folder and copied to every translation in it that uses it.
-      const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: publishing } : s.folderPublishing
+      // Shared publishing data is stored on the folder and copied to every translation in it that uses it; each keeps its own source text URL.
+      const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: forFolder(publishing) } : s.folderPublishing
       const history = upsertEntry(s.history, draft).map((h) =>
-        shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing } : h,
+        shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing: fromFolder(publishing, h.publishing) } : h,
       )
       return { folderPublishing, draft, history }
     }),
@@ -292,7 +292,7 @@ export const useStore = create<Store>()((set) => ({
       // A folder with shared publishing data gives it to the translation too.
       const sharedPublishing = folder ? s.folderPublishing[folder] : undefined
       const draft = sharedPublishing
-        ? { ...withLanguages, publishing: sharedPublishing, useFolderPublishing: true }
+        ? { ...withLanguages, publishing: fromFolder(sharedPublishing, s.draft.publishing), useFolderPublishing: true }
         : { ...withLanguages, useFolderPublishing: false }
       return {
         folders: folder && !existing ? [folder, ...s.folders] : s.folders,
