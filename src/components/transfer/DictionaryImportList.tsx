@@ -62,8 +62,8 @@ function DictionarySection({ dictionary, onChange }: { dictionary: DictionaryPla
   const language = dictionary.fileLanguage
   const state = dictionaryState(dictionary)
   // The words are only put on the page once the dictionary is opened, since a dictionary can have thousands of them.
-  const [expanded, setExpanded] = useState(false)
-  const [allRows, setAllRows] = useState(false)
+  const [expanded, setExpanded] = useState(true)
+  const [allRows, setAllRows] = useState(true)
   const [openWords, setOpenWords] = useState<Set<string>>(() => new Set())
 
   const toggleWord = (key: string) =>

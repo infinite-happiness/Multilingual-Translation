@@ -39,6 +39,9 @@ Changes should be tracked, so the icon has an orange highlighted icon when not s
 
 Auto file name. When exporting, if only one translation is selected, or a single whole folder, suggest a file name like following. Keep the date suffix in the end. Convert to ascii if possible. Convert spaces to minus characters. Use the title of the translation. If the translation(s) are in a folder, prefix with the folder name following the same rules, followed by _ and the title or FULL.
 
+# Clear folders
+In the sidebar, create a button to clear everything, similar to export/import where you can choose what to clear, and everything ticked by default. If project is not saved the user should be prompted first.
+
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
 Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".
@@ -79,9 +82,6 @@ The bottom left menu is hard coded, but should be derived from a json in another
 
 ## Zip
 Investigate how difficult it would be to save as .zip instead of json. In case of .zip, also some version control could be there. Like daily backups, so once a save happens on a different date than the prev a new file is created, keeping backups 7 days back in the zip.
-
-## run.ps1
-on the dev server / deploy menu, add "pnpm exec tsc --noEmit" as an option under dev server.
 
 ## automatic backup
 create a placeholder, collapsed by default, with instructions for a sign in, google cloud api key etc for automatically creating spreadsheets of the translations and dictionaries, as well as google docs with finished translations
