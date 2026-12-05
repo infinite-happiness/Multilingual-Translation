@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { ExportDialog } from '../transfer/ExportDialog'
+import { NewProjectDialog } from './NewProjectDialog'
 import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
 import { hasContent } from '../../features/transfer/export'
-import { saveProject, saveProjectAs, useProjectFile, useUnsaved } from '../../storage/projectFile'
+import { forgetProjectFile, saveProject, saveProjectAs, useProjectFile, useUnsaved } from '../../storage/projectFile'
 import { useStore, type HistoryEntry } from '../../store/useStore'
 
 interface Props {
@@ -19,9 +20,10 @@ interface Props {
 }
 
 export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
-  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
+  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, newProject, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
 
   const [exportOpen, setExportOpen] = useState(false)
+  const [newProjectOpen, setNewProjectOpen] = useState(false)
   const importer = useImport()
   const canExport = hasContent({ folders, history, dictionaries })
   const projectName = useProjectFile((s) => s.fileName)
@@ -33,6 +35,13 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
   const startNew = () => {
     newDraft()
     onLeaveDictionary()
+  }
+  // Empties everything, and lets go of the project file so the next save does not overwrite the file of the old project.
+  const startNewProject = () => {
+    newProject()
+    void forgetProjectFile()
+    onLeaveDictionary()
+    setNewProjectOpen(false)
   }
 
   // Small buttons at the right of a row: shown when hovering or focusing the row, and always on touch screens.
@@ -172,6 +181,19 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         <div className="flex gap-2">
           <button
             type="button"
+            onClick={() => setNewProjectOpen(true)}
+            disabled={!canExport}
+            aria-label="New project"
+            title="New project: clears everything"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6" />
+              </svg>
+          </button>
+          <button
+            type="button"
             onClick={importer.pick}
             aria-label="Import"
             title="Import from a file"
@@ -251,6 +273,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         </div>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <NewProjectDialog open={newProjectOpen} unsaved={unsaved} onSave={saveProject} onStart={startNewProject} onClose={() => setNewProjectOpen(false)} />
       {importer.element}
       <ConfirmDialog
         open={!!dialog}

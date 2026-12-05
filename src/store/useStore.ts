@@ -159,6 +159,8 @@ export interface Store {
   confirmTranslate: () => void
   confirmErrors: () => void
   newDraft: () => void
+  /** Empties everything the app holds (translations, folders, dictionaries and languages) and keeps the theme. */
+  newProject: () => void
   openEntry: (e: HistoryEntry) => void
 }
 
@@ -378,5 +380,17 @@ export const useStore = create<Store>()((set) => ({
       return { draft, history: syncEntry(s.history, draft) }
     }),
   newDraft: () => set({ draft: emptyDraft() }),
+  newProject: () =>
+    set((s) => ({
+      theme: s.theme,
+      languages: [],
+      folders: [],
+      openFolders: [],
+      folderLanguages: {},
+      folderPublishing: {},
+      dictionaries: {},
+      history: [],
+      draft: emptyDraft(),
+    })),
   openEntry: (e) => set({ draft: draftOf(e) }),
 }))

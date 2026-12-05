@@ -40,10 +40,6 @@ Importing a dictionary should use the same rules as importing a project, being a
 # New project PRIORITY1
 In the sidebar, create a button to create a new project and clear everything (empty the db). A dialog whether to save changes first must appear when applicable.
 
-# Local folder PRIORITY1
-In the publishing data an url should be added (source text url). Here you can paste a local address, or url, with an open and copy button, so you can easily open it up in the browser. Since browser can't open links to local html files, a copy button is needed.
-It seems like adding a key here breaks the whole save and database mechanism, which is stupid.
-
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
 Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".
@@ -62,9 +58,6 @@ The sticky menu in the mobile takes too much space, so for mobile all buttons mu
 For other screens, the sticky menu should be placed on a top navbar, on the top that is, not with transparency above.
 Once the buttons stick they are allowed to take wider space than the content on large screens, so they don't wrap as aggressively as the content.
 The save icon must be added in blue in all sticky menues, after the main button (accept/done/start translating), highlighted the same way as in the sidebar, as soon as there is something to save (not when there is nothing to save yet, and the icon is disabled in the sidebar).
-
-# Sentence by sentence PRIORITY1
-Each sentence by sentence needs its own copy button, both for original and translated text, on the right side of the translation, an icon. The original has an edit icon to the left of the copy icon, so that you can change the original sentence.
 
 # Publishing data
 Like languages and folder, create buttons for each publishing data that exists from before so you can just click them in (create lists in browser db so db doesn't have to be scanned all the time)

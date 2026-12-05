@@ -66,7 +66,7 @@ export function TitleStep() {
             />
             <SourceUrlButtons value={publishing.sourceUrl} />
           </div>
-          <p className="mt-1">A web address or a local path. Browsers cannot open local files, so copy a local path instead. It is not shared with the folder.</p>
+          <p className="mt-1">For example a web address or a local path.</p>
         </div>
         {draft.folder && (
           <label className="flex max-w-prose items-start gap-2 text-sm">

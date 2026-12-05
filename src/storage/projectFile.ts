@@ -1,4 +1,4 @@
-import { createStore, get, set, type UseStore } from 'idb-keyval'
+import { createStore, del, get, set, type UseStore } from 'idb-keyval'
 import { create } from 'zustand'
 import { contentChanged } from '../features/transfer/changes'
 import { createExport, hasContent, selectEverything, serializeExport } from '../features/transfer/export'
@@ -90,6 +90,20 @@ export async function startProject(): Promise<void> {
     // Older browsers only ask when this is set.
     event.returnValue = ''
   })
+}
+
+/**
+ * Lets go of the file that Save project writes to, for a new project, so the next save asks for a file instead of
+ * overwriting the file of the project that was emptied.
+ */
+export async function forgetProjectFile(): Promise<void> {
+  current = null
+  useProjectFile.setState({ fileName: null })
+  try {
+    await del(FILE_KEY, files())
+  } catch {
+    // If the record stays, the file comes back after a reload.
+  }
 }
 
 async function remember(file: FileTarget) {
