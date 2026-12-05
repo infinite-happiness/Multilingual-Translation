@@ -4,7 +4,7 @@ import { PUBLISHING_FIELDS, type Publishing } from '../translation/publishing'
 import { findTitled } from '../translation/titles'
 import type { FolderLanguages, SentenceItem, SourceLanguage, StoredState } from '../../store/useStore'
 import { alignSentences } from './align'
-import { mergeDictionary } from './dictionaryMerge'
+import { planDictionary, type DictionaryChanges } from './dictionaryMerge'
 import type { ExportedFolder, ExportedTranslation, ExportFile } from './format'
 
 /** What to import from a file. */
@@ -13,15 +13,12 @@ export interface ImportSelection {
   folders: string[]
   /** Positions of the chosen translations in the list of translations of the file. */
   translations: number[]
-  /** Languages of the chosen dictionaries. */
-  dictionaries: string[]
 }
 
 /** The selection that holds everything in the file. */
 export const selectAllInFile = (file: ExportFile): ImportSelection => ({
   folders: file.folders.map((folder) => folder.name),
   translations: file.translations.map((_, index) => index),
-  dictionaries: Object.keys(file.dictionaries),
 })
 
 /** Which of the two versions to keep: the one in the app or the one in the file. */
@@ -79,18 +76,14 @@ export interface MergeTranslationPlan {
 
 export type TranslationPlan = NewTranslationPlan | MergeTranslationPlan
 
-export interface DictionaryPlan {
+export interface DictionaryPlan extends DictionaryChanges {
   /** The language of the dictionary in the app: the dictionary that has the language ignoring case, or else the language in the file. */
   language: string
   /** The language of the dictionary as it is called in the file. */
   fileLanguage: string
   exists: boolean
-  merged: Dictionary
-  newWords: number
-  newRows: number
-  newLinks: number
-  newFields: number
-  skipped: string[]
+  /** The dictionary as it is in the file. */
+  imported: Dictionary
 }
 
 export interface ImportPlan {
@@ -201,12 +194,10 @@ export function planImport(state: StoredState, file: ExportFile, selection: Impo
   }
   const folders = folderNames.map((name) => planFolder(state, name, file.folders.find((record) => sameName(record.name, name))))
 
-  const dictionaries = selection.dictionaries
-    .filter((language) => file.dictionaries[language] !== undefined)
-    .map((language): DictionaryPlan => {
-      const key = Object.keys(state.dictionaries).find((known) => sameLanguage(known, language))
-      return { language: key ?? language, fileLanguage: language, exists: key !== undefined, ...mergeDictionary(key ? state.dictionaries[key] : undefined, file.dictionaries[language]) }
-    })
+  const dictionaries = Object.entries(file.dictionaries).map(([fileLanguage, imported]): DictionaryPlan => {
+    const key = Object.keys(state.dictionaries).find((known) => sameLanguage(known, fileLanguage))
+    return { language: key ?? fileLanguage, fileLanguage, exists: key !== undefined, imported, ...planDictionary(key ? state.dictionaries[key] : undefined, imported) }
+  })
 
   return { folders, translations, dictionaries }
 }

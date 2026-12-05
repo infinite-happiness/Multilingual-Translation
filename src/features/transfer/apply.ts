@@ -3,6 +3,8 @@ import { sameLanguage } from '../translation/languages'
 import { toParagraphs } from '../translation/sentences'
 import { nextStep, type StepKey } from '../translation/steps'
 import type { ImportPlan, MergeTranslationPlan, NewTranslationPlan, SentencePlan } from './plan'
+import { mergeDictionary } from './dictionaryMerge'
+import { takesAnything } from './review'
 
 /** The parts of the state that an import changes. */
 export type ImportResult = Pick<StoredState, 'folders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'>
@@ -115,7 +117,9 @@ export function applyImport(state: StoredState, plan: ImportPlan): ImportResult 
   }
 
   const dictionaries = { ...state.dictionaries }
-  for (const dictionary of plan.dictionaries) dictionaries[dictionary.language] = dictionary.merged
+  for (const dictionary of plan.dictionaries) {
+    if (takesAnything(dictionary)) dictionaries[dictionary.language] = mergeDictionary(state.dictionaries[dictionary.language], dictionary.imported, dictionary)
+  }
 
   // The open translation mirrors its entry in the list, so it follows when the import changed that entry.
   const listed = history.find((entry) => entry.id === state.draft.id)

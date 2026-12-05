@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { ExportDialog } from '../transfer/ExportDialog'
-import { ImportDialog } from '../transfer/ImportDialog'
+import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
 import { hasContent } from '../../features/transfer/export'
@@ -21,7 +21,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
   const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
 
   const [exportOpen, setExportOpen] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
+  const importer = useImport()
   const canExport = hasContent({ folders, history, dictionaries })
   const [pending, setPending] = useState<{ kind: 'translation'; entry: HistoryEntry } | { kind: 'folder'; name: string } | null>(null)
   // Every language with a button in the language step gets a dictionary, and so does every language that has dictionary data.
@@ -200,7 +200,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
           </button>
           <button
             type="button"
-            onClick={() => setImportOpen(true)}
+            onClick={importer.pick}
             aria-label="Import"
             title="Import from a file"
             className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
@@ -214,7 +214,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         </div>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
-      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
+      {importer.element}
       <ConfirmDialog
         open={!!dialog}
         title={dialog?.title ?? ''}

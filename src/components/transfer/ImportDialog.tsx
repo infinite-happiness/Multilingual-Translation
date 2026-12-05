@@ -1,27 +1,75 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useState } from 'react'
 import { applyImport } from '../../features/transfer/apply'
-import { parseExport } from '../../features/transfer/parse'
-import { planImport, selectAllInFile, unresolvedCount, type ImportPlan } from '../../features/transfer/plan'
-import { importView, needsReview, restrictPlan, summarize, toImportSelection, type ImportSummary, type ImportView, type UpToDate } from '../../features/transfer/review'
-import { allState, selectAll, selectNone, type TreeSelection } from '../../features/transfer/selection'
+import type { ExportFile } from '../../features/transfer/format'
+import { planImport, selectAllInFile, unresolvedCount } from '../../features/transfer/plan'
+import { dictionaryTotals, importView, needsReview, restrictPlan, summarize, toImportSelection, type ImportSummary, type UpToDate } from '../../features/transfer/review'
+import { selectAll, type TreeSelection } from '../../features/transfer/selection'
 import { plural } from '../../lib/plural'
 import { useStore } from '../../store/useStore'
 import { Modal, ModalBody, ModalFooter } from '../Modal'
 import { ConflictList } from './ConflictList'
+import { DictionaryImportList } from './DictionaryImportList'
 import { SelectionTree } from './SelectionTree'
 import { primaryButton, secondaryButton } from './styles'
 
-interface Props {
-  open: boolean
-  onClose: () => void
+/** The file the user chose, with its content, or the reason it cannot be imported. */
+export interface ImportSource {
+  /** Tells files apart, so that choosing another file starts the dialog over. */
+  id: number
+  name: string
+  file?: ExportFile
+  error?: string
 }
 
-/** Imports an export file: choose the file and what to take from it, decide where it differs from what the app has, and add it. */
-export function ImportDialog({ open, onClose }: Props) {
+interface Props {
+  open: boolean
+  source: ImportSource
+  onClose: () => void
+  /** Called when the user chooses another file inside the dialog. */
+  onChooseAnother: (file: File) => void
+}
+
+/** Imports the content of an export file: choose what to take from it, decide where it differs from what the app has, and add it. */
+export function ImportDialog({ open, source, onClose, onChooseAnother }: Props) {
   return (
     <Modal open={open} title="Import" onClose={onClose} wide>
-      <ImportFlow onClose={onClose} />
+      {source.file ? (
+        <ImportFlow key={source.id} name={source.name} file={source.file} onClose={onClose} onChooseAnother={onChooseAnother} />
+      ) : (
+        <>
+          <ModalBody>
+            <p role="alert" className="text-sm leading-relaxed text-(--tone-red)">
+              The file “{source.name}” cannot be imported. {source.error}
+            </p>
+          </ModalBody>
+          <ModalFooter>
+            <ChooseFile label="Choose another file…" onFile={onChooseAnother} />
+            <button type="button" onClick={onClose} className={secondaryButton}>
+              Close
+            </button>
+          </ModalFooter>
+        </>
+      )}
     </Modal>
+  )
+}
+
+function ChooseFile({ label, onFile }: { label: string; onFile: (file: File) => void }) {
+  return (
+    <label className={`${secondaryButton} cursor-pointer focus-within:outline-2 focus-within:outline-(--accent)`}>
+      {label}
+      <input
+        type="file"
+        accept=".json,application/json"
+        className="sr-only"
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          // Clearing the input makes it possible to choose the same file again, for example after it was changed.
+          e.target.value = ''
+          if (file) onFile(file)
+        }}
+      />
+    </label>
   )
 }
 
@@ -36,7 +84,7 @@ function summaryLines(summary: ImportSummary): string[] {
     summary.newFolders > 0 && `${plural(summary.newFolders, 'folder', 'folders')} created`,
     summary.newDictionaries > 0 && `${plural(summary.newDictionaries, 'dictionary', 'dictionaries')} added`,
     summary.newWords > 0 && `${plural(summary.newWords, 'word', 'words')} added to dictionaries`,
-    summary.newRows > 0 && `${plural(summary.newRows, 'translation row', 'translation rows')} added to existing words`,
+    summary.newRows > 0 && `${plural(summary.newRows, 'translation row', 'translation rows')} added to words in dictionaries`,
     summary.newLinks > 0 && `${plural(summary.newLinks, 'link between words', 'links between words')} added`,
   ].filter((line): line is string => Boolean(line))
 }
@@ -66,47 +114,35 @@ function UpToDateNote({ upToDate }: { upToDate: UpToDate }) {
   )
 }
 
-function ImportFlow({ onClose }: { onClose: () => void }) {
-  const [stage, setStage] = useState<Stage>('choose')
-  const [loaded, setLoaded] = useState<{ name: string; view: ImportView } | null>(null)
+interface FlowProps {
+  name: string
+  file: ExportFile
+  onClose: () => void
+  onChooseAnother: (file: File) => void
+}
+
+function ImportFlow({ name, file, onClose, onChooseAnother }: FlowProps) {
+  const [initial] = useState(() => {
+    const full = planImport(useStore.getState(), file, selectAllInFile(file))
+    return { plan: full, view: importView(file, full) }
+  })
+  const { view } = initial
   // The plan of everything in the file. It keeps the choices that were made, also when the user goes back to change what is ticked.
-  const [plan, setPlan] = useState<ImportPlan | null>(null)
-  const [selection, setSelection] = useState<TreeSelection>(selectNone)
-  const [problem, setProblem] = useState('')
+  const [plan, setPlan] = useState(initial.plan)
+  const [selection, setSelection] = useState<TreeSelection>(() => selectAll(view.tree))
+  const [stage, setStage] = useState<Stage>('choose')
   const [summary, setSummary] = useState<ImportSummary | null>(null)
 
-  const restricted = useMemo(
-    () => (plan && loaded ? restrictPlan(plan, toImportSelection(loaded.view.tree, selection)) : null),
-    [plan, loaded, selection],
-  )
-  const tree = loaded?.view.tree
-  const hasChoices = tree !== undefined && tree.folders.length + tree.loose.length + tree.dictionaries.length > 0
-  const nothingSelected = !tree || allState(tree, selection) === 'none'
-  const review = restricted !== null && needsReview(restricted)
-  const unresolved = restricted ? unresolvedCount(restricted) : 0
-
-  const chooseFile = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
-    // Clearing the input makes it possible to choose the same file again, for example after it was changed.
-    event.target.value = ''
-    if (!file) return
-    setProblem('')
-    try {
-      const parsed = parseExport(await file.text())
-      const fullPlan = planImport(useStore.getState(), parsed, selectAllInFile(parsed))
-      const view = importView(parsed, fullPlan)
-      setLoaded({ name: file.name, view })
-      setPlan(fullPlan)
-      setSelection(selectAll(view.tree))
-    } catch (error) {
-      setLoaded(null)
-      setPlan(null)
-      setProblem(error instanceof Error ? error.message : 'This file could not be read.')
-    }
-  }
+  const restricted = useMemo(() => restrictPlan(plan, toImportSelection(view.tree, selection)), [plan, view, selection])
+  const listedDictionaries = plan.dictionaries.filter((dictionary) => view.dictionaries.includes(dictionary.fileLanguage))
+  const hasTranslations = view.tree.folders.length + view.tree.loose.length > 0
+  const nothingToImport = !hasTranslations && listedDictionaries.length === 0
+  const nothingSelected = restricted.translations.length === 0 && restricted.folders.length === 0 && restricted.dictionaries.length === 0
+  const review = needsReview(restricted)
+  const unresolved = unresolvedCount(restricted)
+  const totals = dictionaryTotals(restricted)
 
   const importNow = () => {
-    if (!restricted) return
     useStore.setState(applyImport(useStore.getState(), restricted))
     setSummary(summarize(restricted))
     setStage('done')
@@ -139,11 +175,11 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
     )
   }
 
-  if (stage === 'resolve' && restricted) {
+  if (stage === 'resolve') {
     return (
       <>
         <ModalBody>
-          <ConflictList plan={restricted} onChange={(change) => setPlan((current) => (current ? change(current) : current))} />
+          <ConflictList plan={restricted} onChange={(change) => setPlan(change)} />
         </ModalBody>
         <ModalFooter>
           {unresolved > 0 && (
@@ -169,32 +205,19 @@ function ImportFlow({ onClose }: { onClose: () => void }) {
           Importing adds to what you already have. Nothing is removed, and nothing that exists is changed unless you choose so.
         </p>
         <div className="flex flex-wrap items-center gap-3">
-          <label className={`${secondaryButton} cursor-pointer focus-within:outline-2 focus-within:outline-(--accent)`}>
-            Choose a file…
-            <input type="file" accept=".json,application/json" onChange={chooseFile} className="sr-only" />
-          </label>
-          {loaded && <span className="min-w-0 break-words text-sm text-(--muted)">{loaded.name}</span>}
+          <span className="min-w-0 break-words text-sm font-medium">{name}</span>
+          <ChooseFile label="Choose another file…" onFile={onChooseAnother} />
         </div>
-        {problem && (
-          <p role="alert" className="text-sm text-(--tone-red)">
-            {problem}
-          </p>
-        )}
-        {loaded && tree && (
-          <>
-            {hasChoices ? (
-              <SelectionTree data={tree} selection={selection} onChange={setSelection} />
-            ) : (
-              <p className="text-sm">Everything in this file is already in the app, so there is nothing to import.</p>
-            )}
-            <UpToDateNote upToDate={loaded.view.upToDate} />
-          </>
-        )}
+        {hasTranslations && <SelectionTree data={view.tree} selection={selection} onChange={setSelection} allLabel="All translations" />}
+        {listedDictionaries.length > 0 && <DictionaryImportList dictionaries={listedDictionaries} onChange={(change) => setPlan(change)} />}
+        {nothingToImport && <p className="text-sm">Everything in this file is already in the app, so there is nothing to import.</p>}
+        <UpToDateNote upToDate={view.upToDate} />
       </ModalBody>
       <ModalFooter>
-        {loaded && hasChoices && (
+        {!nothingToImport && (
           <p className="mr-auto self-center text-sm text-(--muted)" aria-live="polite">
-            {plural(selection.items.size, 'translation', 'translations')}, {plural(selection.dictionaries.size, 'dictionary', 'dictionaries')}
+            {plural(restricted.translations.length, 'translation', 'translations')}
+            {listedDictionaries.length > 0 && `, ${plural(totals.newWords, 'new word', 'new words')}, ${plural(totals.newRows, 'new row', 'new rows')}`}
           </p>
         )}
         <button type="button" onClick={onClose} className={secondaryButton}>

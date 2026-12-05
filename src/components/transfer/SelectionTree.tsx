@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { plural } from '../../lib/plural'
 import {
   allState,
@@ -7,38 +6,11 @@ import {
   toggleDictionary,
   toggleFolder,
   toggleItem,
-  type CheckState,
   type TreeData,
   type TreeItem,
   type TreeSelection,
 } from '../../features/transfer/selection'
-
-interface CheckboxProps {
-  state: CheckState
-  label: string
-  detail?: string
-  strong?: boolean
-  onChange: () => void
-}
-
-function Checkbox({ state, label, detail, strong, onChange }: CheckboxProps) {
-  const input = useRef<HTMLInputElement>(null)
-
-  // The mixed state of a checkbox can only be set from script.
-  useEffect(() => {
-    if (input.current) input.current.indeterminate = state === 'some'
-  }, [state])
-
-  return (
-    <label className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-1 hover:bg-(--raised)">
-      <input ref={input} type="checkbox" checked={state === 'all'} onChange={onChange} className="mt-0.5 size-4 shrink-0 accent-(--accent)" />
-      <span className="min-w-0 flex-1">
-        <span className={`block break-words text-sm ${strong ? 'font-medium' : ''}`}>{label}</span>
-        {detail && <span className="block break-words text-xs text-(--muted)">{detail}</span>}
-      </span>
-    </label>
-  )
-}
+import { Checkbox } from './Checkbox'
 
 const heading = 'mb-1 text-sm font-medium text-(--muted)'
 
@@ -46,10 +18,12 @@ interface Props {
   data: TreeData
   selection: TreeSelection
   onChange: (selection: TreeSelection) => void
+  /** The label of the checkbox that ticks everything. */
+  allLabel?: string
 }
 
 /** Checkboxes for folders (each with its translations), translations that are not in a folder, and dictionaries. */
-export function SelectionTree({ data, selection, onChange }: Props) {
+export function SelectionTree({ data, selection, onChange, allLabel = 'Everything' }: Props) {
   const item = (entry: TreeItem) => (
     <li key={entry.id}>
       <Checkbox state={selection.items.has(entry.id) ? 'all' : 'none'} label={entry.label} detail={entry.detail} onChange={() => onChange(toggleItem(selection, entry.id))} />
@@ -58,7 +32,7 @@ export function SelectionTree({ data, selection, onChange }: Props) {
 
   return (
     <div className="space-y-4">
-      <Checkbox state={allState(data, selection)} label="Everything" strong onChange={() => onChange(toggleAll(data, selection))} />
+      <Checkbox state={allState(data, selection)} label={allLabel} strong onChange={() => onChange(toggleAll(data, selection))} />
 
       {data.folders.length > 0 && (
         <section aria-label="Folders">

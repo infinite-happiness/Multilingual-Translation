@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { hasContent } from '../../features/transfer/export'
 import { useStore } from '../../store/useStore'
 import { ExportDialog } from '../transfer/ExportDialog'
-import { ImportDialog } from '../transfer/ImportDialog'
 import { primaryButton, secondaryButton } from '../transfer/styles'
+import { useImport } from '../transfer/useImport'
 
 /** Explanation and the Export and Import buttons of the Backup step. */
 export function BackupPanel() {
   const [exportOpen, setExportOpen] = useState(false)
-  const [importOpen, setImportOpen] = useState(false)
+  const importer = useImport()
   const canExport = useStore((s) => hasContent(s))
 
   return (
@@ -21,12 +21,12 @@ export function BackupPanel() {
         <button type="button" onClick={() => setExportOpen(true)} disabled={!canExport} className={primaryButton}>
           Export
         </button>
-        <button type="button" onClick={() => setImportOpen(true)} className={secondaryButton}>
+        <button type="button" onClick={importer.pick} className={secondaryButton}>
           Import
         </button>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
-      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
+      {importer.element}
     </div>
   )
 }
