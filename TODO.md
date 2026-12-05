@@ -46,6 +46,7 @@ In the sidebar, create a button to create a new project and clear everything (em
 
 # Local folder PRIORITY1
 In the publishing data an url should be added (source text url). Here you can paste a local address, or url, with an open and copy button, so you can easily open it up in the browser. Since browser can't open links to local html files, a copy button is needed.
+It seems like adding a key here breaks the whole save and database mechanism, which is stupid.
 
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
@@ -58,10 +59,7 @@ The done/accept/start translating buttons need to be in the sticky menu. You sho
 Steps should be available as soon as they can. Folder, title, languages, paste the text are available from start, sentences, translation step and error check and final text are available as soon as text is pasted. The title will be a untitled-N added as title and in input.
 
 # Rename Folder
-When you click a folder, its global settings should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
-
-# Languages
-Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense. When a to-language is selected make its button highlighted as well as the text inserted in the input.
+When you click a folder, its global settings (use these settings for all X in the folder) should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 
 # Mobile Icons
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.
@@ -79,6 +77,10 @@ Like languages and folder, create buttons for each publishing data that exists f
 In the final text make it so that if you hover or tap a sentence, its original appears as a title/tooltip. Comment appears too in the tooltip. In the tooltip there is also an edit button which opens up a dialog where you can edit the translation and comment. If a sentence is not completed display it in a subtly different color. If the sentence has a comment, create a subtle dotted underline. Tooltips has to be explained above the text.
 
 # Later
+# Languages
+Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense. When a to-language is selected make its button highlighted as well as the text inserted in the input.
+
+
 # Title step
 When title step is minimzed, after the title, also add "Publishing data" as a text.
 

@@ -214,7 +214,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
             onClick={() => setExportOpen(true)}
             disabled={!canExport}
             aria-label="Export"
-            title="Select and save translations and dictionaries to a file"
+            title="Export: save selected translations and dictionaries to a file"
             className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
             >
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
