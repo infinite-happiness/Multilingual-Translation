@@ -61,7 +61,7 @@ Steps should be available as soon as they can. Folder, title, languages, paste t
 When you click a folder, its global settings should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 
 # Languages
-Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense.
+Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense. When a to-language is selected make its button highlighted as well as the text inserted in the input.
 
 # Mobile Icons
 The sticky menu in the mobile takes too much space, so for mobile all buttons must be icon only. They should not wrap, but be horizontally scrollable. They should stick to the black top bar which appears on mobile and isn't used for anything.

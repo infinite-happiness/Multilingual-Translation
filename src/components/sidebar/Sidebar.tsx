@@ -5,6 +5,7 @@ import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
 import { hasContent } from '../../features/transfer/export'
+import { saveProject, saveProjectAs, useProjectFile } from '../../storage/projectFile'
 import { useStore, type HistoryEntry } from '../../store/useStore'
 
 interface Props {
@@ -23,6 +24,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
   const [exportOpen, setExportOpen] = useState(false)
   const importer = useImport()
   const canExport = hasContent({ folders, history, dictionaries })
+  const projectName = useProjectFile((s) => s.fileName)
   const [pending, setPending] = useState<{ kind: 'translation'; entry: HistoryEntry } | { kind: 'folder'; name: string } | null>(null)
   // Every language with a button in the language step gets a dictionary, and so does every language that has dictionary data.
   const dictionaryLanguages = [...new Set([...usedLanguages(languages, history), ...Object.keys(dictionaries)])]
@@ -165,6 +167,63 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
 
       <div className="border-t border-(--line) pt-3">
         <h2 className="mb-2 text-sm font-medium text-(--muted)">Tools</h2>
+        <div className="space-y-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={importer.pick}
+            aria-label="Import"
+            title="Import from a file"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m17 8-5-5-5 5" />
+              <path d="M12 3v12" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => void saveProject()}
+            disabled={!canExport}
+            aria-label="Save project"
+            title={projectName ? `Save project to ${projectName}` : 'Save project'}
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <path d="M17 21v-8H7v8M7 3v5h8" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => void saveProjectAs()}
+            disabled={!canExport}
+            aria-label="Save project as"
+            title="Save project as…"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <path d="M7 3v5h8" />
+              <path d="M8 16h.01M12 16h.01M16 16h.01" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => setExportOpen(true)}
+            disabled={!canExport}
+            aria-label="Export"
+            title="Export translations and dictionaries to a file"
+            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M12 15V3" />
+            </svg>
+          </button>
+        </div>
         <div className="flex gap-2">
           <button
             type="button"
@@ -184,33 +243,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
               )}
             </svg>
           </button>
-          <button
-            type="button"
-            onClick={() => setExportOpen(true)}
-            disabled={!canExport}
-            aria-label="Export"
-            title="Export translations and dictionaries to a file"
-            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text) disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-(--muted)"
-          >
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M12 15V3" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            onClick={importer.pick}
-            aria-label="Import"
-            title="Import from a file"
-            className="grid size-9 place-items-center rounded-md border border-(--line) text-(--muted) hover:text-(--text)"
-          >
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <path d="m17 8-5-5-5 5" />
-              <path d="M12 3v12" />
-            </svg>
-          </button>
+        </div>
         </div>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />

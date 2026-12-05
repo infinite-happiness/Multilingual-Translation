@@ -12,14 +12,52 @@ interface FileWriter {
   write: (data: string) => Promise<void>
   close: () => Promise<void>
 }
-interface PickedFile {
+
+/** A file that the user chose in the browser's file dialog. The browser can keep it between visits, but asks permission to write to it again. */
+export interface FileTarget {
   name: string
   createWritable: () => Promise<FileWriter>
+  queryPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
+  requestPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
 }
-type FilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<PickedFile>
 
-// Starts a normal download, which browsers handle in their own way: some ask where to save the file, others do not.
-function download(filename: string, text: string) {
+type FilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileTarget>
+
+/**
+ * Whether the browser has a file dialog that gives access to the chosen file, so that the file can be written again later.
+ * Only Chromium based browsers have one, and not inside a frame or the preview.
+ */
+export const canChooseFile = () => !__PREVIEW__ && typeof (window as unknown as { showSaveFilePicker?: FilePicker }).showSaveFilePicker === 'function'
+
+/**
+ * Asks the user for a file in the browser's file dialog, which starts with `suggestedName`. Resolves to the file, to null when
+ * the user closed the dialog without choosing one, and to undefined when the dialog cannot be used here (the browser has none, or
+ * the page is not allowed to open it). Has to be called while handling a click, since browsers only open the dialog for something
+ * the user did.
+ */
+export async function chooseFile(suggestedName: string): Promise<FileTarget | null | undefined> {
+  const picker = (window as unknown as { showSaveFilePicker?: FilePicker }).showSaveFilePicker
+  if (__PREVIEW__ || !picker) return undefined
+  try {
+    return await picker.call(window, { suggestedName, types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }] })
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'AbortError' ? null : undefined
+  }
+}
+
+/** Replaces the content of a file. */
+export async function writeText(file: FileTarget, text: string): Promise<void> {
+  const writer = await file.createWritable()
+  await writer.write(text)
+  await writer.close()
+}
+
+/** Starts a normal download, which browsers handle in their own way: some ask where to save the file, others do not. */
+export async function downloadText(filename: string, text: string): Promise<void> {
+  if (__PREVIEW__) {
+    await offerInPreview(filename, text)
+    return
+  }
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
   const link = document.createElement('a')
   link.href = url
@@ -43,28 +81,12 @@ export interface SavedFile {
  * Has to be called while handling a click, since browsers only open their file dialog for something the user did.
  */
 export async function saveTextAs(suggestedName: string, text: string): Promise<SavedFile | null> {
-  if (__PREVIEW__) {
-    await offerInPreview(suggestedName, text)
-    return {}
+  const file = await chooseFile(suggestedName)
+  if (file === null) return null
+  if (file) {
+    await writeText(file, text)
+    return { name: file.name }
   }
-
-  const picker = (window as unknown as { showSaveFilePicker?: FilePicker }).showSaveFilePicker
-  if (picker) {
-    let file: PickedFile | undefined
-    try {
-      file = await picker.call(window, { suggestedName, types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }] })
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return null
-      // The page may not be allowed to open the file dialog (inside a frame, for example), so it downloads instead.
-    }
-    if (file) {
-      const writer = await file.createWritable()
-      await writer.write(text)
-      await writer.close()
-      return { name: file.name }
-    }
-  }
-
-  download(suggestedName, text)
+  await downloadText(suggestedName, text)
   return {}
 }
