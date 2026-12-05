@@ -47,14 +47,30 @@ function Select-Option {
 }
 
 Write-Host "What do you want to do? (up/down arrows to choose, Enter to confirm, Esc to cancel)"
-$mode = Select-Option @("Run the dev server (http://localhost:3000)", "Deploy to GitHub Pages", "Cancel")
+$mode = Select-Option @(
+    "Run the dev server (http://localhost:3000)",
+    "pnpm exec tsc --noEmit (compile TypeScript)",
+    "Deploy to GitHub Pages",
+    "Cancel"
+)
 Write-Host ""
 
 if ($mode -eq 0) {
     Write-Host "Starting the dev server at http://localhost:3000 (Ctrl+C to stop)..." -ForegroundColor Cyan
     pnpm dev
     exit $LASTEXITCODE
-} elseif ($mode -ne 1) {
+} elseif ($mode -eq 1) {
+    Write-Host "Running: pnpm exec tsc --noEmit" -ForegroundColor Cyan
+    pnpm exec tsc --noEmit
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host ""
+        Write-Host "[ERROR] tsc failed with exit code $LASTEXITCODE." -ForegroundColor Red
+        exit $LASTEXITCODE
+    }
+    Write-Host ""
+    Write-Host "tsc emit finished successfully." -ForegroundColor Green
+    exit 0
+} elseif ($mode -ne 2) {
     Write-Host "Cancelled." -ForegroundColor Yellow
     exit 0
 }
