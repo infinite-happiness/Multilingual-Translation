@@ -9,6 +9,8 @@ export interface DictionaryMerge {
   newRows: number
   /** Links between words that were added. */
   newLinks: number
+  /** Custom fields that the dictionary did not have. */
+  newFields: number
   /** Words of the file that were left out because the dictionary has them as links to another word. */
   skipped: string[]
 }
@@ -26,7 +28,8 @@ const isEmptyRow = (row: DictTranslation) => !row.text.trim() && !row.exampleOri
  */
 export function mergeDictionary(existing: Dictionary | undefined, imported: Dictionary): DictionaryMerge {
   const base: Dictionary = existing ?? { fields: [], words: {}, aliases: {} }
-  const fields = [...base.fields, ...imported.fields.filter((field) => !base.fields.some((known) => lower(known) === lower(field)))]
+  const addedFields = imported.fields.filter((field) => !base.fields.some((known) => lower(known) === lower(field)))
+  const fields = [...base.fields, ...addedFields]
   const words = { ...base.words }
   const aliases = { ...base.aliases }
   let newWords = 0
@@ -79,5 +82,5 @@ export function mergeDictionary(existing: Dictionary | undefined, imported: Dict
     newLinks++
   }
 
-  return { merged: { fields, words, aliases }, newWords, newRows, newLinks, skipped }
+  return { merged: { fields, words, aliases }, newWords, newRows, newLinks, newFields: addedFields.length, skipped }
 }

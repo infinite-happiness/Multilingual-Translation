@@ -4,6 +4,8 @@ interface Props {
   open: boolean
   title: string
   onClose: () => void
+  /** For content that needs room: wide on a desktop and the whole screen on a phone. */
+  wide?: boolean
   children: ReactNode
 }
 
@@ -11,7 +13,7 @@ interface Props {
  * A dialog with a title. Its content is only mounted while the dialog is open, so it starts fresh every time. Put the
  * scrolling part in a ModalBody and the buttons in a ModalFooter.
  */
-export function Modal({ open, title, onClose, children }: Props) {
+export function Modal({ open, title, onClose, wide, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -23,6 +25,10 @@ export function Modal({ open, title, onClose, children }: Props) {
     if (!open && el.open) el.close()
   }, [open])
 
+  const size = wide
+    ? 'max-w-4xl max-md:m-0 max-md:h-full max-md:max-h-none max-md:w-full max-md:max-w-none max-md:rounded-none'
+    : 'max-w-lg'
+
   return (
     <dialog
       ref={dialog}
@@ -30,7 +36,7 @@ export function Modal({ open, title, onClose, children }: Props) {
       onClick={(e) => e.target === dialog.current && onClose()}
       aria-labelledby={titleId}
       // open:flex, since a plain flex would show the dialog while it is closed.
-      className="m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] max-w-lg flex-col rounded-lg border border-(--line) bg-(--surface) p-0 text-(--text) open:flex backdrop:bg-black/60"
+      className={`m-auto max-h-[calc(100%-2rem)] w-[calc(100%-2rem)] flex-col rounded-lg border border-(--line) bg-(--surface) p-0 text-(--text) open:flex backdrop:bg-black/60 ${size}`}
     >
       {open && (
         <>

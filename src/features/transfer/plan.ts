@@ -82,11 +82,14 @@ export type TranslationPlan = NewTranslationPlan | MergeTranslationPlan
 export interface DictionaryPlan {
   /** The language of the dictionary in the app: the dictionary that has the language ignoring case, or else the language in the file. */
   language: string
+  /** The language of the dictionary as it is called in the file. */
+  fileLanguage: string
   exists: boolean
   merged: Dictionary
   newWords: number
   newRows: number
   newLinks: number
+  newFields: number
   skipped: string[]
 }
 
@@ -96,7 +99,7 @@ export interface ImportPlan {
   dictionaries: DictionaryPlan[]
 }
 
-const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 const sameSources = (a: SourceLanguage[], b: SourceLanguage[]) =>
   a.length === b.length && a.every((source, i) => sameLanguage(source.name, b[i].name) && source.translate === b[i].translate)
@@ -202,7 +205,7 @@ export function planImport(state: StoredState, file: ExportFile, selection: Impo
     .filter((language) => file.dictionaries[language] !== undefined)
     .map((language): DictionaryPlan => {
       const key = Object.keys(state.dictionaries).find((known) => sameLanguage(known, language))
-      return { language: key ?? language, exists: key !== undefined, ...mergeDictionary(key ? state.dictionaries[key] : undefined, file.dictionaries[language]) }
+      return { language: key ?? language, fileLanguage: language, exists: key !== undefined, ...mergeDictionary(key ? state.dictionaries[key] : undefined, file.dictionaries[language]) }
     })
 
   return { folders, translations, dictionaries }

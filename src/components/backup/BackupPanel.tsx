@@ -2,10 +2,13 @@ import { useState } from 'react'
 import { hasContent } from '../../features/transfer/export'
 import { useStore } from '../../store/useStore'
 import { ExportDialog } from '../transfer/ExportDialog'
+import { ImportDialog } from '../transfer/ImportDialog'
+import { primaryButton, secondaryButton } from '../transfer/styles'
 
 /** Explanation and the Export and Import buttons of the Backup step. */
 export function BackupPanel() {
   const [exportOpen, setExportOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const canExport = useStore((s) => hasContent(s))
 
   return (
@@ -15,24 +18,15 @@ export function BackupPanel() {
         computer removes it. Export your translations and dictionaries to a file and keep it somewhere safe.
       </p>
       <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => setExportOpen(true)}
-          disabled={!canExport}
-          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
-        >
+        <button type="button" onClick={() => setExportOpen(true)} disabled={!canExport} className={primaryButton}>
           Export
         </button>
-        <button
-          type="button"
-          disabled
-          title="Importing comes in the next step"
-          className="rounded-md border border-(--line) px-4 py-2 text-sm text-(--muted) disabled:opacity-40"
-        >
+        <button type="button" onClick={() => setImportOpen(true)} className={secondaryButton}>
           Import
         </button>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   )
 }

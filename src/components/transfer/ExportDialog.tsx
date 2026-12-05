@@ -6,9 +6,7 @@ import { plural } from '../../lib/plural'
 import { useStore } from '../../store/useStore'
 import { Modal, ModalBody, ModalFooter } from '../Modal'
 import { SelectionTree } from './SelectionTree'
-
-const secondaryButton = 'rounded-md border border-(--line) px-4 py-2 text-sm text-(--muted) hover:text-(--text)'
-const primaryButton = 'rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40'
+import { primaryButton, secondaryButton } from './styles'
 
 interface Props {
   open: boolean

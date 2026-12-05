@@ -69,7 +69,7 @@ export function SelectionTree({ data, selection, onChange }: Props) {
                 <Checkbox
                   state={folderState(folder, selection)}
                   label={folder.name}
-                  detail={folder.items.length === 0 ? 'No translations' : plural(folder.items.length, 'translation', 'translations')}
+                  detail={folder.detail ?? (folder.items.length === 0 ? 'No translations' : plural(folder.items.length, 'translation', 'translations'))}
                   strong
                   onChange={() => onChange(toggleFolder(folder, selection))}
                 />

@@ -13,6 +13,8 @@ export interface TreeItem {
 export interface TreeFolder {
   name: string
   items: TreeItem[]
+  /** Replaces the default text under the folder name, which is the number of its translations. */
+  detail?: string
 }
 
 export interface TreeData {
