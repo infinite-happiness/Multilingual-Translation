@@ -4,6 +4,8 @@ import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/p
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 import { SourceUrlButtons } from './SourceUrlButtons'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
@@ -97,9 +99,7 @@ export function TitleStep() {
         )}
       </section>
 
-      <button type="button" onClick={submit} disabled={taken} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
-        Done
-      </button>
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={submit} disabled={taken} />} />
     </div>
   )
 }

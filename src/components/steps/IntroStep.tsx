@@ -1,5 +1,7 @@
 import { useStore } from '../../store/useStore'
 import { focusOpenStep } from '../../lib/scroll'
+import { PlayIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 export function IntroStep() {
   const confirmIntro = useStore((s) => s.confirmIntro)
@@ -79,9 +81,7 @@ export function IntroStep() {
         <p className="max-w-prose">In 2026 you can create audiobooks for free in many languages. MLT helps you with that.</p>
       </section>
 
-      <button type="button" onClick={start} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">
-        Start translating
-      </button>
+      <StepActions main={<BarButton variant="primary" label="Start translating" icon={<PlayIcon />} onClick={start} />} />
     </div>
   )
 }

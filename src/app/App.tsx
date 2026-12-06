@@ -76,8 +76,9 @@ export function App() {
   }
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
-      <header className="flex shrink-0 items-center border-b border-(--line) bg-(--surface) px-2 py-1.5 md:hidden">
+    <div className="relative flex h-full flex-col md:flex-row">
+      {/* On small screens the top bar lies over the scrolling area, so that the sticky bar of a step can take its place next to the menu button. */}
+      <header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center border-b border-(--line) bg-(--surface) px-2 md:hidden">
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
@@ -104,9 +105,9 @@ export function App() {
           setSidebarOpen(false)
         }}
       />
-      <main className="min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
+      <main className="min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
         {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
-        <div className="flex min-h-full flex-col">
+        <div className="flex min-h-full flex-col p-4 pt-16 md:p-8">
           <SaveStatus />
           <div className="flex-1">
             {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}

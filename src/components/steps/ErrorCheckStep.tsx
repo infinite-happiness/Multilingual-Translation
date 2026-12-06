@@ -4,6 +4,8 @@ import { errorCheckPrompt, numberedTranslations, sentenceRange, splitLines } fro
 import { useCopy } from '../../lib/useCopy'
 import { focusOpenStep } from '../../lib/scroll'
 import { NoLanguageDialog } from '../NoLanguageDialog'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 /** How many sentences one prompt can hold; null means all of them in a single prompt. */
 const SIZES: (number | null)[] = [10, 25, 50, 100, null]
@@ -65,9 +67,7 @@ export function ErrorCheckStep() {
           ))
         )}
       </div>
-      <button type="button" onClick={done} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">
-        Done
-      </button>
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} />} />
       <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />
     </div>
   )

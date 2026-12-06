@@ -5,7 +5,8 @@ import { finalParagraphs, finalSentences } from '../../features/translation/fina
 import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
-import { StepActions } from './StepBar'
+import { BarButton, StepActions } from './StepBar'
+import { CheckIcon, DuplicateIcon, FileTextIcon } from './BarIcons'
 import { sameLanguage } from '../../features/translation/languages'
 import { useCopy } from '../../lib/useCopy'
 import { FinalSentence, commentStyle, notCompletedStyle } from '../sentences/FinalSentence'
@@ -53,24 +54,24 @@ export function FinalTextStep() {
   return (
     <div className="space-y-4">
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
-      <StepActions>
-        <button
-          type="button"
-          disabled={paragraphs.length === 0}
-          onClick={() => copy('text', paragraphs.join('\n\n'))}
-          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
-        >
-          {label('text', 'Copy translation')}
-        </button>
-
-        <button
-          type="button"
+      <StepActions
+        main={
+          <BarButton
+            variant="primary"
+            label={label('text', 'Copy translation')}
+            icon={label('text', '') === 'Copied' ? <CheckIcon /> : <DuplicateIcon />}
+            disabled={paragraphs.length === 0}
+            onClick={() => copy('text', paragraphs.join('\n\n'))}
+          />
+        }
+      >
+        <BarButton
+          variant="primary"
+          label={label('original', 'Copy original language text')}
+          icon={label('original', '') === 'Copied' ? <CheckIcon /> : <FileTextIcon />}
           disabled={sentences.length === 0}
           onClick={() => copy('original', originalText)}
-          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
-        >
-          {label('original', 'Copy original language text')}
-        </button>
+        />
       </StepActions>
       {missing > 0 && (
         <p className="text-sm text-(--muted)">

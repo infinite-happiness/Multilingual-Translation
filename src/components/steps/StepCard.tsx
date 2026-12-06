@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { scrollIntoView } from '../../lib/scroll'
-import { StepBarSlot } from './StepBar'
+import { ArrowDownToLineIcon, ArrowUpToLineIcon, ChevronsUpIcon } from './BarIcons'
+import { BarButton, StepBarSlot, useStepBarSlots } from './StepBar'
+import { StepSaveButton } from './StepSaveButton'
 
 interface Props {
   n: number
@@ -12,19 +14,54 @@ interface Props {
   children?: ReactNode
 }
 
-const navButton = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
+/** Media query for Tailwind's md breakpoint, from which the sidebar is shown and the top bar is not. */
+const DESKTOP = '(min-width: 768px)'
+
+/** Space the menu button takes in the top bar of small screens: its padding plus the button itself. A bar that sticks there starts right after it. */
+const MENU_BUTTON_SPACE = 44
+
+/** Margins, in pixels, that stretch the sticky bar over the whole width of the scrolling area. */
+interface Stretch {
+  left: number
+  right: number
+}
+
+/**
+ * Measures the margins that make the bar, which sits inside the padding of `frame`, reach from the left edge of the scrolling area
+ * (or from the menu button on small screens) to its right edge, not counting the scrollbar.
+ */
+function measureStretch(frame: HTMLElement): Stretch | null {
+  const area = frame.closest('main')
+  if (!area) return null
+  const box = frame.getBoundingClientRect()
+  const areaBox = area.getBoundingClientRect()
+  const style = getComputedStyle(frame)
+  const start = areaBox.left + (window.matchMedia(DESKTOP).matches ? 0 : MENU_BUTTON_SPACE)
+  const end = areaBox.left + area.clientWidth
+  return {
+    left: start - (box.left + parseFloat(style.paddingLeft)),
+    right: box.right - parseFloat(style.paddingRight) - end,
+  }
+}
 
 /** Collapsible wrapper shared by every step; collapsed cards form a compact vertical list. */
 export function StepCard({ n, title, status, open, summary, onToggle, children }: Props) {
   const locked = status === 'locked' || status === 'unbuilt'
   const shown = open && !locked
   const card = useRef<HTMLElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
+  // Zero-height marker at the place of the sticky bar; once it has scrolled out of view at the top, the bar is stuck.
+  const marker = useRef<HTMLDivElement>(null)
   // Where a step can put its own buttons in the sticky bar (see StepActions).
+  const [mainSlot, setMainSlot] = useState<HTMLElement | null>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const slots = useStepBarSlots(mainSlot, slot)
   // Whether the open step is taller than the window, which is when it gets the navigation buttons.
   const [tall, setTall] = useState(false)
+  // Set while the bar is stuck to the top of the scrolling area, so it can take the width of that area instead of the width of the step.
+  const [stretch, setStretch] = useState<Stretch | null>(null)
 
   useEffect(() => {
     const el = body.current
@@ -37,6 +74,28 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
     return () => {
       observer.disconnect()
       window.removeEventListener('resize', measure)
+    }
+  }, [shown])
+
+  useEffect(() => {
+    const el = marker.current
+    const box = frame.current
+    if (!el || !box) return
+    let stuck = false
+    const update = () => setStretch(stuck ? measureStretch(box) : null)
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        stuck = !entry.isIntersecting && entry.boundingClientRect.top < (entry.rootBounds?.top ?? 0)
+        update()
+      },
+      { root: box.closest('main') },
+    )
+    observer.observe(el)
+    // The measured margins depend on the width of the window, so they are measured again when it changes.
+    window.addEventListener('resize', update)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', update)
     }
   }, [shown])
 
@@ -79,25 +138,31 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
         )}
       </button>
       {shown && (
-        <div className="border-t border-(--line) px-4 py-4">
-          {/* Sticks to the top of the page while a long step scrolls underneath; hidden while it holds no buttons. */}
-          <div className="sticky top-0 z-10 -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 [&:not(:has(button))]:hidden">
+        <div ref={frame} className="border-t border-(--line) px-4 py-4">
+          <div ref={marker} aria-hidden />
+          {/*
+            Sticks to the top of the page while a long step scrolls underneath. On small screens it is one scrolling row of icons that, when
+            stuck, takes the place of the top bar next to the menu button; on large screens it is wider than the step while stuck.
+            Hidden while it holds no buttons of the step (the save icon alone does not count).
+          */}
+          <div
+            style={stretch ? { marginLeft: stretch.left, marginRight: stretch.right } : undefined}
+            className={`sticky top-0 z-[25] -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 [&:not(:has(button:not([data-save])))]:hidden max-md:h-12 max-md:flex-nowrap max-md:items-center max-md:overflow-x-auto max-md:px-2 max-md:py-0 ${
+              stretch ? 'md:px-8' : ''
+            }`}
+          >
+            <div ref={setMainSlot} className="contents" />
+            <StepSaveButton />
             <div ref={setSlot} className="contents" />
             {tall && (
               <>
-                <button type="button" onClick={goTop} className={navButton}>
-                  Go to top
-                </button>
-                <button type="button" onClick={goBottom} className={navButton}>
-                  Go to bottom
-                </button>
-                <button type="button" onClick={minimize} className={navButton}>
-                  Minimize
-                </button>
+                <BarButton label="Go to top" icon={<ArrowUpToLineIcon />} onClick={goTop} />
+                <BarButton label="Go to bottom" icon={<ArrowDownToLineIcon />} onClick={goBottom} />
+                <BarButton label="Minimize" icon={<ChevronsUpIcon />} onClick={minimize} />
               </>
             )}
           </div>
-          <StepBarSlot.Provider value={slot}>
+          <StepBarSlot.Provider value={slots}>
             <div ref={body}>{children}</div>
           </StepBarSlot.Provider>
           {/* The end of the step, which "Go to bottom" scrolls to. */}

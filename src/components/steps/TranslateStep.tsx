@@ -11,7 +11,8 @@ import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { WordDialog } from '../dictionary/WordDialog'
 import { NoLanguageDialog } from '../NoLanguageDialog'
-import { StepActions } from './StepBar'
+import { BarButton, StepActions } from './StepBar'
+import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
 
 export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
@@ -87,14 +88,12 @@ export function TranslateStep() {
     confirmTranslate()
     focusOpenStep()
   }
-  // Shown in the sticky bar, and again under the last sentence, once every sentence is completed.
+  // Shown under the last sentence once every sentence is completed; the sticky bar has its own button for it.
   const finishButton = (
     <button type="button" onClick={finish} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">
       Done - Translation Complete
     </button>
   )
-
-  const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
 
   return (
     <div id="translate-step" className="space-y-4">
@@ -104,15 +103,16 @@ export function TranslateStep() {
       </p>
 
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
-      <StepActions>
-        {/* Once every sentence is completed, finishing the step takes the place of continuing. */}
-        {allCompleted ? (
-          finishButton
-        ) : (
-          <button type="button" onClick={continueTranslating} disabled={!nextToTranslate} className={`${secondary} disabled:opacity-40`}>
-            Continue translating
-          </button>
-        )}
+      <StepActions
+        main={
+          // Once every sentence is completed, finishing the step takes the place of continuing.
+          allCompleted ? (
+            <BarButton variant="primary" label="Done - Translation Complete" icon={<CheckIcon />} onClick={finish} />
+          ) : (
+            <BarButton label="Continue translating" icon={<PlayIcon />} onClick={continueTranslating} disabled={!nextToTranslate} />
+          )
+        }
+      >
         <input
           type="search"
           value={query}
@@ -121,14 +121,7 @@ export function TranslateStep() {
           aria-label="Search the original sentences, the translations and the comments"
           className="min-w-40 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-sm outline-none focus:border-(--accent) [&::-webkit-search-cancel-button]:cursor-pointer"
         />
-        <button
-          type="button"
-          aria-pressed={commentsOnly}
-          onClick={() => applyFilter(query, !commentsOnly)}
-          className={commentsOnly ? 'rounded-md border border-(--tone-red) bg-(--tone-red)/15 px-4 py-2 text-sm' : secondary}
-        >
-          Only sentences with comments
-        </button>
+        <BarButton label="Only sentences with comments" icon={<CommentIcon />} pressed={commentsOnly} onClick={() => applyFilter(query, !commentsOnly)} />
       </StepActions>
 
       <div>

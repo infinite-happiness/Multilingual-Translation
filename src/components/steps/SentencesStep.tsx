@@ -6,7 +6,8 @@ import { focusTranslation, scrollIntoView } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { StepActions } from './StepBar'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 export function SentencesStep() {
   const { draft, confirmSentences, deleteSentence } = useStore()
@@ -48,7 +49,7 @@ export function SentencesStep() {
       </p>
 
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
-      <StepActions>
+      <StepActions main={<BarButton variant="primary" label="Done - Sentences look correct" icon={<CheckIcon />} onClick={finish} />}>
         {/*
         <button
           type="button"
@@ -58,9 +59,6 @@ export function SentencesStep() {
           {label('sentences', 'Copy for Google Sheet')}
         </button>
         */}
-        <button type="button" onClick={finish} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink)">
-          Done - Sentences look correct
-        </button>
       </StepActions>
 
       <div>

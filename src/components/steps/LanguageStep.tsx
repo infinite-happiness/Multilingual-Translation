@@ -3,6 +3,8 @@ import { useStore, type SourceLanguage } from '../../store/useStore'
 import { knownSourceLanguages, sameLanguage, translationsUsing, usedLanguages } from '../../features/translation/languages'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { focusOpenStep } from '../../lib/scroll'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
@@ -167,17 +169,8 @@ export function LanguageStep() {
         <p>Delete those translations, or change their language, and then the button can be removed.</p>
       </ConfirmDialog>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          disabled={!target.trim()}
-          onClick={done}
-          className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
-        >
-          Done
-        </button>
-        {!target.trim() && <span className="text-sm text-(--muted)">Enter a target language to continue</span>}
-      </div>
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} disabled={!target.trim()} />} />
+      {!target.trim() && <p className="text-sm text-(--muted)">Enter a target language to continue</p>}
     </div>
   )
 }
