@@ -14,7 +14,10 @@ export interface Publishing {
   sourceUrl: string
 }
 
-export const PUBLISHING_FIELDS: { key: keyof Publishing; label: string }[] = [
+/** The keys of the publishing text fields, which are all of them except the source text URL. */
+export type PublishingTextKey = Exclude<keyof Publishing, 'sourceUrl'>
+
+export const PUBLISHING_FIELDS: { key: PublishingTextKey; label: string }[] = [
   { key: 'publisher', label: 'Publisher' },
   { key: 'originalTitle', label: 'Original title' },
   { key: 'originalYear', label: 'Original year' },

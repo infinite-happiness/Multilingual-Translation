@@ -4,6 +4,7 @@ import { removeSentence, replaceSentenceInText, sentencesFromText } from '../fea
 import { sameLanguage } from '../features/translation/languages'
 import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
+import { addPublishingValues, emptyPublishingValues, type PublishingValues } from '../features/translation/publishingValues'
 import { wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
 
 /** A sentence of the text with its translation. */
@@ -126,6 +127,11 @@ export interface Store {
   folderLanguages: Record<string, FolderLanguages>
   /** The shared publishing data of folders, by folder name. */
   folderPublishing: Record<string, Publishing>
+  /**
+   * The distinct values of the publishing text fields, alphabetically, for the buttons of the Title step. They are not saved: they are
+   * rebuilt when the saved data is loaded, and a value that nothing uses anymore stays until then.
+   */
+  publishingValues: PublishingValues
   /** Dictionaries by language. */
   dictionaries: Record<string, Dictionary>
   history: HistoryEntry[]
@@ -194,7 +200,7 @@ const withTitle = (s: Store, title: string, publishing: Publishing, useFolderPub
   const history = listing.history.map((h) =>
     shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing: fromFolder(publishing, h.publishing) } : h,
   )
-  return { folderPublishing, draft, history }
+  return { folderPublishing, draft, history, publishingValues: addPublishingValues(s.publishingValues, [publishing]) }
 }
 
 export const useStore = create<Store>()((set) => ({
@@ -204,6 +210,7 @@ export const useStore = create<Store>()((set) => ({
   openFolders: [],
   folderLanguages: {},
   folderPublishing: {},
+  publishingValues: emptyPublishingValues(),
   dictionaries: {},
   history: [],
   draft: emptyDraft(),
@@ -418,6 +425,7 @@ export const useStore = create<Store>()((set) => ({
       openFolders: [],
       folderLanguages: {},
       folderPublishing: {},
+      publishingValues: emptyPublishingValues(),
       dictionaries: {},
       history: [],
       draft: emptyDraft(),

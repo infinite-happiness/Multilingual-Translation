@@ -18,9 +18,6 @@ This step has an Accept button instead of Done.
 You shouldn't need to click "start translating" or "accept" to go on to title step.
 If there is no done/accept/start make the minimize button in yellow like the done button
 
-# Publishing data
-Like languages and folder, create buttons for each publishing data that exists from before so you can just click them in (create lists in browser db so db doesn't have to be scanned all the time)
-
 # Later
 # Languages
 Clicking Done when a source language is written but not added removes it. Make it add it. Multiple to-languages can be added, which doesn't make sense. When a to-language is selected make its button highlighted as well as the text inserted in the input.

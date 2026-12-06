@@ -1,6 +1,7 @@
-import { draftOf, type HistoryEntry, type SentenceItem, type StoredState } from '../../store/useStore'
+import { draftOf, type HistoryEntry, type SentenceItem, type Store, type StoredState } from '../../store/useStore'
 import { sameLanguage } from '../translation/languages'
-import { forFolder, fromFolder } from '../translation/publishing'
+import { forFolder, fromFolder, type Publishing } from '../translation/publishing'
+import { addPublishingValues } from '../translation/publishingValues'
 import { toParagraphs } from '../translation/sentences'
 import { nextStep, type StepKey } from '../translation/steps'
 import type { ImportPlan, MergeTranslationPlan, NewTranslationPlan, SentencePlan } from './plan'
@@ -8,7 +9,8 @@ import { mergeDictionary } from './dictionaryMerge'
 import { takesAnything } from './review'
 
 /** The parts of the state that an import changes. */
-export type ImportResult = Pick<StoredState, 'folders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'>
+export type ImportResult = Pick<StoredState, 'folders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'> &
+  Pick<Store, 'publishingValues'>
 
 // An imported translation has its text and sentences in place, so those steps count as done and the next step opens.
 const IMPORTED_DONE: StepKey[] = ['intro', 'folder', 'title', 'language', 'text', 'sentences']
@@ -75,7 +77,7 @@ function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folder
  * Adds what the plan says to the state and returns the parts of the state that changed. Nothing the app has is removed.
  * A sentence conflict without a choice counts as keeping the version of the app.
  */
-export function applyImport(state: StoredState, plan: ImportPlan): ImportResult {
+export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>, plan: ImportPlan): ImportResult {
   const folders = [...plan.folders.filter((folder) => !folder.exists).map((folder) => folder.name), ...state.folders]
   const folderLanguages = { ...state.folderLanguages }
   const folderPublishing = { ...state.folderPublishing }
@@ -117,6 +119,14 @@ export function applyImport(state: StoredState, plan: ImportPlan): ImportResult 
     if (language && !languages.some((known) => sameLanguage(known, language))) languages.unshift(language)
   }
 
+  // Every publishing value that the import brings gets its button.
+  const importedPublishing: Publishing[] = [
+    ...created.map((entry) => entry.publishing),
+    ...plan.folders.flatMap((folder) => (folder.publishing?.choice === 'imported' ? [folder.publishing.imported] : [])),
+    ...plan.translations.flatMap((item) => (item.kind === 'merge' && item.publishing?.choice === 'imported' ? [item.publishing.imported] : [])),
+  ]
+  const publishingValues = addPublishingValues(state.publishingValues, importedPublishing)
+
   const dictionaries = { ...state.dictionaries }
   for (const dictionary of plan.dictionaries) {
     if (takesAnything(dictionary)) dictionaries[dictionary.language] = mergeDictionary(state.dictionaries[dictionary.language], dictionary.imported, dictionary)
@@ -126,5 +136,5 @@ export function applyImport(state: StoredState, plan: ImportPlan): ImportResult 
   const listed = history.find((entry) => entry.id === state.draft.id)
   const draft = listed ? { ...draftOf(listed), done: state.draft.done, open: state.draft.open, focus: state.draft.focus } : state.draft
 
-  return { folders, folderLanguages, folderPublishing, languages, dictionaries, history, draft }
+  return { folders, folderLanguages, folderPublishing, languages, dictionaries, history, draft, publishingValues }
 }

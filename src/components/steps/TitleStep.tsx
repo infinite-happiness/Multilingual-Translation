@@ -8,9 +8,11 @@ import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
 
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
+const chip = (active: boolean) =>
+  `rounded-full border px-3 py-1 text-sm ${active ? 'border-(--accent) text-(--accent)' : 'border-(--line) text-(--muted) hover:text-(--text)'}`
 
 export function TitleStep() {
-  const { draft, history, confirmTitle, saveTitle } = useStore()
+  const { draft, history, publishingValues, confirmTitle, saveTitle } = useStore()
   const [value, setValue] = useState(draft.title)
   const [publishing, setPublishing] = useState<Publishing>(draft.publishing)
   const [useFolder, setUseFolder] = useState(draft.useFolderPublishing)
@@ -65,15 +67,27 @@ export function TitleStep() {
           Publishing data <span className="font-normal text-(--muted)">(optional)</span>
         </h3>
         {PUBLISHING_FIELDS.map(({ key, label }) => (
-          <label key={key} className="block text-sm text-(--muted)">
-            {label} &nbsp;
+          <div key={key}>
+            <label htmlFor={`publishing-${key}`} className="block text-sm text-(--muted)">
+              {label}
+            </label>
             <input
               id={`publishing-${key}`}
               value={publishing[key]}
               onChange={(e) => setPublishing({ ...publishing, [key]: e.target.value })}
-              className={`${field} mt-1 text-(--text)`}
+              className={`${field} mt-1 block text-(--text)`}
             />
-          </label>
+            {/* The values that other translations and folders already have, so they can be filled in with a click. */}
+            {publishingValues[key].length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {publishingValues[key].map((option) => (
+                  <button key={option} type="button" onClick={() => setPublishing({ ...publishing, [key]: option })} className={chip(publishing[key] === option)}>
+                    {option}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         ))}
         <div className="text-sm text-(--muted)">
           <label htmlFor="publishing-sourceUrl">Source text URL</label>

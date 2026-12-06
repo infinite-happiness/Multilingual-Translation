@@ -1,5 +1,6 @@
 import { createStore, entries, promisifyRequest, type UseStore } from 'idb-keyval'
 import { useStore } from '../store/useStore'
+import { collectPublishingValues } from '../features/translation/publishingValues'
 import { allKeys, changedKeys, fromRecords, recordOf } from './records'
 import { setSaveProblem, useSaveStatus } from './status'
 
@@ -41,7 +42,12 @@ export async function startStorage(): Promise<void> {
     setSaveProblem('unreadable')
     return
   }
-  if (loaded) useStore.setState(loaded.state)
+  if (loaded) {
+    useStore.setState(loaded.state)
+    // The values for the publishing data buttons are not saved, so they are collected from the loaded translations, folders and open draft.
+    const { history, folderPublishing, draft } = useStore.getState()
+    useStore.setState({ publishingValues: collectPublishingValues([...history.map((entry) => entry.publishing), ...Object.values(folderPublishing), draft.publishing]) })
+  }
 
   // Records that were converted from an older format are written again in the current one.
   keepSaving(db, loaded?.upgraded ? allKeys(useStore.getState()) : [])
