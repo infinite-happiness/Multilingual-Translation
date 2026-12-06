@@ -1,4 +1,4 @@
-# Backup step PRIORITY3
+# Backup step
 The save and copy dictionary buttons (the TSV and spreadsheet ones from the Backup step) need to be in the dictionary interface as well.
 
 # Dictionary

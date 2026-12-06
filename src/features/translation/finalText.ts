@@ -15,3 +15,35 @@ export function finalParagraphs(sentences: SentenceItem[]): string[] {
     )
     .filter(Boolean)
 }
+
+/** A translated sentence of the final text, with what is needed to show and edit it. */
+export interface FinalSentenceData {
+  /** Position of the sentence in the sentence list, starting at 0. */
+  index: number
+  translation: string
+  original: string
+  comment: string
+  completed: boolean
+}
+
+/**
+ * The translated sentences of each paragraph, in the same selection as finalParagraphs: sentences without a translation
+ * are left out, and so are paragraphs where none is translated.
+ */
+export function finalSentences(sentences: SentenceItem[]): FinalSentenceData[][] {
+  let index = 0
+  return toParagraphs(sentences)
+    .map((paragraph) =>
+      paragraph
+        // The position is counted for every sentence, translated or not, so it matches the sentence list.
+        .map(({ original, translation, comment, completed }) => ({
+          index: index++,
+          translation: translation.replace(/\s*\n\s*/g, ' ').trim(),
+          original,
+          comment: comment ?? '',
+          completed,
+        }))
+        .filter(({ translation }) => translation),
+    )
+    .filter((paragraph) => paragraph.length > 0)
+}

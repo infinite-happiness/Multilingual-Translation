@@ -1,18 +1,37 @@
+import { Fragment, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { originalParagraphs } from '../../features/translation/sentences'
-import { finalParagraphs } from '../../features/translation/finalText'
+import { finalParagraphs, finalSentences } from '../../features/translation/finalText'
 import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
 import { StepActions } from './StepBar'
 import { sameLanguage } from '../../features/translation/languages'
 import { useCopy } from '../../lib/useCopy'
+import { FinalSentence, commentStyle, notCompletedStyle } from '../sentences/FinalSentence'
+import { EditSentenceDialog, type SentenceChanges } from '../sentences/EditSentenceDialog'
 
 export function FinalTextStep() {
   const draft = useStore((s) => s.draft)
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const history = useStore((s) => s.history)
   const { copy, label } = useCopy<'text' | 'original'>()
+  const setTranslation = useStore((s) => s.setTranslation)
+  const setCompleted = useStore((s) => s.setCompleted)
+  const setComment = useStore((s) => s.setComment)
+  const setOriginal = useStore((s) => s.setOriginal)
+  // Position of the sentence whose edit dialog is open, starting at 0.
+  const [editing, setEditing] = useState<number | null>(null)
+
+  // Applies what the dialog changed to the sentence it was opened for.
+  const saveSentence = (changes: SentenceChanges) => {
+    if (editing === null) return
+    if (changes.original !== undefined) setOriginal(editing, changes.original)
+    if (changes.translation !== undefined) setTranslation(editing, changes.translation)
+    if (changes.comment !== undefined) setComment(editing, changes.comment)
+    if (changes.completed !== undefined) setCompleted(editing, changes.completed)
+    setEditing(null)
+  }
 
   const sentences = originalParagraphs(draft.sentences)
 
@@ -24,6 +43,7 @@ export function FinalTextStep() {
     if (!folderSources.some((s) => sameLanguage(s.name, source.name))) folderSources.push(source)
   }
   const paragraphs = finalParagraphs(draft.sentences)
+  const finalText = finalSentences(draft.sentences)
   // The original text of every sentence, in the same paragraph format as the translation.
   const originalText = sentences.map((paragraph) => paragraph.join(' ')).join('\n\n')
   const total = sentences.reduce((sum, paragraph) => sum + paragraph.length, 0)
@@ -62,9 +82,18 @@ export function FinalTextStep() {
         <p className="text-(--muted)">The translation will appear here as soon as sentences are translated.</p>
       ) : (
         <div className="max-w-prose space-y-4 leading-relaxed">
-          {paragraphs.map((paragraph, i) => (
+          <p className="text-sm text-(--muted)">
+            Hover over or tap a sentence to see its original and its comment, and to edit it. A <span className={commentStyle}>dotted underline</span> means the
+            sentence has a comment, and <span className={notCompletedStyle}>this color</span> means it is not completed yet.
+          </p>
+          {finalText.map((paragraph, i) => (
             <p key={i} className="break-words">
-              {paragraph}
+              {paragraph.map((sentence, j) => (
+                <Fragment key={sentence.index}>
+                  {j > 0 && ' '}
+                  <FinalSentence sentence={sentence} onEdit={() => setEditing(sentence.index)} />
+                </Fragment>
+              ))}
             </p>
           ))}
         </div>
@@ -81,6 +110,7 @@ export function FinalTextStep() {
           )}
         </section>
       )}
+      <EditSentenceDialog index={editing} sentence={editing !== null ? draft.sentences[editing] : undefined} onSave={saveSentence} onClose={() => setEditing(null)} />
     </div>
   )
 }
