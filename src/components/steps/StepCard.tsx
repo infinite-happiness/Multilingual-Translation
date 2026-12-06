@@ -44,6 +44,23 @@ function measureStretch(frame: HTMLElement): Stretch | null {
   }
 }
 
+/** The round badge with the step number, or a check mark once the step is done. */
+function StatusBadge({ n, status }: Pick<Props, 'n' | 'status'>) {
+  return (
+    <span
+      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
+        status === 'done'
+          ? 'bg-(--accent) text-(--accent-ink)'
+          : status === 'active'
+            ? 'border border-(--accent) text-(--accent)'
+            : 'border border-(--line) text-(--muted)'
+      }`}
+    >
+      {status === 'done' ? '✓' : n}
+    </span>
+  )
+}
+
 /** Collapsible wrapper shared by every step; collapsed cards form a compact vertical list. */
 export function StepCard({ n, title, status, open, summary, onToggle, children }: Props) {
   const locked = status === 'locked' || status === 'unbuilt'
@@ -117,17 +134,7 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-default"
       >
-        <span
-          className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
-            status === 'done'
-              ? 'bg-(--accent) text-(--accent-ink)'
-              : status === 'active'
-                ? 'border border-(--accent) text-(--accent)'
-                : 'border border-(--line) text-(--muted)'
-          }`}
-        >
-          {status === 'done' ? '✓' : n}
-        </span>
+        <StatusBadge n={n} status={status} />
         <span className={`font-medium ${locked ? 'text-(--muted)' : ''}`}>{title}</span>
         {!open && summary && <span className="ml-2 min-w-0 flex-1 truncate text-sm text-(--muted)">{summary}</span>}
         {locked && <span className="ml-auto text-xs text-(--muted)">{status === 'unbuilt' ? 'Not built yet' : 'Finish the earlier steps first'}</span>}
@@ -138,29 +145,48 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
         )}
       </button>
       {shown && (
-        <div ref={frame} className="border-t border-(--line) px-4 py-4">
+        <div ref={frame} className="overflow-y-clip border-t border-(--line) px-4 py-4">
           <div ref={marker} aria-hidden />
           {/*
             Sticks to the top of the page while a long step scrolls underneath. On small screens it is one scrolling row of icons that, when
-            stuck, takes the place of the top bar next to the menu button; on large screens it is wider than the step while stuck.
-            Hidden while it holds no buttons of the step (the save icon alone does not count).
+            stuck, takes the place of the top bar next to the menu button; on large screens it is wider than the step while stuck, with the
+            title of the step on the left and the buttons in the middle. A step without buttons of its own only shows it while stuck, and
+            then it takes no room in the page (the negative bottom margin cancels its height). The step's own buttons are the ones that
+            are not marked `data-bar-extra`; the clipping of the frame keeps the bar inside the step's card when the card ends.
           */}
           <div
             style={stretch ? { marginLeft: stretch.left, marginRight: stretch.right } : undefined}
-            className={`sticky top-0 z-[25] -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 md:justify-center [&:not(:has(button:not([data-save])))]:hidden max-md:h-12 max-md:flex-nowrap max-md:items-center max-md:overflow-x-auto max-md:px-2 max-md:py-0 ${
-              stretch ? 'md:px-8' : ''
+            className={`sticky top-0 z-[25] -mx-4 mb-4 flex items-center gap-2 border-b border-(--line) bg-(--surface) px-4 md:min-h-16 md:justify-center md:py-3 md:[&:not(:has(button:not([data-bar-extra])))]:-mb-16 max-md:h-12 max-md:overflow-x-auto max-md:px-2 max-md:[&:not(:has(button:not([data-bar-extra])))]:-mb-12 ${
+              stretch ? 'md:px-8' : '[&:not(:has(button:not([data-bar-extra])))]:hidden'
             }`}
           >
-            <div ref={setMainSlot} className="contents" />
-            <StepSaveButton />
-            <div ref={setSlot} className="contents" />
-            {tall && (
-              <>
-                <BarButton label="Go to top" icon={<ArrowUpToLineIcon />} onClick={goTop} />
-                <BarButton label="Go to bottom" icon={<ArrowDownToLineIcon />} onClick={goBottom} />
-                <BarButton label="Minimize" icon={<ChevronsUpIcon />} onClick={minimize} />
-              </>
+            {stretch && (
+              <button
+                type="button"
+                data-bar-extra
+                onClick={goTop}
+                title="Go to the top of this step"
+                className="flex min-w-0 flex-1 items-center gap-3 text-left max-md:hidden"
+              >
+                <StatusBadge n={n} status={status} />
+                <span className="truncate font-medium">{title}</span>
+              </button>
             )}
+            {/* On small screens the group disappears (`contents`), so its buttons are items of the scrolling row themselves. */}
+            <div className="flex min-w-0 flex-wrap items-center justify-center gap-2 max-md:contents">
+              <div ref={setMainSlot} className="contents" />
+              <StepSaveButton />
+              <div ref={setSlot} className="contents" />
+              {tall && (
+                <>
+                  <BarButton label="Go to top" icon={<ArrowUpToLineIcon />} onClick={goTop} />
+                  <BarButton label="Go to bottom" icon={<ArrowDownToLineIcon />} onClick={goBottom} />
+                  <BarButton label="Minimize" icon={<ChevronsUpIcon />} onClick={minimize} />
+                </>
+              )}
+            </div>
+            {/* Balances the title, so the buttons stay in the middle of the bar. */}
+            {stretch && <div aria-hidden className="flex-1 max-md:hidden" />}
           </div>
           <StepBarSlot.Provider value={slots}>
             <div ref={body}>{children}</div>
