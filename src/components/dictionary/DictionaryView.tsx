@@ -23,16 +23,35 @@ export function DictionaryView({ language, onBack }: Props) {
   const [adding, setAdding] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [wordToDelete, setWordToDelete] = useState<DictWord | null>(null)
+  // Languages whose words are hidden. Keeping the hidden ones, not the shown ones, means a language that appears later is shown right away.
+  const [hiddenLanguages, setHiddenLanguages] = useState<Set<string>>(() => new Set())
   const deleteDictionary = useStore((s) => s.deleteDictionary)
   const deleteWord = useStore((s) => s.deleteWord)
 
   const words = Object.values(dictionary?.words ?? {}).sort((a, b) => displayWord(a).localeCompare(displayWord(b)))
-  const shown = words.filter((entry) => entryMatches(entry, query, aliasesOf(dictionary, entry)))
-  const count = query.trim() ? `${shown.length} of ${words.length}` : `${words.length}`
+  // The languages the words are in, with the words that have no language (shown as "(none)") last.
+  const languages = [...new Set(words.map((entry) => entry.language))].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)))
+  const visibleLanguages = languages.filter((l) => !hiddenLanguages.has(l))
+  // When only hidden languages are left, which can happen after words were deleted, all languages are shown.
+  const ticked = new Set(visibleLanguages.length > 0 ? visibleLanguages : languages)
+  const filtering = query.trim() !== '' || ticked.size < languages.length
+  const shown = words.filter((entry) => ticked.has(entry.language) && entryMatches(entry, query, aliasesOf(dictionary, entry)))
+  const count = filtering ? `${shown.length} of ${words.length}` : `${words.length}`
+
+  // The last ticked language cannot be unticked, so there is always something to show.
+  const toggleLanguage = (wordLanguage: string) => {
+    if (ticked.has(wordLanguage) && ticked.size === 1) return
+    setHiddenLanguages((hidden) => {
+      const next = new Set(hidden)
+      if (ticked.has(wordLanguage)) next.add(wordLanguage)
+      else next.delete(wordLanguage)
+      return next
+    })
+  }
   const linkedToDeleted = wordToDelete ? aliasesOf(dictionary, wordToDelete) : []
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto max-w-5xl">
       {/* Stays in view so the search field is reachable while scrolling a long dictionary. */}
       <div className="sticky top-0 z-10 space-y-3 bg-(--bg) pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -71,16 +90,37 @@ export function DictionaryView({ language, onBack }: Props) {
           placeholder="Search words, translations, examples and fields"
           className={fieldClass}
         />
+        {/* A single language has nothing to choose between. */}
+        {languages.length > 1 && (
+          <div role="group" aria-label="Languages to show" className="flex flex-wrap gap-2">
+            {languages.map((wordLanguage) => {
+              const isTicked = ticked.has(wordLanguage)
+              const isLast = isTicked && ticked.size === 1
+              return (
+                <label
+                  key={wordLanguage}
+                  title={isLast ? 'At least one language must stay ticked' : undefined}
+                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${isLast ? 'cursor-not-allowed' : 'cursor-pointer'} ${
+                    isTicked ? 'border-(--accent)' : 'border-(--line) text-(--muted)'
+                  }`}
+                >
+                  <input type="checkbox" checked={isTicked} disabled={isLast} onChange={() => toggleLanguage(wordLanguage)} className="size-4 accent-(--accent)" />
+                  {wordLanguage || '(none)'}
+                </label>
+              )
+            })}
+          </div>
+        )}
       </div>
 
       {words.length === 0 ? (
         <p className="mt-4 text-(--muted)">No words yet. Click a word in the sentence-by-sentence step to add it.</p>
       ) : shown.length === 0 ? (
-        <p className="mt-4 text-(--muted)">No words match your search.</p>
+        <p className="mt-4 text-(--muted)">No words match your search or the ticked languages.</p>
       ) : (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-1.5">
           {shown.map((entry) => (
-            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} fields={dictionary?.fields ?? []} language={language} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} />
+            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} />
           ))}
         </div>
       )}
