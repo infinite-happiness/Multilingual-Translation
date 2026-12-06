@@ -147,7 +147,7 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
           */}
           <div
             style={stretch ? { marginLeft: stretch.left, marginRight: stretch.right } : undefined}
-            className={`sticky top-0 z-[25] -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 [&:not(:has(button:not([data-save])))]:hidden max-md:h-12 max-md:flex-nowrap max-md:items-center max-md:overflow-x-auto max-md:px-2 max-md:py-0 ${
+            className={`sticky top-0 z-[25] -mx-4 mb-4 flex flex-wrap gap-2 border-b border-(--line) bg-(--surface) px-4 py-3 md:justify-center [&:not(:has(button:not([data-save])))]:hidden max-md:h-12 max-md:flex-nowrap max-md:items-center max-md:overflow-x-auto max-md:px-2 max-md:py-0 ${
               stretch ? 'md:px-8' : ''
             }`}
           >
