@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 
 export function FolderStep() {
   const { folders, draft, history, confirmFolder } = useStore()
-  const [value, setValue] = useState('')
+  const [value, setValue] = useState(draft.folder)
   const [error, setError] = useState('')
+  // The input shows the folder of the translation, also when another translation is opened or the folder changes elsewhere.
+  useEffect(() => {
+    setValue(draft.folder)
+  }, [draft.folder])
   // Completes the step with the chosen folder (an empty name means no folder), then moves on to the step that opens next.
   // A folder that already has a translation with the title of this one is refused.
   const choose = (name: string) => {
+    // The input shows the chosen folder, also when the choice is refused below.
+    setValue(name)
     if (titleTaken(history, draft.id, name, draft.title)) {
       setError(
         name
