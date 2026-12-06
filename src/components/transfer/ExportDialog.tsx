@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { createExport, serializeExport } from '../../features/transfer/export'
 import { exportFileName } from '../../features/transfer/fileName'
-import { allState, exportTree, selectAll, toExportSelection } from '../../features/transfer/selection'
+import { allState, exportTree, selectAll, selectNone, toExportSelection, type TreeData, type TreeSelection } from '../../features/transfer/selection'
 import { saveTextAs } from '../../lib/download'
 import { plural } from '../../lib/plural'
 import { useStore } from '../../store/useStore'
@@ -9,27 +9,38 @@ import { Modal, ModalBody, ModalFooter } from '../Modal'
 import { SelectionTree } from './SelectionTree'
 import { primaryButton, secondaryButton } from './styles'
 
+/** What is ticked when the dialog opens: one translation, or one folder with its translations. Without it everything is ticked. */
+export type Preselect = { kind: 'translation'; id: string } | { kind: 'folder'; name: string }
+
 interface Props {
   open: boolean
   onClose: () => void
+  preselect?: Preselect
 }
 
 /** Lets the user choose folders, translations and dictionaries and saves them as a file. */
-export function ExportDialog({ open, onClose }: Props) {
+export function ExportDialog({ open, onClose, preselect }: Props) {
   return (
     <Modal open={open} title="Export" onClose={onClose}>
-      <ExportForm onClose={onClose} />
+      <ExportForm onClose={onClose} preselect={preselect} />
     </Modal>
   )
 }
 
-function ExportForm({ onClose }: { onClose: () => void }) {
+function initialSelection(data: TreeData, preselect?: Preselect): TreeSelection {
+  if (!preselect) return selectAll(data)
+  if (preselect.kind === 'translation') return { ...selectNone(), items: new Set([preselect.id]) }
+  const folder = data.folders.find((f) => f.name === preselect.name)
+  return { ...selectNone(), folders: new Set([preselect.name]), items: new Set(folder?.items.map((item) => item.id)) }
+}
+
+function ExportForm({ onClose, preselect }: { onClose: () => void; preselect?: Preselect }) {
   const folders = useStore((s) => s.folders)
   const history = useStore((s) => s.history)
   const dictionaries = useStore((s) => s.dictionaries)
   const data = useMemo(() => exportTree({ folders, history, dictionaries }), [folders, history, dictionaries])
 
-  const [selection, setSelection] = useState(() => selectAll(data))
+  const [selection, setSelection] = useState(() => initialSelection(data, preselect))
   const [saving, setSaving] = useState(false)
   const [problem, setProblem] = useState('')
   const [done, setDone] = useState<{ translations: number; dictionaries: number; name?: string } | null>(null)

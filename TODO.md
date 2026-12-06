@@ -1,30 +1,5 @@
 # Backup step PRIORITY3
-Backup step needs to be completely reworked. Every button needs to be displayed in a table, with an icon, and an explanation visible next to it. It's probably best to create a DRY system. The save and copy dictionary buttons need to be in the dictionary interface as well.
-
-The section has to be per type of copy. Here is the text. N needs to be the correct number, and ICON the correct icon.
-
-### JSON
-Back up your folders and translations to a file. These tools are also in the sidebar.
-ICON Export translation | DESCRIPTION
-ICON Export folder | DESCRIPTION
-ICON Save | DESCRIPTION
-
-### TSV
-You can save a tsv DESCRIPTION file on your computer. If you open the file you can copy-paste the data directly into columns of a spreadsheet.
-ICON Save translation as TSV | DESCRIPTION
-ICON Save original as TSV | DESCRIPTION
-ICON Save all as TSV | DESCRIPTION
-ICON Save LANG glossary as TSV | DESCRIPTION
-ICON Save LANG dictionary as TSV | DESCRIPTION
-
-### Spreadsheet
-Copy the data for directly pasting into columns of a spreadsheet.
-## keep google drive and google sheet instructions as they are, but make those instructions collapsed by default
-ICON Copy translation to spreadsheet | DESCRIPTION
-ICON Copy original to spreadsheet | DESCRIPTION
-ICON Copy all to spreadsheet | DESCRIPTION
-ICON Copy LANG glossary to spreadsheet | DESCRIPTION
-ICON Copy LANG dictionary to spreadsheet | DESCRIPTION
+The save and copy dictionary buttons (the TSV and spreadsheet ones from the Backup step) need to be in the dictionary interface as well.
 
 # Dictionary
 Dictionary rows only need one example column.
@@ -43,9 +18,7 @@ Also add some other text to that step, stating "When using this software, your w
 This step has an Accept button instead of Done.
 You shouldn't need to click "start translating" or "accept" to go on to title step.
 The done/accept/start translating buttons need to be in the sticky menu. You shouldn't have to scroll to go to next step.
-
-# Step allowing PRIORITY2
-Steps should be available as soon as they can. Folder, title, languages, paste the text are available from start, sentences, translation step and error check and final text are available as soon as text is pasted. The title will be a untitled-N added as title and in input.
+If there is no done/accept/start make the minimize button in yellow like the done button
 
 # Rename Folder
 When you click a folder, its global settings (use these settings for all X in the folder) should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
@@ -61,6 +34,9 @@ Like languages and folder, create buttons for each publishing data that exists f
 
 # Final text
 In the final text make it so that if you hover or tap a sentence, its original appears as a title/tooltip. Comment appears too in the tooltip. In the tooltip there is also an edit button which opens up a dialog where you can edit the translation and comment. If a sentence is not completed display it in a subtly different color. If the sentence has a comment, create a subtle dotted underline. Tooltips has to be explained above the text.
+
+# Old saves
+Old saves should still be importable. If they are old a dialog can appear, listing what's missing from them, and give the option to cancel or import anyway. If only some keys are missing they can be treated as empty values.
 
 # Later
 # Languages

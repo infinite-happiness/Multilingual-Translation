@@ -30,7 +30,10 @@ export function fileNamePart(text: string): string {
   return [...plain].slice(0, MAX_PART).join('').replace(/^[-.]+|[-.]+$/g, '')
 }
 
-const fileName = (parts: string[], day: string) => `${[...parts.map(fileNamePart).filter(Boolean), day].join('_')}.json`
+const fileName = (parts: string[], day: string, extension = '.json') => `${[...parts.map(fileNamePart).filter(Boolean), day].join('_')}${extension}`
+
+/** The file name to suggest for a TSV file: the given parts, then the date after an underscore, as for exports. */
+export const tsvFileName = (parts: string[], date = new Date()): string => fileName(parts, datestamp(date), '.tsv')
 
 /**
  * The file name to suggest for an export. A single translation is named after its title, with the name of its folder in

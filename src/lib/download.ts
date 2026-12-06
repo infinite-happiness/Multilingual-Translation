@@ -23,6 +23,16 @@ export interface FileTarget {
 
 type FilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileTarget>
 
+/** A kind of file that can be saved: how the file dialog describes it, its MIME type and its extension. */
+export interface FileKind {
+  description: string
+  mime: string
+  extension: string
+}
+
+export const JSON_FILE: FileKind = { description: 'JSON file', mime: 'application/json', extension: '.json' }
+export const TSV_FILE: FileKind = { description: 'TSV file', mime: 'text/tab-separated-values', extension: '.tsv' }
+
 /**
  * Whether the browser has a file dialog that gives access to the chosen file, so that the file can be written again later.
  * Only Chromium based browsers have one, and not inside a frame or the preview.
@@ -35,11 +45,11 @@ export const canChooseFile = () => !__PREVIEW__ && typeof (window as unknown as 
  * the page is not allowed to open it). Has to be called while handling a click, since browsers only open the dialog for something
  * the user did.
  */
-export async function chooseFile(suggestedName: string): Promise<FileTarget | null | undefined> {
+export async function chooseFile(suggestedName: string, kind: FileKind = JSON_FILE): Promise<FileTarget | null | undefined> {
   const picker = (window as unknown as { showSaveFilePicker?: FilePicker }).showSaveFilePicker
   if (__PREVIEW__ || !picker) return undefined
   try {
-    return await picker.call(window, { suggestedName, types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }] })
+    return await picker.call(window, { suggestedName, types: [{ description: kind.description, accept: { [kind.mime]: [kind.extension] } }] })
   } catch (error) {
     return error instanceof DOMException && error.name === 'AbortError' ? null : undefined
   }
@@ -53,12 +63,12 @@ export async function writeText(file: FileTarget, text: string): Promise<void> {
 }
 
 /** Starts a normal download, which browsers handle in their own way: some ask where to save the file, others do not. */
-export async function downloadText(filename: string, text: string): Promise<void> {
+export async function downloadText(filename: string, text: string, kind: FileKind = JSON_FILE): Promise<void> {
   if (__PREVIEW__) {
     await offerInPreview(filename, text)
     return
   }
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
+  const url = URL.createObjectURL(new Blob([text], { type: kind.mime }))
   const link = document.createElement('a')
   link.href = url
   link.download = filename
@@ -75,18 +85,18 @@ export interface SavedFile {
 }
 
 /**
- * Lets the user save text as a JSON file. Where the browser has a file dialog the user chooses the name and the place,
+ * Lets the user save text as a file of the given kind (JSON unless stated otherwise). Where the browser has a file dialog the user chooses the name and the place,
  * and `suggestedName` is only the name the dialog starts with. Elsewhere the file is downloaded. Resolves to null when
  * the user closed the file dialog without choosing a file, and rejects when the file could not be written.
  * Has to be called while handling a click, since browsers only open their file dialog for something the user did.
  */
-export async function saveTextAs(suggestedName: string, text: string): Promise<SavedFile | null> {
-  const file = await chooseFile(suggestedName)
+export async function saveTextAs(suggestedName: string, text: string, kind: FileKind = JSON_FILE): Promise<SavedFile | null> {
+  const file = await chooseFile(suggestedName, kind)
   if (file === null) return null
   if (file) {
     await writeText(file, text)
     return { name: file.name }
   }
-  await downloadText(suggestedName, text)
+  await downloadText(suggestedName, text, kind)
   return {}
 }
