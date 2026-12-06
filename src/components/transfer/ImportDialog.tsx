@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { applyImport } from '../../features/transfer/apply'
 import type { ExportFile } from '../../features/transfer/format'
+import { hasIssues, type ImportIssues } from '../../features/transfer/parse'
 import { planImport, selectAllInFile, unresolvedCount } from '../../features/transfer/plan'
 import { dictionaryTotals, importView, needsReview, restrictPlan, summarize, toImportSelection, type ImportSummary, type UpToDate } from '../../features/transfer/review'
 import { selectAll, type TreeSelection } from '../../features/transfer/selection'
@@ -18,6 +19,8 @@ export interface ImportSource {
   id: number
   name: string
   file?: ExportFile
+  /** What differs between the file and the current format. Only given together with `file`. */
+  issues?: ImportIssues
   error?: string
 }
 
@@ -34,7 +37,7 @@ export function ImportDialog({ open, source, onClose, onChooseAnother }: Props) 
   return (
     <Modal open={open} title="Import" onClose={onClose} wide>
       {source.file ? (
-        <ImportFlow key={source.id} name={source.name} file={source.file} onClose={onClose} onChooseAnother={onChooseAnother} />
+        <ImportFlow key={source.id} name={source.name} file={source.file} issues={source.issues} onClose={onClose} onChooseAnother={onChooseAnother} />
       ) : (
         <>
           <ModalBody>
@@ -73,7 +76,7 @@ function ChooseFile({ label, onFile }: { label: string; onFile: (file: File) => 
   )
 }
 
-type Stage = 'choose' | 'resolve' | 'done'
+type Stage = 'issues' | 'choose' | 'resolve' | 'done'
 
 function summaryLines(summary: ImportSummary): string[] {
   return [
@@ -114,14 +117,34 @@ function UpToDateNote({ upToDate }: { upToDate: UpToDate }) {
   )
 }
 
+/** A scrollable list of what differs in the file, with a heading that says how many there are. */
+function IssueList({ title, items }: { title: string; items: string[] }) {
+  if (items.length === 0) return null
+  return (
+    <section>
+      <h3 className="text-sm font-medium">
+        {title} ({items.length})
+      </h3>
+      <ul className="mt-1 max-h-56 list-disc space-y-0.5 overflow-y-auto pl-5 text-sm text-(--muted)">
+        {items.map((item, i) => (
+          <li key={i} className="break-words">
+            {item}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 interface FlowProps {
   name: string
   file: ExportFile
+  issues?: ImportIssues
   onClose: () => void
   onChooseAnother: (file: File) => void
 }
 
-function ImportFlow({ name, file, onClose, onChooseAnother }: FlowProps) {
+function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps) {
   const [initial] = useState(() => {
     const full = planImport(useStore.getState(), file, selectAllInFile(file))
     return { plan: full, view: importView(file, full) }
@@ -130,7 +153,8 @@ function ImportFlow({ name, file, onClose, onChooseAnother }: FlowProps) {
   // The plan of everything in the file. It keeps the choices that were made, also when the user goes back to change what is ticked.
   const [plan, setPlan] = useState(initial.plan)
   const [selection, setSelection] = useState<TreeSelection>(() => selectAll(view.tree))
-  const [stage, setStage] = useState<Stage>('choose')
+  // A file that differs from the current format first shows how, so the user can cancel before anything is imported.
+  const [stage, setStage] = useState<Stage>(issues && hasIssues(issues) ? 'issues' : 'choose')
   const [summary, setSummary] = useState<ImportSummary | null>(null)
 
   const restricted = useMemo(() => restrictPlan(plan, toImportSelection(view.tree, selection)), [plan, view, selection])
@@ -146,6 +170,31 @@ function ImportFlow({ name, file, onClose, onChooseAnother }: FlowProps) {
     useStore.setState(applyImport(useStore.getState(), restricted))
     setSummary(summarize(restricted))
     setStage('done')
+  }
+
+  if (stage === 'issues' && issues) {
+    return (
+      <>
+        <ModalBody>
+          <p className="text-sm leading-relaxed">
+            {issues.newer
+              ? 'This file was made by a newer version of the app, so parts of it may not be understood.'
+              : 'This file does not match the current format, probably because it was made by an older version of the app.'}{' '}
+            What is missing is imported as empty values, and what cannot be imported is left out.
+          </p>
+          <IssueList title="Missing from the file" items={issues.missing} />
+          <IssueList title="In the file but not imported" items={issues.ignored} />
+        </ModalBody>
+        <ModalFooter>
+          <button type="button" onClick={onClose} className={secondaryButton}>
+            Cancel
+          </button>
+          <button type="button" onClick={() => setStage('choose')} className={primaryButton}>
+            Import anyway
+          </button>
+        </ModalFooter>
+      </>
+    )
   }
 
   if (stage === 'done') {

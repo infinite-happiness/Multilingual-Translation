@@ -16,7 +16,8 @@ export function useImport() {
     sequence.current += 1
     const id = sequence.current
     try {
-      setSource({ id, name: file.name, file: parseExport(await file.text()) })
+      const { file: content, issues } = parseExport(await file.text(), file.lastModified)
+      setSource({ id, name: file.name, file: content, issues })
     } catch (error) {
       setSource({ id, name: file.name, error: error instanceof Error ? error.message : 'This file could not be read.' })
     }
