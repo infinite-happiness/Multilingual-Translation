@@ -1,9 +1,9 @@
+import { useStore } from '../store/useStore'
+import { focusOpenStep } from '../lib/scroll'
 import { Modal, ModalBody, ModalFooter } from './Modal'
 
 interface Props {
   open: boolean
-  /** Takes the user to the step where the language is chosen. */
-  onChoose: () => void
   onClose: () => void
 }
 
@@ -11,7 +11,16 @@ const primary = 'rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--
 const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
 
 /** Shown when a prompt is copied before the language to translate into is chosen, since the prompt names that language. */
-export function NoLanguageDialog({ open, onChoose, onClose }: Props) {
+export function NoLanguageDialog({ open, onClose }: Props) {
+  const openStep = useStore((s) => s.openStep)
+
+  // Opens the Languages step, which is the one that has to be filled in.
+  const chooseLanguage = () => {
+    onClose()
+    openStep('language')
+    focusOpenStep()
+  }
+
   return (
     <Modal open={open} title="No language selected" onClose={onClose}>
       <ModalBody>
@@ -21,7 +30,7 @@ export function NoLanguageDialog({ open, onChoose, onClose }: Props) {
         <button type="button" onClick={onClose} className={secondary}>
           Cancel
         </button>
-        <button type="button" onClick={onChoose} className={primary}>
+        <button type="button" onClick={chooseLanguage} className={primary}>
           Choose language
         </button>
       </ModalFooter>

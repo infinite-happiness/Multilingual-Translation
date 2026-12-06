@@ -14,7 +14,7 @@ import { NoLanguageDialog } from '../NoLanguageDialog'
 import { StepActions } from './StepBar'
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, setOriginal, openStep, confirmTranslate } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
   // Whether the dialog that says no language is chosen is shown.
@@ -70,12 +70,6 @@ export function TranslateStep() {
     if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
     setCopied(n)
     window.setTimeout(() => setCopied(null), 2000)
-  }
-  // Opens the Languages step, which is the one that has to be filled in.
-  const chooseLanguage = () => {
-    setNoLanguage(false)
-    openStep('language')
-    focusOpenStep()
   }
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
@@ -191,7 +185,7 @@ export function TranslateStep() {
       {allCompleted && finishButton}
 
       <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
-      <NoLanguageDialog open={noLanguage} onChoose={chooseLanguage} onClose={() => setNoLanguage(false)} />
+      <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />
     </div>
   )
 }
