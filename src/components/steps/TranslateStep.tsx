@@ -10,12 +10,15 @@ import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { WordDialog } from '../dictionary/WordDialog'
+import { NoLanguageDialog } from '../NoLanguageDialog'
 import { StepActions } from './StepBar'
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, setOriginal, openStep, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
   const [copied, setCopied] = useState<number | null>(null)
+  // Whether the dialog that says no language is chosen is shown.
+  const [noLanguage, setNoLanguage] = useState(false)
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
   // when a filter changes and not while a sentence is edited, so a sentence does not disappear while you type in it.
   const [query, setQuery] = useState('')
@@ -60,9 +63,19 @@ export function TranslateStep() {
   }
 
   const copyPrompt = async (n: number, sentence: string) => {
+    if (!draft.language) {
+      setNoLanguage(true)
+      return
+    }
     if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
     setCopied(n)
     window.setTimeout(() => setCopied(null), 2000)
+  }
+  // Opens the Languages step, which is the one that has to be filled in.
+  const chooseLanguage = () => {
+    setNoLanguage(false)
+    openStep('language')
+    focusOpenStep()
   }
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
@@ -178,6 +191,7 @@ export function TranslateStep() {
       {allCompleted && finishButton}
 
       <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
+      <NoLanguageDialog open={noLanguage} onChoose={chooseLanguage} onClose={() => setNoLanguage(false)} />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, type FocusEvent } from 'react'
 import { useStore } from '../../store/useStore'
 import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/publishing'
 import { titleTaken } from '../../features/translation/titles'
@@ -8,19 +8,37 @@ import { SourceUrlButtons } from './SourceUrlButtons'
 const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
 export function TitleStep() {
-  const { draft, history, confirmTitle } = useStore()
+  const { draft, history, confirmTitle, saveTitle } = useStore()
   const [value, setValue] = useState(draft.title)
   const [publishing, setPublishing] = useState<Publishing>(draft.publishing)
   const [useFolder, setUseFolder] = useState(draft.useFolderPublishing)
   const taken = titleTaken(history, draft.id, draft.folder, value)
+  // A translation without a title is named untitled-N when it is first saved, and the field shows the name it got.
+  useEffect(() => {
+    setValue(draft.title)
+  }, [draft.title])
+
   const submit = () => {
-    if (!value.trim() || taken) return
-    confirmTitle(value.trim(), publishing, useFolder)
+    if (taken) return
+    // An empty field keeps the title the translation already has.
+    confirmTitle(value.trim() || draft.title, publishing, useFolder)
     focusOpenStep()
+  }
+  // Leaving the fields of the step saves them, so nothing is lost when you go on without pressing Done.
+  const saveOnLeave = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null) || taken) return
+    const title = value.trim() || draft.title
+    setValue(title)
+    const publishingFilled = Object.values(publishing).some((text) => text.trim())
+    const changed =
+      title !== draft.title || useFolder !== draft.useFolderPublishing || (Object.keys(publishing) as (keyof Publishing)[]).some((key) => publishing[key] !== draft.publishing[key])
+    // A translation with no title and no publishing data has nothing to save yet.
+    if (!changed || (!title && !publishingFilled)) return
+    saveTitle(title, publishing, useFolder)
   }
 
   return (
-    <div className="space-y-6">
+    <div onBlur={saveOnLeave} className="space-y-6">
       <div className="space-y-3">
         <label className="block text-sm text-(--muted)" htmlFor="title">
           Name this translation, for example chapter or discourse name
@@ -79,7 +97,7 @@ export function TitleStep() {
         )}
       </section>
 
-      <button type="button" onClick={submit} disabled={!value.trim() || taken} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
+      <button type="button" onClick={submit} disabled={taken} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
         Done
       </button>
     </div>

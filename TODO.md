@@ -37,9 +37,6 @@ Importing a dictionary should be done from the same import button that already e
 Importing a dictionary should use the same rules as importing a project, being able to tick and select words and translations to import.
 
 
-# New project PRIORITY1
-In the sidebar, create a button to create a new project and clear everything (empty the db). A dialog whether to save changes first must appear when applicable.
-
 # Terms Step
 Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
 Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".

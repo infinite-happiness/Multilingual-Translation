@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { nextStep, type StepKey } from '../features/translation/steps'
 import { removeSentence, replaceSentenceInText, sentencesFromText } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
-import { titleTaken } from '../features/translation/titles'
+import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
 import { wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
 
@@ -84,6 +84,12 @@ const upsertEntry = (history: HistoryEntry[], d: Draft): HistoryEntry[] => {
 const syncEntry = (history: HistoryEntry[], d: Draft): HistoryEntry[] =>
   history.map((h) => (h.id === d.id ? toEntry(d, h.createdAt) : h))
 
+// Lists the draft like upsertEntry does, naming it untitled-N first when it has no title yet.
+const listed = (history: HistoryEntry[], d: Draft): { draft: Draft; history: HistoryEntry[] } => {
+  const draft = d.title.trim() ? d : { ...d, title: untitledTitle(history) }
+  return { draft, history: upsertEntry(history, draft) }
+}
+
 // Marks a step as done, collapses the others and opens the step that follows it.
 const completeStep = (d: Draft, key: StepKey): Draft => {
   const next = nextStep(key)
@@ -126,6 +132,8 @@ export interface Store {
   draft: Draft
   setTheme: (t: 'dark' | 'light') => void
   toggleStep: (key: StepKey) => void
+  /** Opens only the given step. */
+  openStep: (key: StepKey) => void
   setFocus: (id: string) => void
   toggleFolder: (name: string) => void
   saveWord: (language: string, fields: string[], entry: DictWord) => void
@@ -140,11 +148,15 @@ export interface Store {
   importWords: (language: string, entries: DictWord[], newFields: string[]) => void
   confirmIntro: () => void
   confirmTitle: (title: string, publishing: Publishing, useFolderPublishing: boolean) => void
+  /** Like confirmTitle, but the step stays as it is, for when the fields of the Title step are left. An empty title becomes untitled-N. */
+  saveTitle: (title: string, publishing: Publishing, useFolderPublishing: boolean) => void
   confirmFolder: (folder: string) => void
   confirmLanguages: (language: string, sourceLanguages: SourceLanguage[], useFolderLanguages: boolean) => void
   /** Sets the text and splits it into sentences; `translations` holds a pasted translation for each sentence position, empty where a sentence has none. */
   confirmText: (text: string, translations?: string[]) => void
   confirmSheet: (text: string, sentences: SentenceItem[]) => void
+  /** Splits the text into sentences when its field is left, as long as that loses no work; the step stays as it is. */
+  saveText: (text: string) => void
   confirmSentences: () => void
   /** The sentence actions take the position of the sentence in the list, starting at 0. */
   setTranslation: (index: number, translation: string) => void
@@ -167,6 +179,24 @@ export interface Store {
 /** The part of the store that is saved: everything except the actions. */
 export type StoredState = Pick<Store, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'dictionaries' | 'history' | 'draft'>
 
+/** The state after the title and publishing data are set. Completing the step moves on to the next one; saving does not. */
+const withTitle = (s: Store, title: string, publishing: Publishing, useFolderPublishing: boolean, complete: boolean): Partial<Store> => {
+  // A title can only be used once in a folder.
+  if (titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
+  const shared = useFolderPublishing && !!s.draft.folder
+  // When the folder gave the languages, the Languages step is already done and the Text step opens next.
+  const afterTitle = complete ? completeStep(s.draft, 'title') : s.draft
+  const base = complete && s.draft.useFolderLanguages ? completeStep(afterTitle, 'language') : afterTitle
+  const listing = listed(s.history, { ...base, title: title.trim(), publishing, useFolderPublishing: shared })
+  const draft = listing.draft
+  // Shared publishing data is stored on the folder and copied to every translation in it that uses it; each keeps its own source text URL.
+  const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: forFolder(publishing) } : s.folderPublishing
+  const history = listing.history.map((h) =>
+    shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing: fromFolder(publishing, h.publishing) } : h,
+  )
+  return { folderPublishing, draft, history }
+}
+
 export const useStore = create<Store>()((set) => ({
   theme: 'dark',
   languages: [],
@@ -182,6 +212,11 @@ export const useStore = create<Store>()((set) => ({
     set((s) => {
       const open = s.draft.open.includes(key) ? s.draft.open.filter((x) => x !== key) : [...s.draft.open, key]
       const draft = { ...s.draft, open }
+      return { draft, history: syncEntry(s.history, draft) }
+    }),
+  openStep: (key) =>
+    set((s) => {
+      const draft = { ...s.draft, open: [key] }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   setFocus: (focus) =>
@@ -263,21 +298,8 @@ export const useStore = create<Store>()((set) => ({
   removeLanguage: (name) =>
     set((s) => (s.history.some((h) => sameLanguage(h.language, name)) ? s : { languages: s.languages.filter((l) => !sameLanguage(l, name)) })),
   confirmIntro: () => set((s) => ({ draft: completeStep(s.draft, 'intro') })),
-  confirmTitle: (title, publishing, useFolderPublishing) =>
-    set((s) => {
-      // A title can only be used once in a folder.
-      if (titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
-      const shared = useFolderPublishing && !!s.draft.folder
-      // When the folder gave the languages, the Languages step is already done and the Text step opens next.
-      const afterTitle = completeStep(s.draft, 'title')
-      const draft = { ...(s.draft.useFolderLanguages ? completeStep(afterTitle, 'language') : afterTitle), title, publishing, useFolderPublishing: shared }
-      // Shared publishing data is stored on the folder and copied to every translation in it that uses it; each keeps its own source text URL.
-      const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: forFolder(publishing) } : s.folderPublishing
-      const history = upsertEntry(s.history, draft).map((h) =>
-        shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing: fromFolder(publishing, h.publishing) } : h,
-      )
-      return { folderPublishing, draft, history }
-    }),
+  confirmTitle: (title, publishing, useFolderPublishing) => set((s) => withTitle(s, title, publishing, useFolderPublishing, true)),
+  saveTitle: (title, publishing, useFolderPublishing) => set((s) => withTitle(s, title, publishing, useFolderPublishing, false)),
   confirmFolder: (name) =>
     set((s) => {
       // Folder names are compared case-insensitively so "Gita" and "gita" stay one folder.
@@ -308,10 +330,11 @@ export const useStore = create<Store>()((set) => ({
       const draft = { ...completeStep(s.draft, 'language'), language, sourceLanguages, useFolderLanguages: shared }
       // Shared languages are stored on the folder and copied to every translation in it that uses them.
       const folderLanguages = shared ? { ...s.folderLanguages, [draft.folder]: { language, sourceLanguages } } : s.folderLanguages
-      const history = upsertEntry(s.history, draft).map((h) =>
+      const listing = listed(s.history, draft)
+      const history = listing.history.map((h) =>
         shared && h.folder === draft.folder && h.useFolderLanguages ? { ...h, language, sourceLanguages } : h,
       )
-      return { languages: s.languages.includes(language) ? s.languages : [language, ...s.languages], folderLanguages, draft, history }
+      return { languages: s.languages.includes(language) ? s.languages : [language, ...s.languages], folderLanguages, draft: listing.draft, history }
     }),
   confirmText: (text, translations) =>
     set((s) => {
@@ -323,14 +346,21 @@ export const useStore = create<Store>()((set) => ({
       const draft = translations
         ? { ...reset, sentences: reset.sentences.map((sentence, i) => (translations[i] ? { ...sentence, translation: translations[i], completed: false } : sentence)) }
         : reset
-      return { history: upsertEntry(s.history, draft), draft }
+      return listed(s.history, draft)
     }),
   // Data pasted from a Google Sheet replaces the text, the sentence list and the translations.
   confirmSheet: (text, sentences) =>
     set((s) => {
       const completed = completeStep(s.draft, 'text')
       const draft = { ...completed, text, sentences, done: completed.done.filter((key) => key !== 'translate') }
-      return { draft, history: upsertEntry(s.history, draft) }
+      return listed(s.history, draft)
+    }),
+  saveText: (text) =>
+    set((s) => {
+      // Leaving the field must never lose work, so the sentences are only rebuilt while nothing is translated, completed or commented.
+      const worked = s.draft.sentences.some((sentence) => sentence.translation.trim() || sentence.completed || sentence.comment?.trim())
+      if (!text.trim() || worked || (text === s.draft.text && s.draft.sentences.length > 0)) return s
+      return listed(s.history, resetTranslations({ ...s.draft, text, sentences: sentencesFromText(text) }))
     }),
   confirmSentences: () =>
     set((s) => {

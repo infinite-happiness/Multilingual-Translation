@@ -4,8 +4,8 @@ export type StepKey =
 export interface StepDef {
   key: StepKey
   title: string
-  /** When false the step can be opened before the steps ahead of it are done. */
-  gated?: boolean
+  /** When true the step works on the sentences, so it can only be opened once the text has been split into sentences. */
+  needsText?: boolean
 }
 
 /** The order of this list is the order of the steps; displayed numbers are derived from it. */
@@ -15,14 +15,14 @@ export const STEPS: readonly StepDef[] = [
   { key: 'title', title: 'Title' },
   { key: 'language', title: 'Languages' },
   { key: 'text', title: 'Paste the text' },
-  { key: 'sentences', title: 'Sentences' },
+  { key: 'sentences', title: 'Sentences', needsText: true },
   // Parked: the translation prompt step. Restore this line and add its component in App.tsx to bring it back.
   // { key: 'prompt', title: 'Translation prompt' },
-  { key: 'translate', title: 'Sentence-by-sentence translation' },
-  { key: 'errors', title: 'Error check' },
-  { key: 'final', title: 'Final text' },
-  { key: 'backup', title: 'Backup EXPERIMENTAL', gated: false },
-  { key: 'audiobook', title: 'Audiobook', gated: false },
+  { key: 'translate', title: 'Sentence-by-sentence translation', needsText: true },
+  { key: 'errors', title: 'Error check', needsText: true },
+  { key: 'final', title: 'Final text', needsText: true },
+  { key: 'backup', title: 'Backup EXPERIMENTAL' },
+  { key: 'audiobook', title: 'Audiobook' },
 ]
 
 /** The key of the step that follows the given one, if there is one. */

@@ -13,3 +13,14 @@ export const findTitled = (history: HistoryEntry[], folder: string, title: strin
 export const titleTaken = (history: HistoryEntry[], id: string, folder: string, title: string): boolean =>
   normalized(title) !== '' &&
   history.some((h) => h.id !== id && normalized(h.folder) === normalized(folder) && normalized(h.title) === normalized(title))
+
+/**
+ * The title `untitled-N` with the lowest number N that no translation has as its title yet. Titles in every folder count,
+ * so the title stays free when the translation is moved into a folder.
+ */
+export const untitledTitle = (history: HistoryEntry[]): string => {
+  const used = new Set(history.map((h) => normalized(h.title)))
+  let n = 1
+  while (used.has(`untitled-${n}`)) n++
+  return `untitled-${n}`
+}

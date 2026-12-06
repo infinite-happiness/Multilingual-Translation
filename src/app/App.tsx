@@ -71,8 +71,8 @@ export function App() {
     const step = STEPS[i]
     if (!(step.key in BODIES)) return 'unbuilt'
     if (draft.done.includes(step.key)) return 'done'
-    const previousDone = i === 0 || draft.done.includes(STEPS[i - 1].key)
-    return previousDone || step.gated === false ? 'active' : 'locked'
+    // A step that works on the sentences can only be used once the text has been split into sentences.
+    return step.needsText && draft.sentences.length === 0 ? 'locked' : 'active'
   }
 
   return (

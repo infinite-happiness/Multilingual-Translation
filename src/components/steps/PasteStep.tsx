@@ -18,7 +18,7 @@ const MAX_LISTED_MISMATCHES = 3
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export function PasteStep() {
-  const { draft, confirmText, confirmSheet, clearTranslations } = useStore()
+  const { draft, confirmText, confirmSheet, saveText, clearTranslations } = useStore()
   const [text, setText] = useState(draft.text)
   const [translation, setTranslation] = useState('')
   const [clearing, setClearing] = useState(false)
@@ -67,7 +67,7 @@ export function PasteStep() {
         <p className="max-w-prose leading-relaxed text-(--muted)">
           Paste normal text here (from a PDF, website, text document, et.c.). Do not paste spreadsheet data here.
         </p>
-        <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} rows={4} className={field} />
+        <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => saveText(text)} rows={4} className={field} />
 
         <label htmlFor="translation" className="block pt-2 font-medium">
           Paste an existing translation (optional)
