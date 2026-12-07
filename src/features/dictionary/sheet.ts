@@ -1,5 +1,9 @@
+import { tsvFileName } from '../transfer/fileName'
 import { sheetCell } from '../translation/sheet'
 import { displayWord, type Dictionary } from './types'
+
+/** The file name to suggest when a dictionary is saved as a TSV file. */
+export const dictionaryFileName = (language: string): string => tsvFileName([language ? `${language} dictionary` : 'dictionary'])
 
 /**
  * Clipboard text for pasting a dictionary into a Google Sheet: a header row, then one row per word (alphabetical) with

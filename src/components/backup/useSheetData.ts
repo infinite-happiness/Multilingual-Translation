@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { dictionarySheetText } from '../../features/dictionary/sheet'
+import { dictionaryFileName, dictionarySheetText } from '../../features/dictionary/sheet'
 import { tsvFileName } from '../../features/transfer/fileName'
 import { glossaryFor, glossarySheet } from '../../features/translation/glossary'
 import { originalParagraphs } from '../../features/translation/sentences'
@@ -79,7 +79,7 @@ export function useSheetData(): SheetData[] {
         : words === 0
           ? `The ${language} dictionary has no words yet.`
           : `The whole ${language} dictionary, ${plural(words, 'word', 'words')}: a header row, then one row per word with its translations, their examples and its custom fields.`,
-      fileName: tsvFileName([language ? `${language} dictionary` : 'dictionary']),
+      fileName: dictionaryFileName(language),
       text: () => (dictionary ? dictionarySheetText(dictionary) : ''),
       disabled: words === 0,
     }

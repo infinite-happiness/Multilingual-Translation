@@ -7,9 +7,6 @@ When title step is minimzed, in the text after the title, add "Publishing data" 
 # Google Sheet Referneces
 Google sheet should only be referenced in its own topic, in other places "copy to spreadsheet" and "save as tsv" should be changed as applicable, preferably reusing code for those two buttons.
 
-# Backup step
-The save and copy dictionary buttons (the TSV and spreadsheet ones from the Backup step) need to be in the dictionary interface as well.
-
 # Dictionary
 Custom fields are per language translated from? Maybe, depends if it's complicated.
 Can't delete empty dict, even though the ui says the dict will be created when there are words.

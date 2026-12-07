@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { entryMatches } from '../../features/dictionary/search'
-import { aliasesOf, displayWord, type DictWord } from '../../features/dictionary/types'
+import { aliasesOf, displayWord, wordKey, type DictWord } from '../../features/dictionary/types'
 import { WordCard } from './WordCard'
 import { WordDialog } from './WordDialog'
 import { DictionaryImportDialog } from './DictionaryImportDialog'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { DictionaryCopyButton } from '../sheets/DictionaryCopyButton'
+import { DictionarySaveButton } from '../sheets/DictionarySaveButton'
 import { fieldClass, secondaryButton } from './styles'
 
 interface Props {
@@ -37,6 +38,8 @@ export function DictionaryView({ language, onBack }: Props) {
   const filtering = query.trim() !== '' || ticked.size < languages.length
   const shown = words.filter((entry) => ticked.has(entry.language) && entryMatches(entry, query, aliasesOf(dictionary, entry)))
   const count = filtering ? `${shown.length} of ${words.length}` : `${words.length}`
+  // What the save and copy buttons use: only the words that are shown, so the search and the ticked languages apply to them too.
+  const shownDictionary = dictionary && { ...dictionary, words: Object.fromEntries(shown.map((entry) => [wordKey(entry.word), entry])) }
 
   // The last ticked language cannot be unticked, so there is always something to show.
   const toggleLanguage = (wordLanguage: string) => {
@@ -61,11 +64,12 @@ export function DictionaryView({ language, onBack }: Props) {
               {count} {words.length === 1 ? 'word' : 'words'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => setAdding(true)} className={secondaryButton}>
               Add word
             </button>
-            <DictionaryCopyButton language={language} label="Copy to Google Sheet" className={secondaryButton} />
+            <DictionarySaveButton language={language} dictionary={shownDictionary} label="Save as TSV" className={secondaryButton} />
+            <DictionaryCopyButton language={language} dictionary={shownDictionary} label="Copy to spreadsheet" className={secondaryButton} />
             <button type="button" onClick={() => setImportOpen(true)} className={secondaryButton}>
               Import
             </button>
@@ -139,7 +143,6 @@ export function DictionaryView({ language, onBack }: Props) {
           This deletes all {words.length} {words.length === 1 ? 'word' : 'words'} with their translations, examples and custom fields. The language and
           your translations are not affected.
         </p>
-        <p>To keep a copy, use the dictionary button in the Backup step first.</p>
       </ConfirmDialog>
       <DictionaryImportDialog open={importOpen} language={language} onClose={() => setImportOpen(false)} />
       <WordDialog
