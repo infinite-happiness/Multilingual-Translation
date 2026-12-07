@@ -80,7 +80,7 @@ export function useSheetData(): SheetData[] {
           ? `The ${language} dictionary has no words yet.`
           : `The whole ${language} dictionary, ${plural(words, 'word', 'words')}: a header row, then one row per word with its translations, their examples and its custom fields.`,
       fileName: tsvFileName([language ? `${language} dictionary` : 'dictionary']),
-      text: () => (dictionary ? dictionarySheetText(dictionary, language) : ''),
+      text: () => (dictionary ? dictionarySheetText(dictionary) : ''),
       disabled: words === 0,
     }
 

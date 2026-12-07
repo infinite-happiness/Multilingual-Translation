@@ -219,7 +219,7 @@ function readDictWord(key: string, value: unknown, where: string, log: IssueLog)
       id = crypto.randomUUID()
     }
     return {
-      id,
+      id: id as string,
       text: readText(row, 'text', rowPlace, log),
       example: readText(row, 'example', rowPlace, log),
     }
@@ -290,7 +290,7 @@ export function parseExport(text: string, fileDate: number): ParsedExport {
     }
     const place = `Folder “${name}”`
     reportUnknownKeys(entry, ['name', 'languages', 'publishing'], place, log)
-    const folder: ExportedFolder = { name }
+    const folder: ExportedFolder = { name: name as string }
     const languages = readFolderLanguages(entry.languages, place, log)
     if (languages) folder.languages = languages
     if (entry.publishing !== undefined) folder.publishing = readPublishing(entry.publishing, place, log, true)
