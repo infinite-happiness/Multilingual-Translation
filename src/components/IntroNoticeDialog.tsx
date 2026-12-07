@@ -1,0 +1,30 @@
+import { Modal, ModalBody, ModalFooter } from './Modal'
+// Inlined as a string by Vite when the app is built
+import licenseText from '../../LICENSE?raw'
+
+interface Props {
+  open: boolean
+  onClose: () => void
+}
+
+const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
+
+/** The notice about how work is saved in the browser, followed by the licence. */
+export function IntroNoticeDialog({ open, onClose }: Props) {
+  return (
+    <Modal open={open} title="Saving and licence" onClose={onClose}>
+      <ModalBody>
+        <p className="text-sm leading-relaxed">When using this software, your work will automatically be saved in your browser. Still, always save backups elsewhere.</p>
+        <div className="border-t border-(--line) pt-3">
+          <h3 className="mb-2 font-medium">Licence</h3>
+          <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap text-(--muted)">{licenseText}</pre>
+        </div>
+      </ModalBody>
+      <ModalFooter>
+        <button type="button" onClick={onClose} className={secondary}>
+          Close
+        </button>
+      </ModalFooter>
+    </Modal>
+  )
+}

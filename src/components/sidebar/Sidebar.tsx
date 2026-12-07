@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { ExportDialog } from '../transfer/ExportDialog'
 import { NewProjectDialog } from './NewProjectDialog'
+import { IntroNoticeDialog } from '../IntroNoticeDialog'
+import { useIntroNoticeSeen } from '../../lib/noticeSeen'
 import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
@@ -24,6 +26,8 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
 
   const [exportOpen, setExportOpen] = useState(false)
   const [newProjectOpen, setNewProjectOpen] = useState(false)
+  const [noticeOpen, setNoticeOpen] = useState(false)
+  const [noticeSeen, markNoticeSeen] = useIntroNoticeSeen()
   const importer = useImport()
   const canExport = hasContent({ folders, history, dictionaries })
   const projectName = useProjectFile((s) => s.fileName)
@@ -269,10 +273,29 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
               )}
             </svg>
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              markNoticeSeen()
+              setNoticeOpen(true)
+            }}
+            aria-label="About saving and licence"
+            title="About saving and licence"
+            className={`grid size-9 place-items-center rounded-md border ${
+              noticeSeen ? 'border-(--line) text-(--muted) hover:text-(--text)' : 'border-(--tone-green) text-(--tone-green) hover:bg-(--raised)'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+          </button>
         </div>
         </div>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <IntroNoticeDialog open={noticeOpen} onClose={() => setNoticeOpen(false)} />
       <NewProjectDialog open={newProjectOpen} unsaved={unsaved} onSave={saveProject} onStart={startNewProject} onClose={() => setNewProjectOpen(false)} />
       {importer.element}
       <ConfirmDialog

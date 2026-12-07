@@ -2,8 +2,6 @@ import { useStore } from '../../store/useStore'
 import { focusOpenStep } from '../../lib/scroll'
 import { PlayIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
-// Inlined as a string by Vite when the app is built
-import licenseText from '../../../LICENSE?raw'
 
 export function IntroStep() {
   const confirmIntro = useStore((s) => s.confirmIntro)
@@ -15,14 +13,6 @@ export function IntroStep() {
 
   return (
     <div className="space-y-4">
-      <aside className="space-y-3 rounded-lg border border-(--accent) bg-(--raised) p-4">
-        <p>When using this software, your work will automatically be saved in your browser. Still, always save backups elsewhere.</p>
-        <div className="border-t border-(--line) pt-3">
-          <h3 className="mb-2 font-medium">Licence</h3>
-          <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap text-(--muted)">{licenseText}</pre>
-        </div>
-      </aside>
-
       <div className="flex items-center justify-between text-(--muted)">
         <p>Namaskar 🙏</p>
         <p>v{__BUILD_DATE__} alpha</p>
