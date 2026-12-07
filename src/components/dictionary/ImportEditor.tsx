@@ -14,7 +14,7 @@ const MAX_LISTED = 30
 /** Lists words, but not more than MAX_LISTED so a long list cannot fill the dialog. */
 const wordList = (words: string[]) => (words.length > MAX_LISTED ? `${words.slice(0, MAX_LISTED).join(', ')} and ${words.length - MAX_LISTED} more` : words.join(', '))
 
-/** Paste data from a Google Sheet, map its columns to the dictionary's columns and import the words that are not in it yet. */
+/** Paste data from a spreadsheet, map its columns to the dictionary's columns and import the words that are not in it yet. */
 export function ImportEditor({ language, onClose }: Props) {
   const dictionary = useStore((s) => s.dictionaries[language])
   const importWords = useStore((s) => s.importWords)
@@ -83,7 +83,7 @@ export function ImportEditor({ language, onClose }: Props) {
       <div>
         <h2 id="import-title" className="text-xl font-medium">Import into the {language} dictionary</h2>
         <p className="mt-1 text-sm text-(--muted)">
-          Paste data copied from a Google Sheet, then choose which dictionary column each pasted column belongs to. Words that are already in the
+          Paste data copied from a spreadsheet, then choose which dictionary column each pasted column belongs to. Words that are already in the
           dictionary are skipped.
         </p>
       </div>
@@ -92,8 +92,8 @@ export function ImportEditor({ language, onClose }: Props) {
         value={text}
         onChange={(e) => paste(e.target.value)}
         rows={5}
-        aria-label="Data from a Google Sheet"
-        placeholder="Paste the data from your Google Sheet here"
+        aria-label="Data from a spreadsheet"
+        placeholder="Paste the data from your spreadsheet here"
         className={fieldClass}
       />
 

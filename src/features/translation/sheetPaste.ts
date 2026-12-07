@@ -13,7 +13,7 @@ export interface SheetPaste {
 }
 
 /**
- * Reads a list pasted from a Google Sheet: the first column holds the sentences, an optional second column their
+ * Reads a list pasted from a spreadsheet: the first column holds the sentences, an optional second column their
  * translations, an optional third column their comments, an optional fourth column that says "completed" for finished sentences, and an empty row ends a paragraph.
  */
 export function parseSheetPaste(text: string): SheetPaste {

@@ -2,14 +2,15 @@ import { useStore } from '../../store/useStore'
 import { filledFields, publishingSheet, publishingText } from '../../features/translation/publishing'
 import { useCopy } from '../../lib/useCopy'
 import { SourceUrlButtons } from './SourceUrlButtons'
+import { SheetCopyButton } from '../sheets/SheetCopyButton'
+import { sheetButton } from '../sheets/styles'
 
-/** The publishing data of the translation, with buttons for copying it as free text or for a Google Sheet. */
+/** The publishing data of the translation, with buttons for copying it as free text or to a spreadsheet. */
 export function PublishingData() {
   const publishing = useStore((s) => s.draft.publishing)
-  const { copy, label } = useCopy<'text' | 'sheet'>()
+  const { copy, label } = useCopy<'text'>()
   const fields = filledFields(publishing)
   const sourceUrl = publishing.sourceUrl.trim()
-  const button = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:opacity-40'
 
   return (
     <section className="space-y-3 border-t border-(--line) pt-6">
@@ -36,12 +37,10 @@ export function PublishingData() {
         </dl>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={fields.length === 0} onClick={() => copy('text', publishingText(publishing))} className={button}>
+        <button type="button" disabled={fields.length === 0} onClick={() => copy('text', publishingText(publishing))} className={sheetButton}>
           {label('text', 'Copy text')}
         </button>
-        <button type="button" disabled={fields.length === 0} onClick={() => copy('sheet', publishingSheet(publishing))} className={button}>
-          {label('sheet', 'Copy to Google Sheet')}
-        </button>
+        <SheetCopyButton text={() => publishingSheet(publishing)} disabled={fields.length === 0} />
       </div>
     </section>
   )

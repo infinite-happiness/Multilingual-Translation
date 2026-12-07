@@ -170,8 +170,8 @@ export function PasteStep() {
           value={sheet}
           onChange={(e) => setSheet(e.target.value)}
           rows={4}
-          aria-label="Data from a Google Sheet"
-          placeholder="Paste the column or columns from your Google Sheet here"
+          aria-label="Data from a spreadsheet"
+          placeholder="Paste the column or columns from your spreadsheet here"
           className={`${field} placeholder:text-(--muted) placeholder:opacity-60`}
         />
         {sheet.trim() && (
@@ -192,7 +192,7 @@ export function PasteStep() {
           </>
         )}
         <button type="button" onClick={useSheet} disabled={!sheetValid} className={primary}>
-          Use this sheet data
+          Use this spreadsheet data
         </button>
       </section>
 

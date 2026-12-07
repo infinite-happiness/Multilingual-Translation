@@ -33,6 +33,6 @@ export function glossaryFor(language: string, paragraphs: string[][], dictionary
 export const glossaryText = (entries: GlossaryEntry[]): string =>
   entries.map((e) => (e.translations.length > 0 ? `${e.word}: ${e.translations.join(', ')}` : e.word)).join('\n')
 
-/** One row per word for a Google Sheet: the word, then each translation in its own column. */
+/** One row per word for a spreadsheet: the word, then each translation in its own column. */
 export const glossarySheet = (entries: GlossaryEntry[]): string =>
   entries.map((e) => [e.word, ...e.translations].map(sheetCell).join('\t')).join('\n')

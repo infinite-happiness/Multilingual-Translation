@@ -1,9 +1,6 @@
 # Rename Folder
 When you click a folder, its global settings (use these settings for all X in the folder) should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 
-# Google Sheet Referneces
-Google sheet should only be referenced in its own topic, in other places "copy to spreadsheet" and "save as tsv" should be changed as applicable, preferably reusing code for those two buttons.
-
 # Dictionary
 Custom fields are per language translated from? Maybe, depends if it's complicated.
 Can't delete empty dict, even though the ui says the dict will be created when there are words.

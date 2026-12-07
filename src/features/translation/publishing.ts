@@ -46,7 +46,7 @@ export const publishingText = (publishing: Publishing): string =>
     .map((f) => `${f.label}: ${f.value}`)
     .join('\n')
 
-/** One row per filled field for a Google Sheet: the label, then the value. */
+/** One row per filled field for a spreadsheet: the label, then the value. */
 export const publishingSheet = (publishing: Publishing): string =>
   filledFields(publishing)
     .map((f) => [f.label, f.value].map(sheetCell).join('\t'))

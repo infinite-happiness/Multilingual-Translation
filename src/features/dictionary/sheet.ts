@@ -6,7 +6,7 @@ import { displayWord, type Dictionary } from './types'
 export const dictionaryFileName = (language: string): string => tsvFileName([language ? `${language} dictionary` : 'dictionary'])
 
 /**
- * Clipboard text for pasting a dictionary into a Google Sheet: a header row, then one row per word (alphabetical) with
+ * Clipboard text for pasting a dictionary into a spreadsheet: a header row, then one row per word (alphabetical) with
  * its language and a group of columns for each translation in priority order, followed by the custom fields.
  */
 export function dictionarySheetText(dictionary: Dictionary): string {

@@ -9,7 +9,7 @@ export const COMPLETED = 'completed'
 export const sheetCell = (text: string) => (/["\t\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text)
 
 /**
- * Clipboard text for pasting into a Google Sheet: one row per sentence and an empty row after every paragraph,
+ * Clipboard text for pasting into a spreadsheet: one row per sentence and an empty row after every paragraph,
  * with the original, the translation, or all four columns: the original, the translation, the comment and whether the sentence is completed. Sentences without a translation, comment or completion get an empty cell.
  */
 export function sheetText(sentences: SentenceItem[], columns: SheetColumns): string {

@@ -105,9 +105,9 @@ export function FinalTextStep() {
       {draft.sourceLanguages.length > 0 && (
         <section className="space-y-8 border-t border-(--line) pt-6">
           <h3 className="text-lg font-medium">Glossary</h3>
-          <GlossarySet title="This translation" sources={draft.sourceLanguages} paragraphs={sentences} dictionary={dictionary} />
+          <GlossarySet title="This translation" fileNameParts={[draft.folder, draft.title]} sources={draft.sourceLanguages} paragraphs={sentences} dictionary={dictionary} />
           {draft.folder && (
-            <GlossarySet title={`The whole folder: ${draft.folder}`} sources={folderSources} paragraphs={folderParagraphs} dictionary={dictionary} />
+            <GlossarySet title={`The whole folder: ${draft.folder}`} fileNameParts={[draft.folder]} sources={folderSources} paragraphs={folderParagraphs} dictionary={dictionary} />
           )}
         </section>
       )}
