@@ -1,24 +1,14 @@
 # Rename Folder
 When you click a folder, its global settings (use these settings for all X in the folder) should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 
-# Title step
-When title step is minimzed, in the text after the title, add "Publishing data" as a text, so the user knows where to find it
-
 # Google Sheet Referneces
 Google sheet should only be referenced in its own topic, in other places "copy to spreadsheet" and "save as tsv" should be changed as applicable, preferably reusing code for those two buttons.
 
 # Dictionary
 Custom fields are per language translated from? Maybe, depends if it's complicated.
 Can't delete empty dict, even though the ui says the dict will be created when there are words.
-Importing a dictionary should be done from the same import button that already exists in the sidebar, which can import tsv file and should, if trivial, automatically differentiate translation files from dictionary files, or otherwise ask the user in a dialog.
+it Importing a dictionary should be done from the same import button that already exists in the sidebar, which can import tsv file and should, if trivial, automatically differentiate translation files from dictionary files, or otherwise ask the user in a dialog.
 Importing a dictionary should use the same rules as importing a project, being able to tick and select words and translations to import.
-
-# Terms Step
-Add a step with licence, on build time creating it from the licence file. The step comes after introduction.
-Also add some other text to that step, stating "When using this software, your work will automatically be saved in your browser".
-This step has an Accept button instead of Done.
-You shouldn't need to click "start translating" or "accept" to go on to title step.
-If there is no done/accept/start make the minimize button in yellow like the done button
 
 # Later
 # Languages
