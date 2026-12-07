@@ -6,7 +6,7 @@ import { focusOpenStep } from '../../lib/scroll'
 import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
 
-const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
+const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
 export function LanguageStep() {
   const { languages, history, draft, confirmLanguages, removeLanguage } = useStore()
@@ -83,7 +83,7 @@ export function LanguageStep() {
         <label className="block text-sm text-(--muted)" htmlFor="source-lang">
           Source languages: the languages used in the text. Tick the ones to translate, and untick the others. If you're translating from English and Sanskrit, add English and Sanskrit. If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is ticked and Sanskrit unticked.
         </label>
-        <div className="flex max-w-md gap-2">
+        <div className="flex gap-2">
           <input
             id="source-lang"
             value={newSource}

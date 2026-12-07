@@ -77,7 +77,7 @@ export function AudiobookStep() {
                 <div key={p.id} className="space-y-2">
                   <p className="text-sm text-(--muted)">{p.title}</p>
                   <div className="flex items-start gap-2">
-                    <p className="max-w-prose flex-1 rounded-md border border-(--line) bg-(--bg) p-3 text-sm leading-relaxed">{text}</p>
+                    <p className="flex-1 rounded-md border border-(--line) bg-(--bg) p-3 text-sm leading-relaxed">{text}</p>
                     <button
                       type="button"
                       onClick={() => copy(p.id, text)}

@@ -7,7 +7,7 @@ import { SourceUrlButtons } from './SourceUrlButtons'
 import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
 
-const field = 'w-full max-w-md rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
+const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 const chip = (active: boolean) =>
   `rounded-full border px-3 py-1 text-sm ${active ? 'border-(--accent) text-(--accent)' : 'border-(--line) text-(--muted) hover:text-(--text)'}`
 
@@ -91,7 +91,7 @@ export function TitleStep() {
         ))}
         <div className="text-sm text-(--muted)">
           <label htmlFor="publishing-sourceUrl">Source text URL</label>
-          <div className="mt-1 flex max-w-md items-center gap-2">
+          <div className="mt-1 flex items-center gap-2">
             <input
               id="publishing-sourceUrl"
               value={publishing.sourceUrl}

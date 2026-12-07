@@ -37,7 +37,7 @@ export function FolderStep() {
       <label className="block text-sm text-(--muted)" htmlFor="folder">
         A folder is for example the book name if you're translating a chapter or discourse. Create a new folder, click an existing one, or click <strong>No folder</strong>.
       </label>
-      <div className="flex max-w-md gap-2">
+      <div className="flex gap-2">
         <input
           id="folder"
           value={value}
