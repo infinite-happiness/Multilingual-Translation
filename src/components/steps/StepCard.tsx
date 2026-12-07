@@ -10,6 +10,8 @@ interface Props {
   status: 'done' | 'active' | 'locked' | 'unbuilt'
   open: boolean
   summary?: string
+  /** Shown after the summary while the step is minimized. The summary keeps its full text and this is what gets truncated. */
+  detail?: string
   onToggle: () => void
   children?: ReactNode
 }
@@ -62,7 +64,7 @@ function StatusBadge({ n, status }: Pick<Props, 'n' | 'status'>) {
 }
 
 /** Collapsible wrapper shared by every step; collapsed cards form a compact vertical list. */
-export function StepCard({ n, title, status, open, summary, onToggle, children }: Props) {
+export function StepCard({ n, title, status, open, summary, detail, onToggle, children }: Props) {
   const locked = status === 'locked' || status === 'unbuilt'
   const shown = open && !locked
   const card = useRef<HTMLElement>(null)
@@ -136,7 +138,8 @@ export function StepCard({ n, title, status, open, summary, onToggle, children }
       >
         <StatusBadge n={n} status={status} />
         <span className={`font-medium ${locked ? 'text-(--muted)' : ''}`}>{title}</span>
-        {!open && summary && <span className="ml-2 min-w-0 flex-1 truncate text-sm text-(--muted)">{summary}</span>}
+        {!open && summary && <span className={`ml-2 min-w-0 text-sm text-(--muted) ${detail ? 'max-w-full shrink-0' : 'flex-1 truncate'}`}>{summary}</span>}
+        {!open && detail && <span className="ml-2 min-w-0 flex-1 truncate text-sm text-(--muted)">{detail}</span>}
         {locked && <span className="ml-auto text-xs text-(--muted)">{status === 'unbuilt' ? 'Not built yet' : 'Finish the earlier steps first'}</span>}
         {!locked && (
           <span className={`ml-auto text-(--muted) transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>

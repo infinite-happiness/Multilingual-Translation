@@ -17,6 +17,7 @@ import { ErrorCheckStep } from '../components/steps/ErrorCheckStep'
 import { FinalTextStep } from '../components/steps/FinalTextStep'
 import { toParagraphs } from '../features/translation/sentences'
 import { languagesSummary } from '../features/translation/languages'
+import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
 
@@ -65,6 +66,11 @@ export function App() {
     sentences: draft.done.includes('sentences') ? `${plural(sentenceCount, 'sentence')} in ${plural(paragraphs.length, 'paragraph')}` : undefined,
     translate: translatedCount > 0 ? `${translatedCount} of ${plural(sentenceCount, 'sentence')} translated` : undefined,
     text: draft.text ? draft.text.replace(/\s+/g, ' ') : undefined,
+  }
+
+  // Shown after the summary while a step is minimized. The Title step lists its publishing values, without labels and without the source URL.
+  const details: Partial<Record<StepKey, string | undefined>> = {
+    title: filledFields(draft.publishing).map((field) => field.value).join(' · ') || undefined,
   }
 
   const statusOf = (i: number): 'done' | 'active' | 'locked' | 'unbuilt' => {
@@ -123,6 +129,7 @@ export function App() {
                     status={statusOf(i)}
                     open={draft.open.includes(s.key)}
                     summary={summaries[s.key]}
+                    detail={details[s.key]}
                     onToggle={() => toggleStep(s.key)}
                   >
                     {BODIES[s.key]}
