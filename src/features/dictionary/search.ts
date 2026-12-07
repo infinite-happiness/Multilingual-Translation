@@ -11,7 +11,7 @@ export function entryMatches(entry: DictWord, query: string, aliases: string[] =
     displayWord(entry),
     ...aliases,
     entry.language,
-    ...entry.translations.flatMap((t) => [t.text, t.exampleOriginal, t.exampleTranslated]),
+    ...entry.translations.flatMap((t) => [t.text, t.example]),
     ...Object.values(entry.custom),
   ]
   return text.some((part) => part.toLowerCase().includes(q))

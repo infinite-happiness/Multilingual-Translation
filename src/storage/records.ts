@@ -35,6 +35,23 @@ const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
       }
     }
   },
+  // 14 to 15: the two examples of a dictionary translation (original and translated) were replaced by one example. The old
+  // examples are not kept, so every translation starts with an empty example.
+  (records) => {
+    for (const [key, value] of records) {
+      if (!key.startsWith(DICTIONARY)) continue
+      const dictionary = value as Dictionary
+      records.set(key, {
+        ...dictionary,
+        words: Object.fromEntries(
+          Object.entries(dictionary.words).map(([word, entry]) => [
+            word,
+            { ...entry, translations: entry.translations.map(({ id, text }) => ({ id, text, example: '' })) },
+          ]),
+        ),
+      })
+    }
+  },
 ]
 
 /** The version of the format the records are saved in. */

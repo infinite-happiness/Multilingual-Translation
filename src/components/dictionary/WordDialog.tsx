@@ -35,7 +35,7 @@ export function WordDialog({ word, creating = false, language, onClose }: Props)
       ref={dialog}
       onClose={close}
       aria-labelledby="word-title"
-      className="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg border border-(--line) bg-(--surface) p-6 text-(--text) backdrop:bg-black/60"
+      className="m-auto max-h-[85vh] w-[calc(100%-2rem)] max-w-5xl overflow-y-auto rounded-lg border border-(--line) bg-(--surface) p-6 text-(--text) backdrop:bg-black/60"
     >
       {/* Mounted only while open, so the editor starts from the stored entry (or an empty one) each time. */}
       {open && (

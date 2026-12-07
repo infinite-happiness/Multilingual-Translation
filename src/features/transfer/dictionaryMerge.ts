@@ -33,10 +33,10 @@ export interface DictionaryChanges {
 
 const lower = (text: string) => text.trim().toLowerCase()
 
-// Two rows are the same row when the translation and both examples are the same, ignoring case and surrounding spaces.
-const rowKey = (row: DictTranslation) => [row.text, row.exampleOriginal, row.exampleTranslated].map(lower).join('\u0000')
+// Two rows are the same row when the translation and the example are the same, ignoring case and surrounding spaces.
+const rowKey = (row: DictTranslation) => [row.text, row.example].map(lower).join('\u0000')
 
-const isEmptyRow = (row: DictTranslation) => !row.text.trim() && !row.exampleOriginal.trim() && !row.exampleTranslated.trim()
+const isEmptyRow = (row: DictTranslation) => !row.text.trim() && !row.example.trim()
 
 const emptyDictionary = (): Dictionary => ({ fields: [], words: {}, aliases: {} })
 

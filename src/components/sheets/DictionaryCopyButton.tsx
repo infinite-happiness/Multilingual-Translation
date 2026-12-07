@@ -24,7 +24,7 @@ export function DictionaryCopyButton({
     <button
       type="button"
       disabled={!hasWords}
-      onClick={() => dictionary && copy('dictionary', dictionarySheetText(dictionary, language))}
+      onClick={() => dictionary && copy('dictionary', dictionarySheetText(dictionary))}
       className={className}
     >
       {label('dictionary', idleLabel ?? (language ? `Copy ${language} dictionary to Google Sheet` : 'Copy dictionary to Google Sheet'))}

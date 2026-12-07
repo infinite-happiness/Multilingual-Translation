@@ -28,7 +28,7 @@ const numberedList = (values: string[]) =>
  */
 export function WordCard({ entry, aliases, onOpen, onDelete }: Props) {
   const translations = numberedList(entry.translations.map((t) => t.text))
-  const examples = numberedList(entry.translations.map((t) => t.exampleOriginal))
+  const examples = numberedList(entry.translations.map((t) => t.example))
 
   return (
     // The whole row opens the dialog. The word is a real button inside it, so keyboard users can reach it too

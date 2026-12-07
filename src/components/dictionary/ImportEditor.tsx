@@ -43,11 +43,11 @@ export function ImportEditor({ language, onClose }: Props) {
     const detected = looksLikeHeader(parsed)
     setText(value)
     setHasHeader(detected)
-    setMapping(initialMapping(detected ? parsed[0] : null, columnCount(parsed), fields, language))
+    setMapping(initialMapping(detected ? parsed[0] : null, columnCount(parsed), fields))
   }
   const toggleHeader = (checked: boolean) => {
     setHasHeader(checked)
-    setMapping(initialMapping(checked ? (rows[0] ?? null) : null, columns, fields, language))
+    setMapping(initialMapping(checked ? (rows[0] ?? null) : null, columns, fields))
   }
   const run = () => {
     if (!plan || !built) return
@@ -110,7 +110,6 @@ export function ImportEditor({ language, onClose }: Props) {
             columns={columns}
             mapping={mapping}
             fields={fields}
-            language={language}
             onChange={(column, target) => setMapping((m) => m.map((x, i) => (i === column ? target : x)))}
           />
 

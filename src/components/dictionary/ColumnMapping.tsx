@@ -9,14 +9,13 @@ interface Props {
   columns: number
   mapping: Target[]
   fields: string[]
-  language: string
   onChange: (column: number, target: Target) => void
 }
 
 /** The pasted data with a select above each column for choosing which dictionary column it goes into. */
-export function ColumnMapping({ preview, totalRows, header, columns, mapping, fields, language, onChange }: Props) {
-  // Offers translation groups up to what the columns (or an already mapped group number) need.
-  const groups = Math.max(1, Math.ceil((columns - 1) / 3), ...mapping.map(groupOf))
+export function ColumnMapping({ preview, totalRows, header, columns, mapping, fields, onChange }: Props) {
+  // Offers translation groups up to what the columns (or an already mapped group number) need; a group is a translation and its example.
+  const groups = Math.max(1, Math.ceil((columns - 1) / 2), ...mapping.map(groupOf))
   const numbers = Array.from({ length: groups }, (_, i) => i + 1)
   // A column is named after its header cell, or by its position when there is no header row.
   const columnName = (i: number) => (header?.[i] ?? '').trim() || `Column ${i + 1}`
@@ -41,8 +40,7 @@ export function ColumnMapping({ preview, totalRows, header, columns, mapping, fi
                     <optgroup label="Translations">
                       {numbers.flatMap((n) => [
                         <option key={`t${n}`} value={`translation:${n}`}>{`Translation ${n}`}</option>,
-                        <option key={`o${n}`} value={`original:${n}`}>{`Example (original) ${n}`}</option>,
-                        <option key={`e${n}`} value={`translated:${n}`}>{`Example (${language}) ${n}`}</option>,
+                        <option key={`e${n}`} value={`example:${n}`}>{`Example ${n}`}</option>,
                       ])}
                     </optgroup>
                     <optgroup label="Custom fields">

@@ -11,10 +11,7 @@ type Change = (change: (plan: ImportPlan) => ImportPlan) => void
 const smallButton = 'shrink-0 rounded-md px-2 py-1 text-xs text-(--muted) hover:bg-(--raised) hover:text-(--text)'
 
 const rowLabel = (row: DictionaryRowPlan) => row.row.text.trim() || '(no translation)'
-const rowExamples = (row: DictionaryRowPlan) =>
-  [row.row.exampleOriginal, row.row.exampleTranslated]
-    .filter((example) => example.trim())
-    .join(' → ') || undefined
+const rowExample = (row: DictionaryRowPlan) => row.row.example.trim() || undefined
 
 interface WordRowProps {
   language: string
@@ -46,7 +43,7 @@ function WordRow({ language, word, showRows, onToggleRows, onChange }: WordRowPr
               <Checkbox
                 state={row.take ? 'all' : 'none'}
                 label={rowLabel(row)}
-                detail={rowExamples(row)}
+                detail={rowExample(row)}
                 disabled={word.isNew && !word.take}
                 onChange={() => onChange((plan) => setRowTake(plan, language, word.key, index, !row.take))}
               />

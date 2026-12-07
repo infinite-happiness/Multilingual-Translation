@@ -1,10 +1,8 @@
 export interface DictTranslation {
   id: string
   text: string
-  /** Example sentence in the original language. */
-  exampleOriginal: string
-  /** Example sentence in the language of the translation. */
-  exampleTranslated: string
+  /** An example sentence, typed by the user. */
+  example: string
 }
 
 export interface DictWord {

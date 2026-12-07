@@ -3,7 +3,7 @@ import { useStore, type SourceLanguage } from '../../store/useStore'
 import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
 import { TranslationItem } from './TranslationItem'
 import { WordOptions } from './WordOptions'
-import { fieldClass, primaryButton, secondaryButton } from './styles'
+import { compactFieldClass, fieldClass, primaryButton, secondaryButton, translationColumns } from './styles'
 
 interface Props {
   word: string
@@ -56,7 +56,7 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
   const addTranslation = () => {
     const text = newTranslation.trim()
     if (!text) return
-    setTranslations([...entry.translations, { id: crypto.randomUUID(), text, exampleOriginal: '', exampleTranslated: '' }])
+    setTranslations([...entry.translations, { id: crypto.randomUUID(), text, example: '' }])
     setNewTranslation('')
   }
   const move = (index: number, direction: -1 | 1) => {
@@ -129,19 +129,20 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
           </button>
         </div>
       )}
-      {creating && (
-        <label className="mt-4 block text-sm text-(--muted)">
-          Word
-          <input id="new-word" autoFocus value={entry.word} onChange={(e) => changeWord(e.target.value)} className={`${fieldClass} mt-1 text-(--text)`} />
-          {exists && <span className="mt-1 block">“{typedWord}” is already in the dictionary. Open it from the list to edit it.</span>}
-          {linkedTo && (
-            <span className="mt-1 block">
-              “{typedWord}” is already linked to “{displayWord(linkedTo)}”. Open that word from the list to edit it.
-            </span>
-          )}
-        </label>
+      <WordOptions entry={entry} language={language} onChange={changeOptions}>
+        {creating && (
+          <label className="block min-w-56 flex-1 text-sm text-(--muted)">
+            Word
+            <input id="new-word" autoFocus value={entry.word} onChange={(e) => changeWord(e.target.value)} className={`${compactFieldClass} mt-1 text-(--text)`} />
+          </label>
+        )}
+      </WordOptions>
+      {exists && <p className="mt-2 text-sm text-(--muted)">“{typedWord}” is already in the dictionary. Open it from the list to edit it.</p>}
+      {linkedTo && (
+        <p className="mt-2 text-sm text-(--muted)">
+          “{typedWord}” is already linked to “{displayWord(linkedTo)}”. Open that word from the list to edit it.
+        </p>
       )}
-      <WordOptions entry={entry} language={language} onChange={changeOptions} />
 
       {canLink && (
         <section className="mt-5 space-y-3">
@@ -182,20 +183,28 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
         {entry.translations.length === 0 ? (
           <p className="text-sm text-(--muted)">No translations yet.</p>
         ) : (
-          <ol className="space-y-3">
-            {entry.translations.map((t, i) => (
-              <TranslationItem
-                key={t.id}
-                index={i}
-                count={entry.translations.length}
-                language={language}
-                translation={t}
-                onChange={(patch) => setTranslations(entry.translations.map((x) => (x.id === t.id ? { ...x, ...patch } : x)))}
-                onMove={(direction) => move(i, direction)}
-                onRemove={() => setTranslations(entry.translations.filter((x) => x.id !== t.id))}
-              />
-            ))}
-          </ol>
+          <div className="space-y-1.5">
+            {/* The header only labels the columns of the table; on narrow screens the example is under the translation, so it is left out. */}
+            <div aria-hidden className={`hidden gap-x-2 text-xs text-(--muted) md:grid ${translationColumns}`}>
+              <span className="text-center">#</span>
+              <span>Translation</span>
+              <span>Example</span>
+              <span />
+            </div>
+            <ol className="space-y-1.5">
+              {entry.translations.map((t, i) => (
+                <TranslationItem
+                  key={t.id}
+                  index={i}
+                  count={entry.translations.length}
+                  translation={t}
+                  onChange={(patch) => setTranslations(entry.translations.map((x) => (x.id === t.id ? { ...x, ...patch } : x)))}
+                  onMove={(direction) => move(i, direction)}
+                  onRemove={() => setTranslations(entry.translations.filter((x) => x.id !== t.id))}
+                />
+              ))}
+            </ol>
+          </div>
         )}
         <div className="flex gap-2">
           <input
@@ -215,16 +224,20 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
       <section className="mt-6 space-y-3">
         <h3 className="font-medium">Custom fields</h3>
         <p className="text-sm text-(--muted)">A field you add here is added to every word in this dictionary.</p>
-        {fields.map((name) => (
-          <label key={name} className="block text-sm text-(--muted)">
-            {name}
-            <input
-              value={entry.custom[name] ?? ''}
-              onChange={(e) => setEntry((prev) => ({ ...prev, custom: { ...prev.custom, [name]: e.target.value } }))}
-              className={`${fieldClass} mt-1 text-(--text)`}
-            />
-          </label>
-        ))}
+        {fields.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {fields.map((name) => (
+              <label key={name} className="block min-w-0 text-sm text-(--muted)">
+                {name}
+                <input
+                  value={entry.custom[name] ?? ''}
+                  onChange={(e) => setEntry((prev) => ({ ...prev, custom: { ...prev.custom, [name]: e.target.value } }))}
+                  className={`${compactFieldClass} mt-1 text-(--text)`}
+                />
+              </label>
+            ))}
+          </div>
+        )}
         <div className="flex gap-2">
           <input
             value={newField}

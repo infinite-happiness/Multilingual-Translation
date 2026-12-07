@@ -1,17 +1,20 @@
+import type { ReactNode } from 'react'
 import { useStore } from '../../store/useStore'
 import { knownSourceLanguages, sameLanguage } from '../../features/translation/languages'
 import type { DictWord } from '../../features/dictionary/types'
-import { fieldClass } from './styles'
+import { compactFieldClass } from './styles'
 
 interface Props {
   entry: DictWord
   /** The target language, which is also the language of the dictionary. */
   language: string
   onChange: (patch: Partial<DictWord>) => void
+  /** Shown first in the row, before the Capitalized box; the editor puts the word input here when a word is added. */
+  children?: ReactNode
 }
 
-/** The "Capitalized" tick box and the language select of a dictionary entry. */
-export function WordOptions({ entry, language, onChange }: Props) {
+/** The row with the optional word input, the "Capitalized" tick box and the language select of a dictionary entry. */
+export function WordOptions({ entry, language, onChange, children }: Props) {
   const draftSources = useStore((s) => s.draft.sourceLanguages)
   const history = useStore((s) => s.history)
 
@@ -28,7 +31,8 @@ export function WordOptions({ entry, language, onChange }: Props) {
 
   return (
     <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
-      <label className="flex items-center gap-2 text-sm">
+      {children}
+      <label className="flex items-center gap-2 pb-1.5 text-sm">
         <input
           type="checkbox"
           checked={entry.capitalized}
@@ -42,7 +46,7 @@ export function WordOptions({ entry, language, onChange }: Props) {
         <select
           value={entry.language}
           onChange={(e) => onChange({ language: e.target.value })}
-          className={`${fieldClass} mt-1 min-w-56 py-1.5 text-(--text)`}
+          className={`${compactFieldClass} mt-1 min-w-56 text-(--text)`}
         >
           <option value="">Not set</option>
           {translated.length > 0 && (

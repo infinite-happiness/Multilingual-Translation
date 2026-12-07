@@ -211,7 +211,7 @@ function readDictWord(key: string, value: unknown, where: string, log: IssueLog)
   reportUnknownKeys(value, ['word', 'capitalized', 'language', 'translations', 'custom'], place, log)
   const rowPlace = `${place}, translations`
   const translations: DictTranslation[] = onlyObjects(readList(value, 'translations', place, log), rowPlace, log).map((row) => {
-    reportUnknownKeys(row, ['id', 'text', 'exampleOriginal', 'exampleTranslated'], rowPlace, log)
+    reportUnknownKeys(row, ['id', 'text', 'example'], rowPlace, log)
     // The rows are told apart by their id, so a row without one gets a new id instead of an empty one.
     let id = row.id
     if (!hasText(id)) {
@@ -221,8 +221,7 @@ function readDictWord(key: string, value: unknown, where: string, log: IssueLog)
     return {
       id,
       text: readText(row, 'text', rowPlace, log),
-      exampleOriginal: readText(row, 'exampleOriginal', rowPlace, log),
-      exampleTranslated: readText(row, 'exampleTranslated', rowPlace, log),
+      example: readText(row, 'example', rowPlace, log),
     }
   })
   return {

@@ -34,7 +34,7 @@ const isDictWord = (value: unknown): boolean =>
   isObject(value.custom) &&
   Object.values(value.custom).every(isString) &&
   Array.isArray(value.translations) &&
-  value.translations.every((row) => isObject(row) && ['id', 'text', 'exampleOriginal', 'exampleTranslated'].every((key) => isString(row[key])))
+  value.translations.every((row) => isObject(row) && ['id', 'text', 'example'].every((key) => isString(row[key])))
 
 export const isDictionary = (value: unknown): boolean =>
   isObject(value) &&
