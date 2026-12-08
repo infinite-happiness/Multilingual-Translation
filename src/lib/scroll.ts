@@ -28,8 +28,8 @@ export function focusTranslation(n: number) {
 }
 
 /**
- * Call right after a step was completed: once the step that opened next has rendered, scrolls it to the top of
- * the view and focuses its first text field, with the cursor at the end of any text in it.
+ * Call right after a step was completed: once the step that opened next has rendered, scrolls it so that its sticky bar is showing
+ * and focuses its first text field, with the cursor at the end of any text in it.
  */
 export function focusOpenStep() {
   requestAnimationFrame(() => {
@@ -38,11 +38,11 @@ export function focusOpenStep() {
     const field = card.querySelector<HTMLInputElement | HTMLTextAreaElement>(
       'input:not([type=checkbox], [type=radio], [type=hidden], [disabled]), textarea:not([disabled], [readonly])',
     )
-    // Focus first and scroll last: placing the cursor can scroll the page to reveal the field, and the top of the card has to win.
+    // Focus first and scroll last: placing the cursor can scroll the page to reveal the field, and the position of the sticky bar has to win.
     if (field) {
       field.focus({ preventScroll: true })
       field.setSelectionRange(field.value.length, field.value.length)
     }
-    scrollIntoView(card, 'start')
+    scrollToStickyBar(card)
   })
 }
