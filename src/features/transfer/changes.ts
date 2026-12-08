@@ -22,6 +22,8 @@ export function contentChanged(prev: StoredState, next: StoredState): boolean {
   if (prev.folders !== next.folders || prev.folderLanguages !== next.folderLanguages || prev.folderPublishing !== next.folderPublishing || prev.dictionaries !== next.dictionaries) return true
   if (prev.history === next.history) return false
   if (prev.history.length !== next.history.length) return true
+  // A project file keeps the order of the translations, so a change of the order counts.
+  if (prev.history.some((entry, i) => entry.id !== next.history[i].id)) return true
   const before = new Map(prev.history.map((entry): [string, HistoryEntry] => [entry.id, entry]))
   return next.history.some((entry) => {
     const old = before.get(entry.id)

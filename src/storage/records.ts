@@ -52,6 +52,15 @@ const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
       })
     }
   },
+  // 15 to 16: the order of the translations can be changed, so it is saved. It starts as it was shown: newest first.
+  (records) => {
+    const order = [...records]
+      .filter(([key]) => key.startsWith(TRANSLATION))
+      .map(([, value]) => value as HistoryEntry)
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((entry) => entry.id)
+    records.set(META, { ...(records.get(META) as Meta), order })
+  },
 ]
 
 /** The version of the format the records are saved in. */
@@ -59,6 +68,8 @@ export const FORMAT_VERSION = FIRST_VERSION + UPGRADES.length
 
 interface Meta extends Pick<StoredState, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing'> {
   version: number
+  /** The ids of the translations in the order they are listed in. */
+  order: string[]
   /** The open translation. Its translation record holds its content once it is listed, so only its view state is kept here. */
   draftId: string
   done: StepKey[]
@@ -73,6 +84,7 @@ const metaOf = (state: StoredState): Meta => {
   const listed = state.history.some((h) => h.id === draft.id)
   return {
     version: FORMAT_VERSION,
+    order: state.history.map((h) => h.id),
     theme: state.theme,
     languages: state.languages,
     folders: state.folders,
@@ -103,7 +115,9 @@ export function changedKeys(prev: StoredState, next: StoredState): string[] {
 
   const before = metaOf(prev)
   const after = metaOf(next)
-  if ((Object.keys(after) as (keyof Meta)[]).some((key) => !Object.is(before[key], after[key]))) keys.push(META)
+  // The order is a new list every time, so its content is compared.
+  const sameOrder = before.order.length === after.order.length && before.order.every((id, i) => id === after.order[i])
+  if (!sameOrder || (Object.keys(after) as (keyof Meta)[]).some((key) => key !== 'order' && !Object.is(before[key], after[key]))) keys.push(META)
 
   if (prev.history !== next.history) {
     const previous = new Map(prev.history.map((h) => [h.id, h]))
@@ -169,10 +183,11 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
 
   const meta = records.get(META) as Meta
   const withPrefix = (prefix: string) => [...records].filter(([key]) => key.startsWith(prefix))
-  // Translations are listed newest first, which is the order they were created in.
+  // The translations are listed in the saved order.
+  const position = new Map(meta.order.map((id, i): [string, number] => [id, i]))
   const history = withPrefix(TRANSLATION)
     .map(([, value]) => value as HistoryEntry)
-    .sort((a, b) => b.createdAt - a.createdAt)
+    .sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0))
   const dictionaries = Object.fromEntries(withPrefix(DICTIONARY).map(([key, value]) => [key.slice(DICTIONARY.length), value as Dictionary]))
   const listed = history.find((h) => h.id === meta.draftId)
   const draft = meta.unlisted ?? (listed ? { ...draftOf(listed), done: meta.done, open: meta.open, focus: meta.focus } : emptyDraft())

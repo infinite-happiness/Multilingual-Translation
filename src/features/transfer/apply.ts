@@ -6,6 +6,7 @@ import { toParagraphs } from '../translation/sentences'
 import { nextStep, type StepKey } from '../translation/steps'
 import type { ImportPlan, MergeTranslationPlan, NewTranslationPlan, SentencePlan } from './plan'
 import { mergeDictionary } from './dictionaryMerge'
+import { orderImport, type ImportOrder } from './order'
 import { takesAnything } from './review'
 
 /** The parts of the state that an import changes. */
@@ -84,10 +85,11 @@ const uppermost = (folders: string[], history: HistoryEntry[]): HistoryEntry | u
 
 /**
  * Adds what the plan says to the state and returns the parts of the state that changed. Nothing the app has is removed.
- * A sentence conflict without a choice counts as keeping the version of the app.
+ * A sentence conflict without a choice counts as keeping the version of the app. `file` is the plan of everything in the
+ * file, which gives the order that the folders and translations are put in.
  */
-export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>, plan: ImportPlan): ImportResult {
-  const folders = [...plan.folders.filter((folder) => !folder.exists).map((folder) => folder.name), ...state.folders]
+export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>, plan: ImportPlan, file: ImportPlan, order: ImportOrder): ImportResult {
+  const allFolders = [...plan.folders.filter((folder) => !folder.exists).map((folder) => folder.name), ...state.folders]
   const folderLanguages = { ...state.folderLanguages }
   const folderPublishing = { ...state.folderPublishing }
   let history = state.history
@@ -113,9 +115,12 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
     return merge ? mergeInto(entry, merge) : entry
   })
 
-  const created = plan.translations.filter((item): item is NewTranslationPlan => item.kind === 'new').map((item) => createEntry(item, { folderLanguages, folderPublishing }))
-  // Translations are listed newest first, which is the order of their creation times.
-  history = [...history, ...created].sort((a, b) => b.createdAt - a.createdAt)
+  const added = plan.translations.filter((item): item is NewTranslationPlan => item.kind === 'new')
+  const created = added.map((item) => createEntry(item, { folderLanguages, folderPublishing }))
+  const newIds = new Map(added.map((item, i): [number, string] => [item.index, created[i].id]))
+  const ordered = orderImport({ folders: allFolders, translations: [...created, ...history] }, file, newIds, order)
+  const { folders } = ordered
+  history = ordered.translations
 
   // Every language that is now in use gets its button.
   const languages = [...state.languages]

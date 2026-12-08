@@ -91,6 +91,19 @@ const listed = (history: HistoryEntry[], d: Draft): { draft: Draft; history: His
   return { draft, history: upsertEntry(history, draft) }
 }
 
+// Swaps the item at `index` with the nearest item of its group in the direction of `offset`. The first and last item of a
+// group cannot move further, so the list stays as it is.
+const moved = <T>(list: T[], index: number, offset: -1 | 1, inGroup: (item: T) => boolean): T[] => {
+  if (index < 0) return list
+  let other = index + offset
+  while (other >= 0 && other < list.length && !inGroup(list[other])) other += offset
+  if (other < 0 || other >= list.length) return list
+  const next = [...list]
+  next[index] = list[other]
+  next[other] = list[index]
+  return next
+}
+
 // Marks a step as done and moves on to the step that follows it.
 const completeStep = (d: Draft, key: StepKey): Draft => {
   const next = nextStep(key)
@@ -141,6 +154,10 @@ export interface Store {
   openStep: (key: StepKey) => void
   setFocus: (id: string) => void
   toggleFolder: (name: string) => void
+  /** Moves a folder one place up (-1) or down (1). */
+  moveFolder: (name: string, offset: -1 | 1) => void
+  /** Moves a translation one place up (-1) or down (1) among the translations of its folder, or among those without one. */
+  moveTranslation: (id: string, offset: -1 | 1) => void
   saveWord: (language: string, fields: string[], entry: DictWord) => void
   deleteTranslation: (id: string) => void
   deleteFolder: (name: string) => void
@@ -228,6 +245,12 @@ export const useStore = create<Store>()((set) => ({
     }),
   toggleFolder: (name) =>
     set((s) => ({ openFolders: s.openFolders.includes(name) ? s.openFolders.filter((f) => f !== name) : [...s.openFolders, name] })),
+  moveFolder: (name, offset) => set((s) => ({ folders: moved(s.folders, s.folders.indexOf(name), offset, () => true) })),
+  moveTranslation: (id, offset) =>
+    set((s) => {
+      const index = s.history.findIndex((h) => h.id === id)
+      return { history: moved(s.history, index, offset, (h) => h.folder === s.history[index].folder) }
+    }),
   // Saves the custom fields of the language's dictionary together with the edited word.
   saveWord: (language, fields, entry) =>
     set((s) => {

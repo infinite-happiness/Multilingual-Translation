@@ -22,7 +22,7 @@ interface Props {
 }
 
 export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
-  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, newProject, openEntry, toggleFolder, deleteTranslation, deleteFolder } = useStore()
+  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, newProject, openEntry, toggleFolder, deleteTranslation, deleteFolder, moveFolder, moveTranslation } = useStore()
 
   const [exportOpen, setExportOpen] = useState(false)
   const [newProjectOpen, setNewProjectOpen] = useState(false)
@@ -48,12 +48,24 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
     setNewProjectOpen(false)
   }
 
-  // Small buttons at the right of a row: shown when hovering or focusing the row, and always on touch screens.
-  const rowButton = 'absolute top-1.5 grid size-7 place-items-center rounded-md text-(--muted) opacity-0 group-hover:opacity-100 hover:bg-(--line) focus-visible:opacity-100 pointer-coarse:opacity-100'
-  const trashButton = (label: string, onClick: () => void) => (
-    <button type="button" onClick={onClick} aria-label={label} className={`${rowButton} right-1 hover:text-(--tone-red)`}>
-      <TrashIcon />
+  // Small buttons at the top right of a row: shown when hovering or focusing them or the row, and always on touch screens.
+  const rowButton = 'grid size-6 place-items-center rounded-md text-(--muted) hover:bg-(--line) disabled:opacity-30 disabled:hover:bg-transparent'
+  const moveButton = (label: string, path: string, enabled: boolean, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={!enabled} aria-label={label} title={label} className={`${rowButton} enabled:hover:text-(--text)`}>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={path} />
+      </svg>
     </button>
+  )
+  // `index` is the position of the row among the `count` rows it can move between.
+  const rowButtons = (name: string, index: number, count: number, onMove: (offset: -1 | 1) => void, onDelete: () => void, deleteLabel: string) => (
+    <div className="absolute top-1 right-1 flex rounded-md bg-(--raised) opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+      {moveButton(`Move ${name} up`, 'm18 15-6-6-6 6', index > 0, () => onMove(-1))}
+      {moveButton(`Move ${name} down`, 'm6 9 6 6 6-6', index < count - 1, () => onMove(1))}
+      <button type="button" onClick={onDelete} aria-label={deleteLabel} className={`${rowButton} hover:text-(--tone-red)`}>
+        <TrashIcon />
+      </button>
+    </div>
   )
 
   // What the delete dialog says and does for the translation or folder that is pending.
@@ -75,25 +87,35 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         : { title: `Delete the folder “${pending.name}”?`, body: 'The folder is empty. Only the folder is deleted.', confirmLabel: 'Delete folder', onConfirm: () => deleteFolder(pending.name) }
 
   // The languages are left out of a translation's row when its folder shows them for all translations.
-  const entry = (h: HistoryEntry, showLanguages = true) => (
-    <li key={h.id} className="group relative">
-      <button
-        type="button"
-        onClick={() => {
-          openEntry(h)
-          onLeaveDictionary()
-        }}
-        className={`w-full rounded-md border py-1.5 pr-8 pl-2 text-left text-sm hover:bg-(--raised) ${h.id === draft.id ? 'border-(--accent) bg-(--raised)' : 'border-transparent'}`}
-      >
-        <span className="block break-words font-medium">{h.title || h.language}</span>
-        {showLanguages && h.title && h.language && (
-          <span className="block break-words text-xs text-(--muted)">{languagesSummary(h.language, h.sourceLanguages)}</span>
+  const entry = (h: HistoryEntry, showLanguages = true) => {
+    const group = history.filter((other) => other.folder === h.folder)
+    return (
+      <li key={h.id} className="group relative">
+        <button
+          type="button"
+          onClick={() => {
+            openEntry(h)
+            onLeaveDictionary()
+          }}
+          className={`w-full rounded-md border py-1.5 pr-8 pl-2 text-left text-sm hover:bg-(--raised) pointer-coarse:pr-20 ${h.id === draft.id ? 'border-(--accent) bg-(--raised)' : 'border-transparent'}`}
+        >
+          <span className="block break-words font-medium">{h.title || h.language}</span>
+          {showLanguages && h.title && h.language && (
+            <span className="block break-words text-xs text-(--muted)">{languagesSummary(h.language, h.sourceLanguages)}</span>
+          )}
+          <span className="block truncate text-(--muted)">{h.text}</span>
+        </button>
+        {rowButtons(
+          h.title || h.language,
+          group.indexOf(h),
+          group.length,
+          (offset) => moveTranslation(h.id, offset),
+          () => setPending({ kind: 'translation', entry: h }),
+          `Delete ${h.title || h.language}`,
         )}
-        <span className="block truncate text-(--muted)">{h.text}</span>
-      </button>
-      {trashButton(`Delete ${h.title || h.language}`, () => setPending({ kind: 'translation', entry: h }))}
-    </li>
-  )
+      </li>
+    )
+  }
 
   return (
     <aside
@@ -110,7 +132,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         <h2 className="mb-2 text-sm font-medium text-(--muted)">Translations</h2>
         {history.length === 0 && folders.length === 0 && <p className="text-sm text-(--muted)">Translations will appear here.</p>}
         <ul className="space-y-1">
-          {folders.map((f) => {
+          {folders.map((f, position) => {
             const open = openFolders.includes(f)
             const inFolder = history.filter((h) => h.folder === f)
             // When every translation in the folder that has languages has the same ones, they are shown under the folder name.
@@ -123,7 +145,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
                     type="button"
                     onClick={() => toggleFolder(f)}
                     aria-expanded={open}
-                    className="flex w-full items-center gap-2 rounded-md border border-(--line) bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted)"
+                    className="flex w-full items-center gap-2 rounded-md border border-(--line) bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted) pointer-coarse:pr-20"
                   >
                     <span className={`text-(--muted) transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>›</span>
                     <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-(--muted)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -138,7 +160,14 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
                       {folderSummary && <span className="block break-words text-xs font-normal text-(--muted)">{folderSummary}</span>}
                     </span>
                   </button>
-                  {trashButton(`Delete the folder ${f}`, () => setPending({ kind: 'folder', name: f }))}
+                  {rowButtons(
+                    `the folder ${f}`,
+                    position,
+                    folders.length,
+                    (offset) => moveFolder(f, offset),
+                    () => setPending({ kind: 'folder', name: f }),
+                    `Delete the folder ${f}`,
+                  )}
                 </div>
                 {open && (
                   <ul className="ml-3 space-y-1 border-l border-(--line) pl-1">

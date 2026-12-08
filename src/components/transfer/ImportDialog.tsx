@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { applyImport } from '../../features/transfer/apply'
 import type { ExportFile } from '../../features/transfer/format'
+import { orderEffects, type ImportOrder } from '../../features/transfer/order'
 import { hasIssues, type ImportIssues } from '../../features/transfer/parse'
 import { planImport, selectAllInFile, unresolvedCount } from '../../features/transfer/plan'
 import { dictionaryTotals, importView, needsReview, restrictPlan, summarize, toImportSelection, type ImportSummary, type UpToDate } from '../../features/transfer/review'
@@ -136,6 +137,21 @@ function IssueList({ title, items }: { title: string; items: string[] }) {
   )
 }
 
+/** A question with answers of which one is chosen. */
+function OrderChoice<T extends string | boolean>({ legend, value, options, onChange }: { legend: string; value: T; options: [T, string][]; onChange: (value: T) => void }) {
+  return (
+    <fieldset className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      <legend className="mb-1 font-medium">{legend}</legend>
+      {options.map(([option, label]) => (
+        <label key={label} className="flex cursor-pointer items-center gap-2">
+          <input type="radio" name={legend} checked={value === option} onChange={() => onChange(option)} className="accent-(--accent)" />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  )
+}
+
 interface FlowProps {
   name: string
   file: ExportFile
@@ -156,8 +172,11 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
   // A file that differs from the current format first shows how, so the user can cancel before anything is imported.
   const [stage, setStage] = useState<Stage>(issues && hasIssues(issues) ? 'issues' : 'choose')
   const [summary, setSummary] = useState<ImportSummary | null>(null)
+  const [order, setOrder] = useState<ImportOrder>({ position: 'above', moveExisting: true })
+  const [reordered, setReordered] = useState(false)
 
   const restricted = useMemo(() => restrictPlan(plan, toImportSelection(view.tree, selection)), [plan, view, selection])
+  const effects = useMemo(() => orderEffects(useStore.getState(), restricted, plan, order), [restricted, plan, order])
   const listedDictionaries = plan.dictionaries.filter((dictionary) => view.dictionaries.includes(dictionary.fileLanguage))
   const hasTranslations = view.tree.folders.length + view.tree.loose.length > 0
   const nothingToImport = !hasTranslations && listedDictionaries.length === 0
@@ -167,8 +186,9 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
   const totals = dictionaryTotals(restricted)
 
   const importNow = () => {
-    useStore.setState(applyImport(useStore.getState(), restricted))
+    useStore.setState(applyImport(useStore.getState(), restricted, plan, order))
     setSummary(summarize(restricted))
+    setReordered(effects.reorders)
     setStage('done')
   }
 
@@ -199,6 +219,7 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
 
   if (stage === 'done') {
     const lines = summary ? summaryLines(summary) : []
+    if (reordered) lines.push('The order of what you already had was changed')
     return (
       <>
         <ModalBody>
@@ -259,8 +280,30 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
         </div>
         {hasTranslations && <SelectionTree data={view.tree} selection={selection} onChange={setSelection} allLabel="All translations" />}
         {listedDictionaries.length > 0 && <DictionaryImportList dictionaries={listedDictionaries} onChange={(change) => setPlan(change)} />}
-        {nothingToImport && <p className="text-sm">Everything in this file is already in the app, so there is nothing to import.</p>}
+        {nothingToImport && !effects.reorders && <p className="text-sm">Everything in this file is already in the app, so there is nothing to import.</p>}
         <UpToDateNote upToDate={view.upToDate} />
+        {effects.positionMatters && (
+          <OrderChoice
+            legend="Where the imported items go"
+            value={order.position}
+            options={[
+              ['above', 'Above the others'],
+              ['below', 'Below the others'],
+            ]}
+            onChange={(position) => setOrder({ ...order, position })}
+          />
+        )}
+        {effects.moveExistingMatters && (
+          <OrderChoice
+            legend="Order of what you already have"
+            value={order.moveExisting}
+            options={[
+              [true, 'Follow the file'],
+              [false, 'Keep as it is'],
+            ]}
+            onChange={(moveExisting) => setOrder({ ...order, moveExisting })}
+          />
+        )}
       </ModalBody>
       <ModalFooter>
         {!nothingToImport && (
@@ -272,7 +315,7 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
         <button type="button" onClick={onClose} className={secondaryButton}>
           Cancel
         </button>
-        <button type="button" onClick={review ? () => setStage('resolve') : importNow} disabled={nothingSelected} className={primaryButton}>
+        <button type="button" onClick={review ? () => setStage('resolve') : importNow} disabled={nothingSelected && !effects.reorders} className={primaryButton}>
           {review ? 'Next' : 'Import'}
         </button>
       </ModalFooter>
