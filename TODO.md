@@ -3,9 +3,6 @@ title step should be a clickable button to title here: No publishing data was en
 backup step should have a clickable button here to language here: Choose the original language first, then its glossary can be used here.
 in the backup steps, put the original above the translation, so the order makes more sense
 
-# import
-when you import folders, it's not clear what translation is selected and what you work with... so if any translation is selected when you import, stay on it...otherwise select the uppermost translation
-
 # translation order
 the folders and translations need up and down arrows to be able to change their order
 

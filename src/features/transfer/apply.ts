@@ -9,7 +9,7 @@ import { mergeDictionary } from './dictionaryMerge'
 import { takesAnything } from './review'
 
 /** The parts of the state that an import changes. */
-export type ImportResult = Pick<StoredState, 'folders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'> &
+export type ImportResult = Pick<StoredState, 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'> &
   Pick<Store, 'publishingValues'>
 
 // An imported translation has its text and sentences in place, so those steps count as done and the next step opens.
@@ -73,6 +73,15 @@ function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folder
   }
 }
 
+// The translation at the top of the sidebar: the folders come first, in their order, and then the translations without a folder.
+const uppermost = (folders: string[], history: HistoryEntry[]): HistoryEntry | undefined => {
+  for (const folder of folders) {
+    const entry = history.find((h) => h.folder === folder)
+    if (entry) return entry
+  }
+  return history.find((h) => !h.folder)
+}
+
 /**
  * Adds what the plan says to the state and returns the parts of the state that changed. Nothing the app has is removed.
  * A sentence conflict without a choice counts as keeping the version of the app.
@@ -132,9 +141,17 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
     if (takesAnything(dictionary)) dictionaries[dictionary.language] = mergeDictionary(state.dictionaries[dictionary.language], dictionary.imported, dictionary)
   }
 
-  // The open translation mirrors its entry in the list, so it follows when the import changed that entry.
-  const listed = history.find((entry) => entry.id === state.draft.id)
-  const draft = listed ? { ...draftOf(listed), done: state.draft.done, open: state.draft.open, focus: state.draft.focus } : state.draft
+  // The selected translation stays selected; without one, the uppermost translation is selected.
+  const current = history.find((entry) => entry.id === state.draft.id)
+  const selected = current ?? uppermost(folders, history)
+  // The open translation mirrors its entry in the list, so it follows when the import changed that entry, while its steps stay as they are.
+  const draft = current
+    ? { ...draftOf(current), done: state.draft.done, open: state.draft.open, focus: state.draft.focus }
+    : selected
+      ? draftOf(selected)
+      : state.draft
+  // The folder of the selected translation is opened, so the selection can be seen in the sidebar.
+  const openFolders = selected?.folder && !state.openFolders.includes(selected.folder) ? [...state.openFolders, selected.folder] : state.openFolders
 
-  return { folders, folderLanguages, folderPublishing, languages, dictionaries, history, draft, publishingValues }
+  return { folders, openFolders, folderLanguages, folderPublishing, languages, dictionaries, history, draft, publishingValues }
 }
