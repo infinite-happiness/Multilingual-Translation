@@ -40,6 +40,7 @@ export function useSheetData(): SheetData[] {
 
   return useMemo(() => {
     const noSentences = draft.sentences.length === 0
+    const noTranslation = !draft.sentences.some((sentence) => sentence.translation.trim())
     const prefix = [draft.folder, draft.title]
 
     const columnNames: Record<SheetColumns, string> = {
@@ -51,10 +52,10 @@ export function useSheetData(): SheetData[] {
     const sentenceData = (columns: SheetColumns): SheetData => ({
       id: columns,
       name: columnNames[columns],
-      description: SENTENCE_DESCRIPTIONS[columns],
+      description: columns === 'translation' && noTranslation ? 'Available once at least one sentence is translated.' : SENTENCE_DESCRIPTIONS[columns],
       fileName: tsvFileName([...prefix, columns]),
       text: () => sheetText(draft.sentences, columns),
-      disabled: noSentences,
+      disabled: columns === 'translation' ? noTranslation : noSentences,
     })
 
     // The glossary only holds the words of the original text that the dictionary has, so it is made for each original language.

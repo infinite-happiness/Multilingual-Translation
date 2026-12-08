@@ -38,7 +38,7 @@ const BODIES: Partial<Record<StepKey, ReactNode>> = {
 }
 
 export function App() {
-  const { theme, draft, toggleStep, switchStep, setFocus } = useStore()
+  const { theme, draft, history, folders, dictionaries, toggleStep, switchStep, setFocus } = useStore()
   // Language of the dictionary shown instead of the translation steps, if any.
   const [dictionaryLanguage, setDictionaryLanguage] = useState<string | null>(null)
   // Whether the sidebar drawer is open; it only is a drawer on small screens.
@@ -74,10 +74,21 @@ export function App() {
     title: filledFields(draft.publishing).map((field) => field.value).join(' · ') || undefined,
   }
 
+  // The Audiobook and Backup steps have no button that marks them done, so they are done as soon as their tools can be used.
+  // For Backup that is any tool except Save: an export, or saving or copying the sentences or the dictionary.
+  const readyByContent: Partial<Record<StepKey, boolean>> = {
+    audiobook: sentenceCount > 0,
+    backup:
+      sentenceCount > 0 ||
+      history.some((entry) => entry.id === draft.id) ||
+      folders.includes(draft.folder) ||
+      Object.keys(dictionaries[draft.language]?.words ?? {}).length > 0,
+  }
+
   const statusOf = (i: number): 'done' | 'active' | 'locked' | 'unbuilt' => {
     const step = STEPS[i]
     if (!(step.key in BODIES)) return 'unbuilt'
-    if (draft.done.includes(step.key)) return 'done'
+    if (draft.done.includes(step.key) || readyByContent[step.key]) return 'done'
     // A step that works on the sentences can only be used once the text has been split into sentences.
     return step.needsText && draft.sentences.length === 0 ? 'locked' : 'active'
   }
