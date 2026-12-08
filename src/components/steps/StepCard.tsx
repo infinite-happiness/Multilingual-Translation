@@ -1,18 +1,27 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import type { StepKey } from '../../features/translation/steps'
 import { scrollIntoView } from '../../lib/scroll'
-import { ArrowDownToLineIcon, ArrowUpToLineIcon, ChevronsUpIcon } from './BarIcons'
+import { ArrowDownToLineIcon, ArrowUpToLineIcon, ChevronsUpDownIcon, ChevronsUpIcon } from './BarIcons'
+import { StatusBadge, type StepStatus } from './StatusBadge'
 import { BarButton, StepBarSlot, useStepBarSlots } from './StepBar'
+import { StepChooser, type ChooserStep } from './StepChooser'
 import { StepSaveButton } from './StepSaveButton'
 
 interface Props {
+  /** Which step the card is, so the chooser can tell it apart from the others. */
+  stepKey: StepKey
   n: number
   title: string
-  status: 'done' | 'active' | 'locked' | 'unbuilt'
+  status: StepStatus
   open: boolean
   summary?: string
   /** Shown after the summary while the step is minimized. The summary keeps its full text and this is what gets truncated. */
   detail?: string
   onToggle: () => void
+  /** Every step, for the chooser in the sticky bar. */
+  steps: ChooserStep[]
+  /** Called when the chooser picks another step; the card itself deals with a pick of its own step. */
+  onSwitch: (to: StepKey) => void
   children?: ReactNode
 }
 
@@ -46,25 +55,8 @@ function measureStretch(frame: HTMLElement): Stretch | null {
   }
 }
 
-/** The round badge with the step number, or a check mark once the step is done. */
-function StatusBadge({ n, status }: Pick<Props, 'n' | 'status'>) {
-  return (
-    <span
-      className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold ${
-        status === 'done'
-          ? 'bg-(--accent) text-(--accent-ink)'
-          : status === 'active'
-            ? 'border border-(--accent) text-(--accent)'
-            : 'border border-(--line) text-(--muted)'
-      }`}
-    >
-      {status === 'done' ? '✓' : n}
-    </span>
-  )
-}
-
 /** Collapsible wrapper shared by every step; collapsed cards form a compact vertical list. */
-export function StepCard({ n, title, status, open, summary, detail, onToggle, children }: Props) {
+export function StepCard({ stepKey, n, title, status, open, summary, detail, onToggle, steps, onSwitch, children }: Props) {
   const locked = status === 'locked' || status === 'unbuilt'
   const shown = open && !locked
   const card = useRef<HTMLElement>(null)
@@ -81,6 +73,8 @@ export function StepCard({ n, title, status, open, summary, detail, onToggle, ch
   const [tall, setTall] = useState(false)
   // Set while the bar is stuck to the top of the scrolling area, so it can take the width of that area instead of the width of the step.
   const [stretch, setStretch] = useState<Stretch | null>(null)
+  // The button the step chooser hangs from while it is open, which is null while it is closed.
+  const [chooser, setChooser] = useState<HTMLElement | null>(null)
 
   useEffect(() => {
     const el = body.current
@@ -127,8 +121,20 @@ export function StepCard({ n, title, status, open, summary, detail, onToggle, ch
     if (el) requestAnimationFrame(() => scrollIntoView(el, 'nearest'))
   }
 
+  // The chooser hangs from the button that was clicked: the title on large screens, an icon on small ones.
+  const toggleChooser = (e: MouseEvent<HTMLElement>) => {
+    const button = e.currentTarget
+    setChooser((current) => (current ? null : button))
+  }
+  // Choosing another step minimizes this one and opens that one; choosing this step only scrolls to its top.
+  const choose = (key: StepKey) => {
+    setChooser(null)
+    if (key === stepKey) goTop()
+    else onSwitch(key)
+  }
+
   return (
-    <section ref={card} data-step-open={shown ? '' : undefined} className="rounded-lg border border-(--line) bg-(--surface)">
+    <section ref={card} data-step-key={stepKey} data-step-open={shown ? '' : undefined} className="rounded-lg border border-(--line) bg-(--surface)">
       <button
         type="button"
         onClick={onToggle}
@@ -164,16 +170,34 @@ export function StepCard({ n, title, status, open, summary, detail, onToggle, ch
             }`}
           >
             {stretch && (
-              <button
-                type="button"
-                data-bar-extra
-                onClick={goTop}
-                title="Go to the top of this step"
-                className="flex min-w-0 flex-1 items-center gap-3 text-left max-md:hidden"
-              >
-                <StatusBadge n={n} status={status} />
-                <span className="truncate font-medium">{title}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  data-bar-extra
+                  onClick={toggleChooser}
+                  aria-expanded={chooser !== null}
+                  title="Choose another step"
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left max-md:hidden"
+                >
+                  <StatusBadge n={n} status={status} />
+                  <span className="truncate font-medium">{title}</span>
+                  <span className="shrink-0 text-(--muted)">
+                    <ChevronsUpDownIcon />
+                  </span>
+                </button>
+                {/* On small screens the title is not shown, so an icon button opens the chooser. */}
+                <button
+                  type="button"
+                  data-bar-extra
+                  onClick={toggleChooser}
+                  aria-expanded={chooser !== null}
+                  aria-label="Choose another step"
+                  title="Choose another step"
+                  className="grid size-9 shrink-0 place-items-center rounded-md border border-(--line) hover:border-(--muted) md:hidden"
+                >
+                  <ChevronsUpDownIcon />
+                </button>
+              </>
             )}
             {/* On small screens the group disappears (`contents`), so its buttons are items of the scrolling row themselves. */}
             <div className="flex min-w-0 flex-wrap items-center justify-center gap-2 max-md:contents">
@@ -191,6 +215,7 @@ export function StepCard({ n, title, status, open, summary, detail, onToggle, ch
             {/* Balances the title, so the buttons stay in the middle of the bar. */}
             {stretch && <div aria-hidden className="flex-1 max-md:hidden" />}
           </div>
+          {chooser && <StepChooser steps={steps} current={stepKey} anchor={chooser} onPick={choose} onClose={() => setChooser(null)} />}
           <StepBarSlot.Provider value={slots}>
             <div ref={body}>{children}</div>
           </StepBarSlot.Provider>

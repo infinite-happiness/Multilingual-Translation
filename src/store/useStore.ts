@@ -140,6 +140,8 @@ export interface Store {
   toggleStep: (key: StepKey) => void
   /** Opens only the given step. */
   openStep: (key: StepKey) => void
+  /** Minimizes the step `from` and expands the step `to`, leaving the other steps as they are. */
+  switchStep: (from: StepKey, to: StepKey) => void
   setFocus: (id: string) => void
   toggleFolder: (name: string) => void
   saveWord: (language: string, fields: string[], entry: DictWord) => void
@@ -224,6 +226,11 @@ export const useStore = create<Store>()((set) => ({
   openStep: (key) =>
     set((s) => {
       const draft = { ...s.draft, open: [key] }
+      return { draft, history: syncEntry(s.history, draft) }
+    }),
+  switchStep: (from, to) =>
+    set((s) => {
+      const draft = { ...s.draft, open: [...s.draft.open.filter((key) => key !== from && key !== to), to] }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   setFocus: (focus) =>

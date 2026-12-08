@@ -20,6 +20,7 @@ import { languagesSummary } from '../features/translation/languages'
 import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
+import { scrollIntoView } from '../lib/scroll'
 
 // Steps without an entry here are shown as locked until they are built.
 const BODIES: Partial<Record<StepKey, ReactNode>> = {
@@ -37,7 +38,7 @@ const BODIES: Partial<Record<StepKey, ReactNode>> = {
 }
 
 export function App() {
-  const { theme, draft, toggleStep, setFocus } = useStore()
+  const { theme, draft, toggleStep, switchStep, setFocus } = useStore()
   // Language of the dictionary shown instead of the translation steps, if any.
   const [dictionaryLanguage, setDictionaryLanguage] = useState<string | null>(null)
   // Whether the sidebar drawer is open; it only is a drawer on small screens.
@@ -79,6 +80,18 @@ export function App() {
     if (draft.done.includes(step.key)) return 'done'
     // A step that works on the sentences can only be used once the text has been split into sentences.
     return step.needsText && draft.sentences.length === 0 ? 'locked' : 'active'
+  }
+
+  // The list of steps in the chooser of every step card.
+  const chooserSteps = STEPS.map((s, i) => ({ key: s.key, n: i + 1, title: s.title, status: statusOf(i) }))
+
+  // Minimizes the step `from`, opens the step `to` and, once it has rendered open, scrolls it to the top of the view.
+  const switchTo = (from: StepKey, to: StepKey) => {
+    switchStep(from, to)
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`[data-step-key="${to}"]`)
+      if (card) scrollIntoView(card, 'start')
+    })
   }
 
   return (
@@ -124,6 +137,7 @@ export function App() {
                 {STEPS.map((s, i) => (
                   <StepCard
                     key={s.key}
+                    stepKey={s.key}
                     n={i + 1}
                     title={s.title}
                     status={statusOf(i)}
@@ -131,6 +145,8 @@ export function App() {
                     summary={summaries[s.key]}
                     detail={details[s.key]}
                     onToggle={() => toggleStep(s.key)}
+                    steps={chooserSteps}
+                    onSwitch={(to) => switchTo(s.key, to)}
                   >
                     {BODIES[s.key]}
                   </StepCard>

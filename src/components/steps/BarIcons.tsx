@@ -71,3 +71,11 @@ export const ChevronsUpIcon = () => (
     <path d="m17 18-5-5-5 5" />
   </Icon>
 )
+
+/** A chevron pointing up above one pointing down: choose from a list. */
+export const ChevronsUpDownIcon = () => (
+  <Icon>
+    <path d="m7 15 5 5 5-5" />
+    <path d="m7 9 5-5 5 5" />
+  </Icon>
+)
