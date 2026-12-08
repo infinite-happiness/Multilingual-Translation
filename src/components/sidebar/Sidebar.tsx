@@ -83,7 +83,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
           openEntry(h)
           onLeaveDictionary()
         }}
-        className={`w-full rounded-md py-1.5 pr-8 pl-2 text-left text-sm hover:bg-(--raised) ${h.id === draft.id ? 'bg-(--raised)' : ''}`}
+        className={`w-full rounded-md border py-1.5 pr-8 pl-2 text-left text-sm hover:bg-(--raised) ${h.id === draft.id ? 'border-(--accent) bg-(--raised)' : 'border-transparent'}`}
       >
         <span className="block break-words font-medium">{h.title || h.language}</span>
         {showLanguages && h.title && h.language && (
@@ -123,11 +123,10 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
                     type="button"
                     onClick={() => toggleFolder(f)}
                     aria-expanded={open}
-                    className={`flex w-full items-center gap-2 rounded-md border bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted) ${open ? 'border-(--accent)' : 'border-(--line)'
-                      }`}
+                    className="flex w-full items-center gap-2 rounded-md border border-(--line) bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted)"
                   >
                     <span className={`text-(--muted) transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>›</span>
-                    <svg viewBox="0 0 24 24" className={`size-4 shrink-0 ${open ? 'text-(--accent)' : 'text-(--muted)'}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                    <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-(--muted)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       {open ? (
                         <path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2" />
                       ) : (
