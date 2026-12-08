@@ -1,8 +1,19 @@
 import { JsonSection } from '../backup/JsonSection'
 import { SpreadsheetSection } from '../backup/SpreadsheetSection'
 import { TsvSection } from '../backup/TsvSection'
+import { useStore } from '../../store/useStore'
+import { focusOpenStep } from '../../lib/scroll'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 export function BackupStep() {
+  const confirmStep = useStore((s) => s.confirmStep)
+
+  const done = () => {
+    confirmStep('backup')
+    focusOpenStep()
+  }
+
   return (
     <div className="space-y-8">
       <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
@@ -15,6 +26,7 @@ export function BackupStep() {
       <JsonSection />
       <TsvSection />
       <SpreadsheetSection />
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} />} />
     </div>
   )
 }

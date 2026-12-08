@@ -11,6 +11,8 @@ import { originalName, sameLanguage, translationName } from '../../features/tran
 import { useCopy } from '../../lib/useCopy'
 import { FinalSentence, commentStyle, notCompletedStyle } from '../sentences/FinalSentence'
 import { EditSentenceDialog, type SentenceChanges } from '../sentences/EditSentenceDialog'
+import { BackupStepButton } from './BackupStepButton'
+import { focusOpenStep } from '../../lib/scroll'
 
 export function FinalTextStep() {
   const draft = useStore((s) => s.draft)
@@ -21,6 +23,7 @@ export function FinalTextStep() {
   const setCompleted = useStore((s) => s.setCompleted)
   const setComment = useStore((s) => s.setComment)
   const setOriginal = useStore((s) => s.setOriginal)
+  const confirmStep = useStore((s) => s.confirmStep)
   // Position of the sentence whose edit dialog is open, starting at 0.
   const [editing, setEditing] = useState<number | null>(null)
 
@@ -49,20 +52,22 @@ export function FinalTextStep() {
   const translated = draft.sentences.filter((sentence) => sentence.translation.trim()).length
   const missing = Math.max(0, total - translated)
 
+  const done = () => {
+    confirmStep('final')
+    focusOpenStep()
+  }
+
   return (
     <div className="space-y-4">
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
-      <StepActions
-        main={
-          <BarButton
-            variant="primary"
-            label={label('text', `Copy ${translationName(draft.language)} text`)}
-            icon={label('text', '') === 'Copied' ? <CheckIcon /> : <DuplicateIcon />}
-            disabled={paragraphs.length === 0}
-            onClick={() => copy('text', paragraphs.join('\n\n'))}
-          />
-        }
-      >
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} />}>
+        <BarButton
+          variant="primary"
+          label={label('text', `Copy ${translationName(draft.language)} text`)}
+          icon={label('text', '') === 'Copied' ? <CheckIcon /> : <DuplicateIcon />}
+          disabled={paragraphs.length === 0}
+          onClick={() => copy('text', paragraphs.join('\n\n'))}
+        />
         <BarButton
           variant="primary"
           label={label('original', `Copy ${originalName(draft.sourceLanguages)} text`)}
@@ -81,11 +86,12 @@ export function FinalTextStep() {
         <p className="text-(--muted)">The translation will appear here as soon as sentences are translated.</p>
       ) : (
         <div className="max-w-prose space-y-4 leading-relaxed">
-          <p className="text-sm text-(--muted)">
-              Hover over or tap a sentence to see its original.
-          <p className="text-sm text-(--muted)">
-            A <span className={commentStyle}>dotted underline</span> means the sentence has a comment, and <span className={notCompletedStyle}>this color</span> means it is not completed yet.          </p>
-          </p>
+          <div className="text-sm text-(--muted)">
+            Hover over or tap a sentence to see its original.
+            <p>
+              A <span className={commentStyle}>dotted underline</span> means the sentence has a comment, and <span className={notCompletedStyle}>this color</span> means it is not completed yet.
+            </p>
+          </div>
           {finalText.map((paragraph, i) => (
             <p key={i} className="break-words">
               {paragraph.map((sentence, j) => (
@@ -110,6 +116,7 @@ export function FinalTextStep() {
           )}
         </section>
       )}
+      <BackupStepButton />
       <EditSentenceDialog index={editing} sentence={editing !== null ? draft.sentences[editing] : undefined} onSave={saveSentence} onClose={() => setEditing(null)} />
     </div>
   )

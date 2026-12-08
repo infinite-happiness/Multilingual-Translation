@@ -10,6 +10,7 @@ import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { WordDialog } from '../dictionary/WordDialog'
+import { BackupStepButton } from './BackupStepButton'
 import { NoLanguageDialog } from '../NoLanguageDialog'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
@@ -175,7 +176,10 @@ export function TranslateStep() {
         })}
       </div>
 
-      {allCompleted && finishButton}
+      <div className="flex flex-wrap gap-2">
+        {allCompleted && finishButton}
+        <BackupStepButton />
+      </div>
 
       <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
       <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />

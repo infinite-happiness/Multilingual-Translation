@@ -48,7 +48,7 @@ export interface Draft {
   sentences: SentenceItem[]
   /** Keys of the completed steps. */
   done: StepKey[]
-  /** Keys of the steps currently expanded. */
+  /** The step being shown is the last key in this list. */
   open: StepKey[]
   /** Element id of the field that was last focused. */
   focus: string
@@ -91,7 +91,7 @@ const listed = (history: HistoryEntry[], d: Draft): { draft: Draft; history: His
   return { draft, history: upsertEntry(history, draft) }
 }
 
-// Marks a step as done, collapses the others and opens the step that follows it.
+// Marks a step as done and moves on to the step that follows it.
 const completeStep = (d: Draft, key: StepKey): Draft => {
   const next = nextStep(key)
   return { ...d, done: d.done.includes(key) ? d.done : [...d.done, key], open: next ? [next] : [] }
@@ -137,11 +137,8 @@ export interface Store {
   history: HistoryEntry[]
   draft: Draft
   setTheme: (t: 'dark' | 'light') => void
-  toggleStep: (key: StepKey) => void
-  /** Opens only the given step. */
+  /** Shows the given step. */
   openStep: (key: StepKey) => void
-  /** Minimizes the step `from` and expands the step `to`, leaving the other steps as they are. */
-  switchStep: (from: StepKey, to: StepKey) => void
   setFocus: (id: string) => void
   toggleFolder: (name: string) => void
   saveWord: (language: string, fields: string[], entry: DictWord) => void
@@ -178,6 +175,8 @@ export interface Store {
   clearTranslations: () => void
   confirmTranslate: () => void
   confirmErrors: () => void
+  /** Completes a step that stores nothing of its own when it is done. */
+  confirmStep: (key: StepKey) => void
   newDraft: () => void
   /** Empties everything the app holds (translations, folders, dictionaries and languages) and keeps the theme. */
   newProject: () => void
@@ -217,20 +216,9 @@ export const useStore = create<Store>()((set) => ({
   history: [],
   draft: emptyDraft(),
   setTheme: (theme) => set({ theme }),
-  toggleStep: (key) =>
-    set((s) => {
-      const open = s.draft.open.includes(key) ? s.draft.open.filter((x) => x !== key) : [...s.draft.open, key]
-      const draft = { ...s.draft, open }
-      return { draft, history: syncEntry(s.history, draft) }
-    }),
   openStep: (key) =>
     set((s) => {
       const draft = { ...s.draft, open: [key] }
-      return { draft, history: syncEntry(s.history, draft) }
-    }),
-  switchStep: (from, to) =>
-    set((s) => {
-      const draft = { ...s.draft, open: [...s.draft.open.filter((key) => key !== from && key !== to), to] }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   setFocus: (focus) =>
@@ -421,6 +409,11 @@ export const useStore = create<Store>()((set) => ({
   confirmTranslate: () =>
     set((s) => {
       const draft = completeStep(s.draft, 'translate')
+      return { draft, history: syncEntry(s.history, draft) }
+    }),
+  confirmStep: (key) =>
+    set((s) => {
+      const draft = completeStep(s.draft, key)
       return { draft, history: syncEntry(s.history, draft) }
     }),
   newDraft: () => set({ draft: emptyDraft() }),

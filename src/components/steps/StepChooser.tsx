@@ -1,51 +1,55 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { StepKey } from '../../features/translation/steps'
 import { StatusBadge, type StepStatus } from './StatusBadge'
 
-/** A step as listed in the chooser. */
+/** A step as listed in the overview. */
 export interface ChooserStep {
   key: StepKey
   n: number
   title: string
   status: StepStatus
+  /** What has been filled in for the step. */
+  summary?: string
+  /** Shown after the summary. The summary keeps its full text and this is what gets truncated. */
+  detail?: string
 }
 
 interface Props {
   steps: ChooserStep[]
-  /** The step whose bar the chooser was opened from; it is marked in the list. */
+  /** The step being shown; it is marked in the list. */
   current: StepKey
-  /** The button the chooser hangs from. Clicks on it are left to the button itself, so that it can close the chooser again. */
+  /** The button the overview hangs from. Clicks on it are left to the button itself, so that it can close the overview again. */
   anchor: HTMLElement
   onPick: (key: StepKey) => void
   onClose: () => void
 }
 
-/** Width of the panel in pixels (Tailwind's w-72), needed to keep it inside the window. */
-const PANEL_WIDTH = 288
 /** Space in pixels kept between the panel and the edge of the window. */
 const EDGE = 8
 /** Space in pixels between the anchor button and the panel. */
 const GAP = 4
 
-/** Where the panel goes: right under its button, moved sideways where it would stick out of the window. */
-function placeBelow(anchor: HTMLElement) {
-  const box = anchor.getBoundingClientRect()
-  return { top: box.bottom + GAP, left: Math.max(EDGE, Math.min(box.left, window.innerWidth - PANEL_WIDTH - EDGE)) }
-}
-
-/** Why a step can't be chosen yet, shown as the tooltip of its greyed out entry. */
+/** Why a step can't be chosen yet, shown on its greyed out entry. */
 const lockedReason = (status: StepStatus) => (status === 'unbuilt' ? 'Not built yet' : 'Finish the earlier steps first')
 
 /**
- * A list of all steps that hangs from a button in the sticky bar of a step card. It is rendered in the document body and fixed to the
- * window, because the bar scrolls sideways on small screens and the step's frame clips what sticks out of it. Being fixed, it does not
- * follow the page, so it closes when the page scrolls or the window is resized.
+ * The overview of all steps, which hangs from a button in the bar of the current step. The panel is as wide as its content needs, up to
+ * a limit that keeps it readable on very wide screens. It is rendered in the document body and fixed to the window, because the bar
+ * scrolls sideways on small screens. Being fixed, it does not follow the page, so it closes when the page scrolls or the window is resized.
  */
 export function StepChooser({ steps, current, anchor, onPick, onClose }: Props) {
   const panel = useRef<HTMLElement>(null)
   const currentItem = useRef<HTMLButtonElement>(null)
-  const [position] = useState(() => placeBelow(anchor))
+
+  // Places the panel right under its button, moved sideways where it would stick out of the window. Its width is only known once rendered.
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const box = anchor.getBoundingClientRect()
+    el.style.top = `${box.bottom + GAP}px`
+    el.style.left = `${Math.max(EDGE, Math.min(box.left, window.innerWidth - el.offsetWidth - EDGE))}px`
+  }, [anchor])
 
   // Starts the keyboard on the current step.
   useEffect(() => {
@@ -88,10 +92,9 @@ export function StepChooser({ steps, current, anchor, onPick, onClose }: Props) 
     <nav
       ref={panel}
       aria-label="Steps"
-      style={position}
-      className="fixed z-40 max-h-[min(24rem,calc(100vh-6rem))] w-72 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-lg border border-(--line) bg-(--surface) p-1 text-(--text) shadow-lg"
+      className="fixed z-40 max-h-[calc(100vh-5rem)] w-max max-w-[min(72rem,calc(100vw-1rem))] overflow-y-auto rounded-lg border border-(--line) bg-(--bg) p-3 text-(--text) shadow-lg max-md:w-[calc(100vw-1rem)]"
     >
-      <ul>
+      <ul className="space-y-3">
         {steps.map((step) => {
           const locked = step.status === 'locked' || step.status === 'unbuilt'
           const isCurrent = step.key === current
@@ -103,16 +106,26 @@ export function StepChooser({ steps, current, anchor, onPick, onClose }: Props) 
                 type="button"
                 aria-current={isCurrent ? 'step' : undefined}
                 aria-disabled={locked}
-                title={locked ? lockedReason(step.status) : undefined}
                 onClick={() => {
                   if (!locked) onPick(step.key)
                 }}
-                className={`flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-(--accent) ${
-                  locked ? 'cursor-default text-(--muted) opacity-60' : 'hover:bg-(--line)/40'
-                } ${isCurrent ? 'bg-(--line)/40 font-medium' : ''}`}
+                className={`flex w-full items-center gap-3 rounded-lg border bg-(--surface) px-4 py-3 text-left outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-(--accent) ${
+                  isCurrent ? 'border-(--accent)' : 'border-(--line)'
+                } ${locked ? 'cursor-default' : 'hover:border-(--muted)'}`}
               >
                 <StatusBadge n={step.n} status={step.status} />
-                <span className="truncate">{step.title}</span>
+                <span className={`font-medium ${locked ? 'text-(--muted)' : ''}`}>{step.title}</span>
+                {step.summary && (
+                  <span className={`ml-2 min-w-0 text-sm text-(--muted) ${step.detail ? 'max-w-full shrink-0' : 'flex-1 truncate'}`}>{step.summary}</span>
+                )}
+                {step.detail && <span className="ml-2 min-w-0 flex-1 truncate text-sm text-(--muted)">{step.detail}</span>}
+                {locked ? (
+                  <span className="ml-auto pl-3 text-xs text-(--muted)">{lockedReason(step.status)}</span>
+                ) : (
+                  <span className="ml-auto pl-3 text-(--muted)" aria-hidden>
+                    ›
+                  </span>
+                )}
               </button>
             </li>
           )

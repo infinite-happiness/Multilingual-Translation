@@ -64,14 +64,6 @@ export const ArrowDownToLineIcon = () => (
   </Icon>
 )
 
-/** Two chevrons pointing up: fold the step up. */
-export const ChevronsUpIcon = () => (
-  <Icon>
-    <path d="m17 11-5-5-5 5" />
-    <path d="m17 18-5-5-5 5" />
-  </Icon>
-)
-
 /** A chevron pointing up above one pointing down: choose from a list. */
 export const ChevronsUpDownIcon = () => (
   <Icon>

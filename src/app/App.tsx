@@ -20,7 +20,7 @@ import { languagesSummary } from '../features/translation/languages'
 import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
-import { scrollToStickyBar } from '../lib/scroll'
+import { scrollToStart } from '../lib/scroll'
 
 // Steps without an entry here are shown as locked until they are built.
 const BODIES: Partial<Record<StepKey, ReactNode>> = {
@@ -38,11 +38,13 @@ const BODIES: Partial<Record<StepKey, ReactNode>> = {
 }
 
 export function App() {
-  const { theme, draft, history, folders, dictionaries, toggleStep, switchStep, setFocus } = useStore()
+  const { theme, draft, history, folders, dictionaries, openStep, setFocus } = useStore()
   // Language of the dictionary shown instead of the translation steps, if any.
   const [dictionaryLanguage, setDictionaryLanguage] = useState<string | null>(null)
   // Whether the sidebar drawer is open; it only is a drawer on small screens.
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  // Where the current step shows its bar, above the scrolling area.
+  const [barHost, setBarHost] = useState<HTMLElement | null>(null)
 
   // The theme class lives on <html> so the CSS variables apply to the whole page.
   useEffect(() => {
@@ -69,12 +71,12 @@ export function App() {
     text: draft.text ? draft.text.replace(/\s+/g, ' ') : undefined,
   }
 
-  // Shown after the summary while a step is minimized. The Title step lists its publishing values, without labels and without the source URL.
+  // Shown after the summary in the overview. The Title step lists its publishing values, without labels and without the source URL.
   const details: Partial<Record<StepKey, string | undefined>> = {
     title: filledFields(draft.publishing).map((field) => field.value).join(' · ') || undefined,
   }
 
-  // The Audiobook and Backup steps have no button that marks them done, so they are done as soon as their tools can be used.
+  // The Audiobook and Backup steps also count as done as soon as their tools can be used.
   // For Backup that is any tool except Save: an export, or saving or copying the sentences or the dictionary.
   const readyByContent: Partial<Record<StepKey, boolean>> = {
     audiobook: sentenceCount > 0,
@@ -93,21 +95,26 @@ export function App() {
     return step.needsText && draft.sentences.length === 0 ? 'locked' : 'active'
   }
 
-  // The list of steps in the chooser of every step card.
-  const chooserSteps = STEPS.map((s, i) => ({ key: s.key, n: i + 1, title: s.title, status: statusOf(i) }))
+  // The list of steps in the overview.
+  const overviewSteps = STEPS.map((s, i) => ({ key: s.key, n: i + 1, title: s.title, status: statusOf(i), summary: summaries[s.key], detail: details[s.key] }))
 
-  // Minimizes the step `from`, opens the step `to` and, once it has rendered open, scrolls it so that its sticky bar is showing.
-  const switchTo = (from: StepKey, to: StepKey) => {
-    switchStep(from, to)
+  const isAvailable = (key: StepKey) => overviewSteps.some((s) => s.key === key && s.status !== 'locked' && s.status !== 'unbuilt')
+  // Only one step is shown: the one opened last. Without a usable one, it is the first step that is still to be done.
+  const currentKey = [...draft.open].reverse().find(isAvailable) ?? overviewSteps.find((s) => s.status === 'active')?.key ?? 'intro'
+  const current = overviewSteps.find((s) => s.key === currentKey)!
+
+  // Shows the step `to` and, once it has rendered, scrolls to its start.
+  const switchTo = (to: StepKey) => {
+    openStep(to)
     requestAnimationFrame(() => {
-      const card = document.querySelector(`[data-step-key="${to}"]`)
-      if (card) scrollToStickyBar(card)
+      const card = document.querySelector('[data-step-open]')
+      if (card) scrollToStart(card)
     })
   }
 
   return (
     <div className="relative flex h-full flex-col md:flex-row">
-      {/* On small screens the top bar lies over the scrolling area, so that the sticky bar of a step can take its place next to the menu button. */}
+      {/* On small screens the top bar lies over the scrolling area, and the bar of the step is shown in it, next to the menu button. */}
       <header className="absolute inset-x-0 top-0 z-20 flex h-12 items-center border-b border-(--line) bg-(--surface) px-2 md:hidden">
         <button
           type="button"
@@ -135,7 +142,9 @@ export function App() {
           setSidebarOpen(false)
         }}
       />
-      <main className="min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div ref={setBarHost} className="max-md:absolute max-md:top-0 max-md:right-0 max-md:left-11 max-md:z-[25]" />
+      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
         {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
         <div className="flex min-h-full flex-col p-4 pt-16 md:p-8">
           <SaveStatus />
@@ -144,30 +153,26 @@ export function App() {
             {dictionaryLanguage ? (
               <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={() => setDictionaryLanguage(null)} />
             ) : (
-              <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl space-y-3">
-                {STEPS.map((s, i) => (
-                  <StepCard
-                    key={s.key}
-                    stepKey={s.key}
-                    n={i + 1}
-                    title={s.title}
-                    status={statusOf(i)}
-                    open={draft.open.includes(s.key)}
-                    summary={summaries[s.key]}
-                    detail={details[s.key]}
-                    onToggle={() => toggleStep(s.key)}
-                    steps={chooserSteps}
-                    onSwitch={(to) => switchTo(s.key, to)}
-                  >
-                    {BODIES[s.key]}
-                  </StepCard>
-                ))}
+              <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl">
+                <StepCard
+                  key={current.key}
+                  stepKey={current.key}
+                  n={current.n}
+                  title={current.title}
+                  status={current.status}
+                  steps={overviewSteps}
+                  onSwitch={switchTo}
+                  barHost={barHost}
+                >
+                  {BODIES[current.key]}
+                </StepCard>
               </div>
             )}
           </div>
           <Footer />
         </div>
       </main>
+      </div>
     </div>
   )
 }

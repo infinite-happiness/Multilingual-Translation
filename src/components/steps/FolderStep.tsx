@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
+import { CheckIcon } from './BarIcons'
+import { BarButton, StepActions } from './StepBar'
 
 export function FolderStep() {
   const { folders, draft, history, confirmFolder } = useStore()
@@ -65,6 +67,8 @@ export function FolderStep() {
           {error}
         </p>
       )}
+      {/* Done uses the folder in the input; an empty input means no folder. */}
+      <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={() => choose(value.trim())} />} />
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { focusOpenStep } from '../../lib/scroll'
 import { NoLanguageDialog } from '../NoLanguageDialog'
 import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
+import { BackupStepButton } from './BackupStepButton'
 
 /** How many sentences one prompt can hold; null means all of them in a single prompt. */
 const SIZES: (number | null)[] = [10, 25, 50, 100, null]
@@ -67,6 +68,7 @@ export function ErrorCheckStep() {
           ))
         )}
       </div>
+      <BackupStepButton />
       <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} />} />
       <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />
     </div>

@@ -4,8 +4,7 @@ import { useStore } from '../../store/useStore'
 
 /**
  * The save icon of the sticky bar: the same button as the unsaved save icon of the sidebar, but shown only while there are
- * unsaved changes and something to save, so it is gone when everything is saved. `data-bar-extra` lets the bar tell it apart
- * from the step's own buttons.
+ * unsaved changes and something to save, so it is gone when everything is saved.
  */
 export function StepSaveButton() {
   const unsaved = useUnsaved()
@@ -15,7 +14,6 @@ export function StepSaveButton() {
   return (
     <button
       type="button"
-      data-bar-extra
       onClick={() => void saveProject()}
       aria-label="Save project, there are unsaved changes"
       title={`${projectName ? `Save project to ${projectName}` : 'Save project'} (unsaved changes)`}
