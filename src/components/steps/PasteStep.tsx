@@ -73,14 +73,14 @@ export function PasteStep() {
           Paste an existing translation (optional)
         </label>
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
-          If the text is already translated, completely or only the first part, paste the translation here. It is matched to the text above, paragraph by paragraph, and its sentences are not marked as completed.
+          If the text is already translated, completely or partly, paste the translation here. It is matched to the text above, paragraph by paragraph.
         </p>
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
           Do not paste spreadsheet data here.
         </p>
         {hasTranslations && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-(--muted)">A translation already exists for this text.</p>
+            <p className="text-sm text-(--muted)">A translation already exists for this text. Delete it to paste a new one:</p>
             <button type="button" onClick={() => setClearing(true)} className={secondary}>
               Delete existing translations
             </button>
@@ -163,7 +163,7 @@ export function PasteStep() {
         </button>
 
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
-          You can paste one column with the original language, two columns with the original language and the translation, or up to four columns with a comment and "completed" as well. An empty row ends a paragraph.
+          You can paste one column with the original language, two columns with the original language and the translation, or up to four columns with a comment and "completed" column as well. An empty row ends a paragraph.
         </p>
         <textarea
           id="sheet-text"

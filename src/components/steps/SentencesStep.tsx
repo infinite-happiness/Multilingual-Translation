@@ -44,7 +44,10 @@ export function SentencesStep() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-(--muted)">
-        Check that the text was split correctly: {count} {count === 1 ? 'sentence' : 'sentences'} in {paragraphs.length}{' '}
+        This step is for checking that the text was split correctly. Each sentence should have its own number.
+      </p>
+      <p className="text-sm text-(--muted)">
+        {count} {count === 1 ? 'sentence' : 'sentences'} in {paragraphs.length}{' '}
         {paragraphs.length === 1 ? 'paragraph' : 'paragraphs'}.
       </p>
 

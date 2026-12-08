@@ -82,8 +82,9 @@ export function FinalTextStep() {
       ) : (
         <div className="max-w-prose space-y-4 leading-relaxed">
           <p className="text-sm text-(--muted)">
-            Hover over or tap a sentence to see its original and its comment, and to edit it. A <span className={commentStyle}>dotted underline</span> means the
-            sentence has a comment, and <span className={notCompletedStyle}>this color</span> means it is not completed yet.
+              Hover over or tap a sentence to see its original.
+          <p className="text-sm text-(--muted)">
+            A <span className={commentStyle}>dotted underline</span> means the sentence has a comment, and <span className={notCompletedStyle}>this color</span> means it is not completed yet.          </p>
           </p>
           {finalText.map((paragraph, i) => (
             <p key={i} className="break-words">

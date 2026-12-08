@@ -1,6 +1,9 @@
-# audiobook step
-for the backup step, clarify translation and original buttons to add their actual languages
-for the audiobook step, add buttons above the prompts for copy ORIGINAL LANGS text and copy TO-LANG text
+# links
+title step should be a clickable button to title here: No publishing data was entered. It can be added in the Title step.
+backup step should have a clickable button here to language here: Choose the original language first, then its glossary can be used here.
+in the backup steps, put the original above the translation, so the order makes more sense
+
+# done buttons
 
 # simple mode
 make simple mode default, an icon in between light dark mode and info

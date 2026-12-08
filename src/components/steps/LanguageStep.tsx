@@ -81,7 +81,7 @@ export function LanguageStep() {
 
       <section className="space-y-3">
         <label className="block text-sm text-(--muted)" htmlFor="source-lang">
-          Source languages: the languages used in the text. Tick the ones to translate, and untick the others. If you're translating from English and Sanskrit, add English and Sanskrit. If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is ticked and Sanskrit unticked.
+          Source languages: the languages used in the text. Tick the ones to translate, and untick the others. If you're translating from English and Sanskrit, add English and Sanskrit. If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is set to <strong>translate</strong> and Sanskrit is set to <strong>don't translate</strong>.
         </label>
         <div className="flex gap-2">
           <input

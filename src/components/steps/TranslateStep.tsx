@@ -131,8 +131,8 @@ export function TranslateStep() {
           <li>
             Add the translated sentence below the original sentence, and press the <strong>Complete</strong> button when you are done translating the sentence.
           </li>
-          <li>Click a word in the original language(s) to add it to a dictionary and glossary. The dictionaries contain all words translated into a language, whereas glossaries only contain words that belong to a translated text or folder. This way you can user the same dictionary for translating many books, and only add the words that belong to a book to its glossary.</li>
-          <li>If you want to use less AI (and save credits), only <strong>Copy prompt</strong> for the first sentence in a session. For the next sentence you only need to paste the sentence, and AI will usually figure out what to do.</li>
+          <li>Click a word in the original language(s) to add it to a dictionary and glossary. The dictionaries contain all words translated into a language, whereas glossaries only contain words that belong to a translated text or folder. This way you can use the same dictionary for translating many books, and only add the words that belong to a book into its glossary.</li>
+          <li>If you want to use less AI (and save credits), only <strong>Copy prompt</strong> for the first sentence in a session. For the next sentence you only need to paste the sentence of the original language, and AI will usually figure out what to do.</li>
         </ul>
 
         {visible?.size === 0 && <p className="text-sm text-(--muted)">No sentences match the filters.</p>}

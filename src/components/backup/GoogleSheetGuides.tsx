@@ -61,7 +61,7 @@ export function GoogleSheetGuides() {
       <Collapsible title="Back up the dictionary to a Google Sheet">
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
           {language
-            ? `Do the same for the ${language} dictionary: create a tab of your own for it, for example "${language} dictionary", press the button, click cell A1 in that tab and paste. `
+            ? `First create a Google Sheet (see above). Create a tab of for it, for example "${language} dictionary". `
             : 'Choose a target language first, then the dictionary of that language can be copied. '}
           The first row holds the column names, and every following row is one word with its translations, their examples and its custom fields.
         </p>

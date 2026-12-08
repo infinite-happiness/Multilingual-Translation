@@ -51,8 +51,8 @@ export function JsonSection() {
       label: 'Save',
       description: (
         <>
-          {projectName ? `Saves everything to ${projectName}.` : 'Saves everything (all folders, translations and dictionaries) to a file that you choose the first time.'}
-          {unsaved && <span className="block text-(--tone-orange)">There are changes that are not saved to a file yet.</span>}
+          {projectName ? `Saves everything to ${projectName}.` : 'Saves everything (all folders, translations and dictionaries) to a file.'}
+          {unsaved && <span className="block text-(--tone-orange)">There are changes that are not saved yet.</span>}
         </>
       ),
       onClick: () => void saveProject(),
