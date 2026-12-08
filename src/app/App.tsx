@@ -20,7 +20,7 @@ import { languagesSummary } from '../features/translation/languages'
 import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
-import { scrollIntoView } from '../lib/scroll'
+import { scrollToStickyBar } from '../lib/scroll'
 
 // Steps without an entry here are shown as locked until they are built.
 const BODIES: Partial<Record<StepKey, ReactNode>> = {
@@ -85,12 +85,12 @@ export function App() {
   // The list of steps in the chooser of every step card.
   const chooserSteps = STEPS.map((s, i) => ({ key: s.key, n: i + 1, title: s.title, status: statusOf(i) }))
 
-  // Minimizes the step `from`, opens the step `to` and, once it has rendered open, scrolls it to the top of the view.
+  // Minimizes the step `from`, opens the step `to` and, once it has rendered open, scrolls it so that its sticky bar is showing.
   const switchTo = (from: StepKey, to: StepKey) => {
     switchStep(from, to)
     requestAnimationFrame(() => {
       const card = document.querySelector(`[data-step-key="${to}"]`)
-      if (card) scrollIntoView(card, 'start')
+      if (card) scrollToStickyBar(card)
     })
   }
 

@@ -1,3 +1,12 @@
+# audiobook step
+for the backup step, clarify translation and original buttons to add their actual languages
+for the audiobook step, add buttons above the prompts for copy ORIGINAL LANGS text and copy TO-LANG text
+
+# simple mode
+make simple mode default, an icon in between light dark mode and info
+the button toggles into advanced mode
+in simple mode the dictionary import button is hidden, as well as the export button in the sidebar
+
 # Rename Folder
 When you click a folder, its global settings (use these settings for all X in the folder) should be available, as well as rename it. When you click the folder step, the current folder should be in the input area, and making changes there should ask if user wants to rename folder, move to that folder, or cancel. Clicking an existing other folder means move there.
 

@@ -1,7 +1,22 @@
+/** Smooth scrolling, unless the system asks to reduce motion. */
+const scrollBehavior = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth')
+
 /** Scrolls an element into view, without animation when the system asks to reduce motion. */
 export function scrollIntoView(el: Element, block: ScrollLogicalPosition) {
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  el.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block })
+  el.scrollIntoView({ behavior: scrollBehavior(), block })
+}
+
+/**
+ * Scrolls a step so that its sticky bar is pinned to the top of the scrolling area, with the content of the step right below it. The
+ * marker that sits where the bar would be ends up one pixel above the edge, which is what makes the bar count as stuck. A step that
+ * is too short to scroll that far ends up as far as the page lets it.
+ */
+export function scrollToStickyBar(card: Element) {
+  const marker = card.querySelector('[data-step-start]')
+  const area = card.closest('main')
+  if (!marker || !area) return
+  const distance = marker.getBoundingClientRect().top - area.getBoundingClientRect().top
+  area.scrollTo({ top: area.scrollTop + distance + 1, behavior: scrollBehavior() })
 }
 
 /** Focuses the translation field of a sentence and scrolls it to the middle of the view. Does nothing when the field is not shown. */

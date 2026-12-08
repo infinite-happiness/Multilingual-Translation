@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import type { StepKey } from '../../features/translation/steps'
-import { scrollIntoView } from '../../lib/scroll'
+import { scrollIntoView, scrollToStickyBar } from '../../lib/scroll'
 import { ArrowDownToLineIcon, ArrowUpToLineIcon, ChevronsUpDownIcon, ChevronsUpIcon } from './BarIcons'
 import { StatusBadge, type StepStatus } from './StatusBadge'
 import { BarButton, StepBarSlot, useStepBarSlots } from './StepBar'
@@ -112,13 +112,20 @@ export function StepCard({ stepKey, n, title, status, open, summary, detail, onT
     }
   }, [shown])
 
-  const goTop = () => card.current && scrollIntoView(card.current, 'start')
+  const goTop = () => card.current && scrollToStickyBar(card.current)
   const goBottom = () => bottom.current && scrollIntoView(bottom.current, 'end')
   // Collapses the step and keeps its (now short) card in view instead of leaving the page scrolled far below it.
   const minimize = () => {
     const el = card.current
     onToggle()
     if (el) requestAnimationFrame(() => scrollIntoView(el, 'nearest'))
+  }
+
+  // Opening a step scrolls it so that its sticky bar is showing; closing it needs no scrolling.
+  const toggleFromHeader = () => {
+    const el = card.current
+    onToggle()
+    if (!open && el) requestAnimationFrame(() => scrollToStickyBar(el))
   }
 
   // The chooser hangs from the button that was clicked: the title on large screens, an icon on small ones.
@@ -137,7 +144,7 @@ export function StepCard({ stepKey, n, title, status, open, summary, detail, onT
     <section ref={card} data-step-key={stepKey} data-step-open={shown ? '' : undefined} className="rounded-lg border border-(--line) bg-(--surface)">
       <button
         type="button"
-        onClick={onToggle}
+        onClick={toggleFromHeader}
         disabled={locked}
         aria-expanded={open}
         className="flex w-full items-center gap-3 px-4 py-3 text-left outline-offset-[-2px] focus-visible:outline-2 focus-visible:outline-(--accent) disabled:cursor-default"
@@ -155,7 +162,7 @@ export function StepCard({ stepKey, n, title, status, open, summary, detail, onT
       </button>
       {shown && (
         <div ref={frame} className="overflow-y-clip border-t border-(--line) px-4 py-4">
-          <div ref={marker} aria-hidden />
+          <div ref={marker} data-step-start aria-hidden />
           {/*
             Sticks to the top of the page while a long step scrolls underneath. On small screens it is one scrolling row of icons that, when
             stuck, takes the place of the top bar next to the menu button; on large screens it is wider than the step while stuck, with the
