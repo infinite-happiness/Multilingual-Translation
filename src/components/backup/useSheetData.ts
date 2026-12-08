@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { dictionaryFileName, dictionarySheetText } from '../../features/dictionary/sheet'
 import { tsvFileName } from '../../features/transfer/fileName'
 import { glossaryFor, glossarySheet } from '../../features/translation/glossary'
+import { originalName, translationName } from '../../features/translation/languages'
 import { originalParagraphs } from '../../features/translation/sentences'
 import { sheetText, type SheetColumns } from '../../features/translation/sheet'
 import { plural } from '../../lib/plural'
@@ -41,9 +42,15 @@ export function useSheetData(): SheetData[] {
     const noSentences = draft.sentences.length === 0
     const prefix = [draft.folder, draft.title]
 
+    const columnNames: Record<SheetColumns, string> = {
+      translation: translationName(language),
+      original: originalName(draft.sourceLanguages),
+      all: 'all',
+    }
+
     const sentenceData = (columns: SheetColumns): SheetData => ({
       id: columns,
-      name: columns,
+      name: columnNames[columns],
       description: SENTENCE_DESCRIPTIONS[columns],
       fileName: tsvFileName([...prefix, columns]),
       text: () => sheetText(draft.sentences, columns),

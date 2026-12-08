@@ -1,13 +1,13 @@
 import { Fragment, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { originalParagraphs } from '../../features/translation/sentences'
-import { finalParagraphs, finalSentences } from '../../features/translation/finalText'
+import { finalParagraphs, finalSentences, originalText } from '../../features/translation/finalText'
 import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, DuplicateIcon, FileTextIcon } from './BarIcons'
-import { sameLanguage } from '../../features/translation/languages'
+import { originalName, sameLanguage, translationName } from '../../features/translation/languages'
 import { useCopy } from '../../lib/useCopy'
 import { FinalSentence, commentStyle, notCompletedStyle } from '../sentences/FinalSentence'
 import { EditSentenceDialog, type SentenceChanges } from '../sentences/EditSentenceDialog'
@@ -45,8 +45,6 @@ export function FinalTextStep() {
   }
   const paragraphs = finalParagraphs(draft.sentences)
   const finalText = finalSentences(draft.sentences)
-  // The original text of every sentence, in the same paragraph format as the translation.
-  const originalText = sentences.map((paragraph) => paragraph.join(' ')).join('\n\n')
   const total = sentences.reduce((sum, paragraph) => sum + paragraph.length, 0)
   const translated = draft.sentences.filter((sentence) => sentence.translation.trim()).length
   const missing = Math.max(0, total - translated)
@@ -58,7 +56,7 @@ export function FinalTextStep() {
         main={
           <BarButton
             variant="primary"
-            label={label('text', 'Copy translation')}
+            label={label('text', `Copy ${translationName(draft.language)} text`)}
             icon={label('text', '') === 'Copied' ? <CheckIcon /> : <DuplicateIcon />}
             disabled={paragraphs.length === 0}
             onClick={() => copy('text', paragraphs.join('\n\n'))}
@@ -67,10 +65,10 @@ export function FinalTextStep() {
       >
         <BarButton
           variant="primary"
-          label={label('original', 'Copy original language text')}
+          label={label('original', `Copy ${originalName(draft.sourceLanguages)} text`)}
           icon={label('original', '') === 'Copied' ? <CheckIcon /> : <FileTextIcon />}
           disabled={sentences.length === 0}
-          onClick={() => copy('original', originalText)}
+          onClick={() => copy('original', originalText(draft.sentences))}
         />
       </StepActions>
       {missing > 0 && (

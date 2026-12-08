@@ -1,5 +1,5 @@
 import type { SentenceItem } from '../../store/useStore'
-import { toParagraphs } from './sentences'
+import { originalParagraphs, toParagraphs } from './sentences'
 
 /**
  * The finished translation as paragraphs of normal text: the translated sentences of each paragraph joined with spaces.
@@ -15,6 +15,12 @@ export function finalParagraphs(sentences: SentenceItem[]): string[] {
     )
     .filter(Boolean)
 }
+
+/** The original text of every sentence as normal text, with an empty line between the paragraphs. */
+export const originalText = (sentences: SentenceItem[]): string =>
+  originalParagraphs(sentences)
+    .map((paragraph) => paragraph.join(' '))
+    .join('\n\n')
 
 /** A translated sentence of the final text, with what is needed to show and edit it. */
 export interface FinalSentenceData {

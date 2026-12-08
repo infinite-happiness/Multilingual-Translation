@@ -22,6 +22,13 @@ export function knownSourceLanguages(history: HistoryEntry[]): SourceLanguage[] 
 export const translationsUsing = (history: HistoryEntry[], language: string): HistoryEntry[] =>
   history.filter((h) => sameLanguage(h.language, language))
 
+/** What the original is called in button texts: "English, Sanskrit original", or just "original" without source languages. */
+export const originalName = (sourceLanguages: SourceLanguage[]): string =>
+  sourceLanguages.length > 0 ? `${sourceLanguages.map((s) => s.name).join(', ')} original` : 'original'
+
+/** What the translation is called in button texts: "Swedish translation", or just "translation" without a target language. */
+export const translationName = (language: string): string => (language ? `${language} translation` : 'translation')
+
 /** "From English, Sanskrit · To Swedish"; without source languages just "To Swedish". */
 export const languagesSummary = (language: string, sourceLanguages: SourceLanguage[]): string => {
   const from = sourceLanguages.map((s) => s.name).join(', ')

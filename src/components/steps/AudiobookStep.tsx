@@ -1,5 +1,7 @@
 import { useStore } from '../../store/useStore'
 import { useCopy } from '../../lib/useCopy'
+import { finalParagraphs, originalText } from '../../features/translation/finalText'
+import { originalName, translationName } from '../../features/translation/languages'
 
 const GEMINI_URL = 'https://aistudio.google.com/u/0/generate-speech?model=gemini-2.5-pro-preview-tts&pli=1'
 
@@ -37,8 +39,11 @@ const PROMPTS = [
 
 export function AudiobookStep() {
   const language = useStore((s) => s.draft.language)
+  const sourceLanguages = useStore((s) => s.draft.sourceLanguages)
+  const sentences = useStore((s) => s.draft.sentences)
   const { copy, label } = useCopy<string>()
   const inLanguage = language ? ` in ${language}` : ''
+  const translation = finalParagraphs(sentences).join('\n\n')
 
   return (
     <div className="space-y-4">
@@ -69,6 +74,25 @@ export function AudiobookStep() {
             Open Gemini speech generation in Google AI Studio ↗
           </a>
 
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={sentences.length === 0}
+              onClick={() => copy('original', originalText(sentences))}
+              className="rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:pointer-events-none disabled:opacity-50"
+            >
+              {label('original', `Copy ${originalName(sourceLanguages)} text`)}
+            </button>
+            <button
+              type="button"
+              disabled={!translation}
+              onClick={() => copy('translation', translation)}
+              className="rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:pointer-events-none disabled:opacity-50"
+            >
+              {label('translation', `Copy ${translationName(language)} text`)}
+            </button>
+          </div>
+
           <div className="space-y-3">
             <h4 className="text-sm font-medium">Prompts</h4>
             {PROMPTS.map((p) => {
@@ -93,7 +117,7 @@ export function AudiobookStep() {
 
 
           <ul className="max-w-prose list-disc space-y-2 pl-5 marker:text-(--accent)">
-            <li>Gemini TTS create natural and high quality voices, a few ones per day for free in 2026.</li>
+            <li>Gemini TTS creates natural, high-quality voices, a few per day for free in 2026.</li>
             <li>You can describe the style, accent, pace and tone in plain language in the prompt, and Gemini follows it. However, not all descriptions produce what you expect, so you need to experiment to get a good prompt.</li>
             <li>It supports many languages. For English it's recommended that you instruct what accent to use (in the prompt).</li>
             <li>Each voice has its own character, so listen to a few before choosing one.</li>
