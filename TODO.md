@@ -1,17 +1,9 @@
-# links
-the different steps have references to other steps, and they should be clickable
-title step should be a clickable button to title here: No publishing data was entered. It can be added in the Title step.
-backup step should have a clickable button here to language here: Choose the original language first, then its glossary can be used here.
-in the backup steps, put the original above the translation, so the order makes more sense
-
-# back button
-browser back button should go back to the last step or scroll button that was visited... so if go to top was clicked, back button should go back to scroll position before that
+# dictionary
+back to translation should go back to the right step and to the right scroll position and focus input
+when adding translations to dictionary, linked words should be under custom fields, not on top
 
 # error check step
 keep count of how many sentences have been corrected (by how many how been copied within the tool)
-
-# licence copy button
-add a button so the user can copy the licence
 
 # simple mode
 make simple mode default, an icon in between light dark mode and info

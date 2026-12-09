@@ -10,6 +10,13 @@ import { DictionaryCopyButton } from '../sheets/DictionaryCopyButton'
 import { DictionarySaveButton } from '../sheets/DictionarySaveButton'
 import { fieldClass, secondaryButton } from './styles'
 
+/** A small cross that marks a column header as something to click away. */
+const CloseIcon = () => (
+  <svg viewBox="0 0 24 24" className="size-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+)
+
 interface Props {
   language: string
   onBack: () => void
@@ -28,6 +35,8 @@ export function DictionaryView({ language, onBack }: Props) {
   const [hiddenLanguages, setHiddenLanguages] = useState<Set<string>>(() => new Set())
   // Keys of the hidden columns, see `columns` below.
   const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set())
+  // Whether the cells show all their text on several lines (the default) instead of one cut-off line.
+  const [fullText, setFullText] = useState(true)
   const deleteDictionary = useStore((s) => s.deleteDictionary)
   const deleteWord = useStore((s) => s.deleteWord)
 
@@ -121,27 +130,37 @@ export function DictionaryView({ language, onBack }: Props) {
           placeholder="Search words, translations, examples and fields"
           className={fieldClass}
         />
-        {/* A single language has nothing to choose between. */}
-        {languages.length > 1 && (
-          <div role="group" aria-label="Languages to show" className="flex flex-wrap gap-2">
-            {languages.map((wordLanguage) => {
-              const isTicked = ticked.has(wordLanguage)
-              const isLast = isTicked && ticked.size === 1
-              return (
-                <label
-                  key={wordLanguage}
-                  title={isLast ? 'At least one language must stay ticked' : undefined}
-                  className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${isLast ? 'cursor-not-allowed' : 'cursor-pointer'} ${
-                    isTicked ? 'border-(--accent)' : 'border-(--line) text-(--muted)'
-                  }`}
-                >
-                  <input type="checkbox" checked={isTicked} disabled={isLast} onChange={() => toggleLanguage(wordLanguage)} className="size-4 accent-(--accent)" />
-                  {wordLanguage || '(none)'}
-                </label>
-              )
-            })}
-          </div>
-        )}
+        {/* The text toggle sits at the right of the row. A single language has nothing to choose between, so then only the toggle is shown. */}
+        <div className="flex flex-wrap items-start gap-2">
+          {languages.length > 1 && (
+            <div role="group" aria-label="Languages to show" className="flex flex-wrap gap-2">
+              {languages.map((wordLanguage) => {
+                const isTicked = ticked.has(wordLanguage)
+                const isLast = isTicked && ticked.size === 1
+                return (
+                  <label
+                    key={wordLanguage}
+                    title={isLast ? 'At least one language must stay ticked' : undefined}
+                    className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${isLast ? 'cursor-not-allowed' : 'cursor-pointer'} ${
+                      isTicked ? 'border-(--accent)' : 'border-(--line) text-(--muted)'
+                    }`}
+                  >
+                    <input type="checkbox" checked={isTicked} disabled={isLast} onChange={() => toggleLanguage(wordLanguage)} className="size-4 accent-(--accent)" />
+                    {wordLanguage || '(none)'}
+                  </label>
+                )
+              })}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setFullText((full) => !full)}
+            title={fullText ? 'Cut each cell off at one line' : 'Show all text on several lines'}
+            className={`ml-auto rounded-full border px-3 py-1 text-sm hover:border-(--accent) ${fullText ? 'border-(--accent)' : 'border-(--line) text-(--muted)'}`}
+          >
+            {fullText ? 'Truncate text' : 'Show full text'}
+          </button>
+        </div>
         {/* Hidden columns can be brought back from here. */}
         {hiddenColumnList.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -169,9 +188,10 @@ export function DictionaryView({ language, onBack }: Props) {
                 type="button"
                 onClick={() => setColumnHidden(column.key, true)}
                 title={`Hide the ${column.label} column`}
-                className="min-w-0 truncate rounded-sm text-left hover:text-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
+                className="flex min-w-0 items-center justify-between gap-1 rounded-md border border-(--line) px-2 py-0.5 text-left hover:border-(--accent) hover:text-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
               >
-                {column.label}
+                <span className="truncate">{column.label}</span>
+                <CloseIcon />
               </button>
             ))}
           </div>
@@ -185,7 +205,7 @@ export function DictionaryView({ language, onBack }: Props) {
       ) : (
         <div className="mt-3 space-y-1.5">
           {shown.map((entry) => (
-            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} visible={visibleColumns} />
+            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} visible={visibleColumns} fullText={fullText} />
           ))}
         </div>
       )}
