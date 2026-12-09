@@ -39,9 +39,6 @@ const button = 'rounded-md border border-(--line) px-3 py-1.5 text-sm hover:bord
 // An icon-only button beside the original sentence or the translation; the translation row has an empty slot of the same size (`iconSlot`) so the copy buttons line up.
 const iconButton = 'mt-1 shrink-0 rounded p-1.5 text-(--muted) hover:text-(--text) focus-visible:outline-2 focus-visible:outline-(--accent) disabled:opacity-40 disabled:hover:text-(--muted)'
 const iconSlot = 'size-7 shrink-0'
-// The translation field is a transparent textarea on top of a copy of its text, so single words can be colored while typing.
-// Both layers share these classes so the text lines up exactly.
-const fieldLayer = 'col-start-1 row-start-1 h-full w-full whitespace-pre-wrap break-words rounded-md border px-3 py-2 leading-relaxed'
 const toneColor = (tone: Tone) => ({ color: `var(--tone-${tone})` })
 
 /** A single sentence shown as a badge, the unit the sentence-by-sentence translation works with. */
@@ -139,32 +136,16 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
             </button>
           </div>
           <div className="flex items-start gap-1">
-            <div className="grid min-w-0 flex-1">
-              <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--tone-green)`}>
-                {splitWords(translation).map((piece, i) => {
-                  const tone = piece.word ? expanded.translationTone(piece.text) : null
-                  return tone ? (
-                    <span key={i} style={toneColor(tone)}>
-                      {piece.text}
-                    </span>
-                  ) : (
-                    piece.text
-                  )
-                })}
-                {/* Keeps a trailing line break from collapsing, so both layers have the same height. */}
-                {'\u200b'}
-              </div>
-              <textarea
-                id={`translation-${number}`}
-                rows={1}
-                value={translation}
-                readOnly={completed}
-                onChange={(e) => expanded.onTranslationChange(e.target.value)}
-                aria-label={`Translation of sentence ${number}`}
-                placeholder="Paste or type the translation"
-                className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--tone-green) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
-              />
-            </div>
+            <textarea
+              id={`translation-${number}`}
+              rows={1}
+              value={translation}
+              readOnly={completed}
+              onChange={(e) => expanded.onTranslationChange(e.target.value)}
+              aria-label={`Translation of sentence ${number}`}
+              placeholder="Paste or type the translation"
+              className="block min-w-0 flex-1 field-sizing-content resize-none rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--tone-green) outline-none placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)"
+            />
             <span className={iconSlot} aria-hidden />
             <button
               type="button"
