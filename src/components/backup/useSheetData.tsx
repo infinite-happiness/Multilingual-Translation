@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { dictionaryFileName, dictionarySheetText } from '../../features/dictionary/sheet'
 import { tsvFileName } from '../../features/transfer/fileName'
 import { glossaryFor, glossarySheet } from '../../features/translation/glossary'
@@ -7,6 +7,7 @@ import { originalParagraphs } from '../../features/translation/sentences'
 import { sheetText, type SheetColumns } from '../../features/translation/sheet'
 import { plural } from '../../lib/plural'
 import { useStore } from '../../store/useStore'
+import { StepLink } from '../steps/StepLink'
 
 /** One block of data that can be saved as a TSV file or copied to a spreadsheet. */
 export interface SheetData {
@@ -14,7 +15,7 @@ export interface SheetData {
   /** What the data is called in button texts, such as "translation" or "Swedish glossary". */
   name: string
   /** What the data holds, for the explanation next to its buttons. */
-  description: string
+  description: ReactNode
   /** The name suggested when the data is saved as a TSV file. */
   fileName: string
   /** The rows in the format of a TSV file, which is also what a spreadsheet accepts when pasted. */
@@ -62,7 +63,20 @@ export function useSheetData(): SheetData[] {
     const paragraphs = originalParagraphs(draft.sentences)
     const glossaries: SheetData[] =
       draft.sourceLanguages.length === 0
-        ? [{ id: 'glossary', name: 'glossary', description: 'Choose the original language first, then its glossary can be used here.', fileName: '', text: () => '', disabled: true }]
+        ? [
+            {
+              id: 'glossary',
+              name: 'glossary',
+              description: (
+                <>
+                  Choose the <StepLink step="language">original language</StepLink> first, then its glossary can be used here.
+                </>
+              ),
+              fileName: '',
+              text: () => '',
+              disabled: true,
+            },
+          ]
         : draft.sourceLanguages.map((source) => {
             const entries = glossaryFor(source.name, paragraphs, dictionary)
             return {
@@ -82,16 +96,20 @@ export function useSheetData(): SheetData[] {
     const dictionaryData: SheetData = {
       id: 'dictionary',
       name: language ? `${language} dictionary` : 'dictionary',
-      description: !language
-        ? 'Choose a target language first, then its dictionary can be used here.'
-        : words === 0
-          ? `The ${language} dictionary has no words yet.`
-          : `The whole ${language} dictionary, ${plural(words, 'word', 'words')}: a header row, then one row per word with its translations, their examples and its custom fields.`,
+      description: !language ? (
+        <>
+          Choose a <StepLink step="language">target language</StepLink> first, then its dictionary can be used here.
+        </>
+      ) : words === 0 ? (
+        `The ${language} dictionary has no words yet.`
+      ) : (
+        `The whole ${language} dictionary, ${plural(words, 'word', 'words')}: a header row, then one row per word with its translations, their examples and its custom fields.`
+      ),
       fileName: dictionaryFileName(language),
       text: () => (dictionary ? dictionarySheetText(dictionary) : ''),
       disabled: words === 0,
     }
 
-    return [sentenceData('translation'), sentenceData('original'), sentenceData('all'), ...glossaries, dictionaryData]
+    return [sentenceData('original'), sentenceData('translation'), sentenceData('all'), ...glossaries, dictionaryData]
   }, [draft, dictionary, language])
 }

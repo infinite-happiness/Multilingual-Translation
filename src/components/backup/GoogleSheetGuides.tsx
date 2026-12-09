@@ -1,4 +1,5 @@
 import { useStore } from '../../store/useStore'
+import { StepLink } from '../steps/StepLink'
 import { Collapsible } from './Collapsible'
 
 /** The instructions for keeping the translation and the dictionary in a Google Sheet, folded away until opened. */
@@ -62,7 +63,11 @@ export function GoogleSheetGuides() {
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
           {language
             ? `First create a Google Sheet (see above). Create a tab of for it, for example "${language} dictionary". `
-            : 'Choose a target language first, then the dictionary of that language can be copied. '}
+            : (
+              <>
+                Choose a <StepLink step="language">target language</StepLink> first, then the dictionary of that language can be copied.{' '}
+              </>
+            )}
           The first row holds the column names, and every following row is one word with its translations, their examples and its custom fields.
         </p>
       </Collapsible>

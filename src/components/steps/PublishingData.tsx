@@ -2,6 +2,7 @@ import { useStore } from '../../store/useStore'
 import { filledFields, publishingSheet, publishingText } from '../../features/translation/publishing'
 import { useCopy } from '../../lib/useCopy'
 import { SourceUrlButtons } from './SourceUrlButtons'
+import { StepLink } from './StepLink'
 import { SheetCopyButton } from '../sheets/SheetCopyButton'
 import { sheetButton } from '../sheets/styles'
 
@@ -16,7 +17,9 @@ export function PublishingData() {
     <section className="space-y-3 border-t border-(--line) pt-6">
       <h3 className="text-lg font-medium">Publishing data</h3>
       {fields.length === 0 && !sourceUrl ? (
-        <p className="text-sm text-(--muted)">No publishing data was entered. It can be added in the Title step.</p>
+        <p className="text-sm text-(--muted)">
+          No publishing data was entered. It can be added in the <StepLink step="title">Title step</StepLink>.
+        </p>
       ) : (
         <dl className="grid max-w-prose gap-x-4 gap-y-1 sm:grid-cols-[max-content_1fr]">
           {fields.map((f) => (
