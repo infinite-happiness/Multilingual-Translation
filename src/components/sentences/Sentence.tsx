@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { memo, useRef, useState } from 'react'
 import { TrashIcon } from '../TrashIcon'
 import { CopyIcon } from '../CopyIcon'
 import { EditIcon } from '../EditIcon'
@@ -11,18 +11,18 @@ export interface ExpandedProps {
   translation: string
   completed: boolean
   promptCopied: boolean
-  onTranslationChange: (text: string) => void
+  /** The actions take the position of the sentence in the list, starting at 0, like the store actions, so one function serves every sentence. */
+  onTranslationChange: (index: number, text: string) => void
   /** Called with the new original sentence when its inline edit is saved. */
-  onOriginalChange: (text: string) => void
-  onCompletedChange: (completed: boolean) => void
+  onOriginalChange: (index: number, text: string) => void
+  onCompletedChange: (index: number, completed: boolean) => void
   comment: string
-  onCommentChange: (comment: string) => void
-  onCopyPrompt: () => void
+  onCommentChange: (index: number, comment: string) => void
+  /** Takes the number of the sentence, starting at 1, and its text. */
+  onCopyPrompt: (number: number, text: string) => void
   onWordClick: (word: string) => void
   /** The color of a word of the original sentence, or null when it has none (it is not in the dictionary or has no language). */
   originalTone: (word: string) => Tone | null
-  /** The color of a word inside the translation; only words that are kept untranslated have one. */
-  translationTone: (word: string) => Tone | null
 }
 
 interface Props {
@@ -41,8 +41,7 @@ const iconButton = 'mt-1 shrink-0 rounded p-1.5 text-(--muted) hover:text-(--tex
 const iconSlot = 'size-7 shrink-0'
 const toneColor = (tone: Tone) => ({ color: `var(--tone-${tone})` })
 
-/** A single sentence shown as a badge, the unit the sentence-by-sentence translation works with. */
-export function Sentence({ number, text, expanded, onDelete }: Props) {
+function SentenceView({ number, text, expanded, onDelete }: Props) {
   // The comment field is shown when the sentence has a comment or the comment button was pressed.
   const [commentOpen, setCommentOpen] = useState(!!expanded?.comment)
   // The text in the inline edit field of the original sentence; null while the original is not being edited.
@@ -73,6 +72,8 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
   }
 
   const { translation, completed, comment } = expanded
+  // The position of the sentence in the list, which the actions of `expanded` take.
+  const index = number - 1
   const hasComment = comment.trim() !== ''
   const showComment = commentOpen || hasComment
   // A comment makes the frame and the background reddish, whether or not the sentence is completed.
@@ -81,7 +82,7 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
   // Ends the inline edit when the field loses focus. An empty or unchanged value keeps the sentence as it is.
   const finishEdit = () => {
     const next = (editing ?? '').trim()
-    if (!discardEdit.current && next && next !== text) expanded.onOriginalChange(next)
+    if (!discardEdit.current && next && next !== text) expanded.onOriginalChange(index, next)
     discardEdit.current = false
     setEditing(null)
   }
@@ -141,7 +142,7 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
               rows={1}
               value={translation}
               readOnly={completed}
-              onChange={(e) => expanded.onTranslationChange(e.target.value)}
+              onChange={(e) => expanded.onTranslationChange(index, e.target.value)}
               aria-label={`Translation of sentence ${number}`}
               placeholder="Paste or type the translation"
               className="block min-w-0 flex-1 field-sizing-content resize-none rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--tone-green) outline-none placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)"
@@ -166,7 +167,7 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
           <textarea
             id={`comment-${number}`}
             value={comment}
-            onChange={(e) => expanded.onCommentChange(e.target.value)}
+            onChange={(e) => expanded.onCommentChange(index, e.target.value)}
             rows={2}
             placeholder="Write a comment"
             className="mt-1 block w-full field-sizing-content resize-none rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--text) outline-none placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--tone-red)"
@@ -174,14 +175,14 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={expanded.onCopyPrompt} className={button}>
+        <button type="button" onClick={() => expanded.onCopyPrompt(number, text)} className={button}>
           {expanded.promptCopied ? 'Copied' : 'Copy prompt'}
         </button>
         {showComment ? (
           <button
             type="button"
             onClick={() => {
-              expanded.onCommentChange('')
+              expanded.onCommentChange(index, '')
               setCommentOpen(false)
             }}
             className={button}
@@ -201,14 +202,14 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
           </button>
         )}
         {completed ? (
-          <button type="button" onClick={() => expanded.onCompletedChange(false)} className={button}>
+          <button type="button" onClick={() => expanded.onCompletedChange(index, false)} className={button}>
             Undo complete
           </button>
         ) : (
           <button
             type="button"
             disabled={!translation.trim()}
-            onClick={() => expanded.onCompletedChange(true)}
+            onClick={() => expanded.onCompletedChange(index, true)}
             className="rounded-md bg-(--accent) px-3 py-1.5 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
           >
             Complete
@@ -218,3 +219,16 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
     </div>
   )
 }
+
+// A sentence looks the same when its values and its actions are the same. The actions are shared by all sentences, so editing one sentence
+// leaves the props of the others unchanged and they are not rendered again, which keeps a text with hundreds of sentences fast.
+const sameProps = (before: Props, after: Props) => {
+  if (before.number !== after.number || before.text !== after.text || before.onDelete !== after.onDelete) return false
+  const a = before.expanded
+  const b = after.expanded
+  if (!a || !b) return a === b
+  return (Object.keys(a) as (keyof ExpandedProps)[]).every((key) => a[key] === b[key])
+}
+
+/** A single sentence shown as a badge, the unit the sentence-by-sentence translation works with. */
+export const Sentence = memo(SentenceView, sameProps)

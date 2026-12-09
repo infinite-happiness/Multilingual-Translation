@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
@@ -32,14 +32,15 @@ export function TranslateStep() {
     () => languageTones(draft.sourceLanguages, draft.language, Object.values(dictionary?.words ?? {}).map((w) => w.language)),
     [draft.sourceLanguages, draft.language, dictionary],
   )
-  const untranslated = new Set(draft.sourceLanguages.filter((s) => !s.translate).map((s) => s.name.toLowerCase()))
-  // The color of a word comes from the language of its dictionary entry. Inside a translation only the languages that are
-  // kept untranslated are colored, so the rest of the translation stays green.
-  const toneOf = (word: string, onlyUntranslated: boolean) => {
-    const language = findEntry(dictionary, word)?.language.toLowerCase()
-    if (!language || (onlyUntranslated && !untranslated.has(language))) return null
-    return tones[language] ?? null
-  }
+  // The color of a word comes from the language of its dictionary entry. The function only changes with the dictionary, so the sentences
+  // that are not edited get the same function again and are not rendered again.
+  const originalTone = useCallback(
+    (word: string) => {
+      const language = findEntry(dictionary, word)?.language.toLowerCase()
+      return language ? (tones[language] ?? null) : null
+    },
+    [dictionary, tones],
+  )
   const paragraphs = originalParagraphs(draft.sentences)
   const starts = paragraphStarts(paragraphs)
   const total = draft.sentences.length
@@ -64,15 +65,19 @@ export function TranslateStep() {
     setVisible(passing)
   }
 
-  const copyPrompt = async (n: number, sentence: string) => {
-    if (!draft.language) {
-      setNoLanguage(true)
-      return
-    }
-    if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
-    setCopied(n)
-    window.setTimeout(() => setCopied(null), 2000)
-  }
+  // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
+  const copyPrompt = useCallback(
+    async (n: number, sentence: string) => {
+      if (!draft.language) {
+        setNoLanguage(true)
+        return
+      }
+      if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
+      setCopied(n)
+      window.setTimeout(() => setCopied(null), 2000)
+    },
+    [draft.language, draft.sourceLanguages],
+  )
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
   const continueTranslating = () => {
@@ -157,15 +162,14 @@ export function TranslateStep() {
                         translation: item.translation,
                         completed: item.completed,
                         promptCopied: copied === n,
-                        onTranslationChange: (text) => setTranslation(n - 1, text),
-                        onOriginalChange: (text) => setOriginal(n - 1, text),
-                        onCompletedChange: (value) => setCompleted(n - 1, value),
+                        onTranslationChange: setTranslation,
+                        onOriginalChange: setOriginal,
+                        onCompletedChange: setCompleted,
                         comment: item.comment ?? '',
-                        onCommentChange: (text) => setComment(n - 1, text),
-                        onCopyPrompt: () => copyPrompt(n, sentence),
+                        onCommentChange: setComment,
+                        onCopyPrompt: copyPrompt,
                         onWordClick: setWord,
-                        originalTone: (word) => toneOf(word, false),
-                        translationTone: (word) => toneOf(word, true),
+                        originalTone,
                       }}
                     />
                   </li>
