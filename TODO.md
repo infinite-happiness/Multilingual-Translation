@@ -1,13 +1,17 @@
 # links
+the different steps have references to other steps, and they should be clickable
 title step should be a clickable button to title here: No publishing data was entered. It can be added in the Title step.
 backup step should have a clickable button here to language here: Choose the original language first, then its glossary can be used here.
 in the backup steps, put the original above the translation, so the order makes more sense
 
-# translation order
-the folders and translations need up and down arrows to be able to change their order
+# back button
+browser back button should go back to the last step or scroll button that was visited... so if go to top was clicked, back button should go back to scroll position before that
 
-# mobile button titles
-when hovering the mouse on mobile view in browser i want to see what functions the buttons have with a tooltip, or if possible the builtin browser title tooltip
+# error check step
+keep count of how many sentences have been corrected (by how many how been copied within the tool)
+
+# licence copy button
+add a button so the user can copy the licence
 
 # simple mode
 make simple mode default, an icon in between light dark mode and info
