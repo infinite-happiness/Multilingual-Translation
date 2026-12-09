@@ -18,7 +18,7 @@ export function IntroStep() {
         <p>v{__BUILD_DATE__} alpha</p>
       </div>
       <h2 className="text-2xl font-semibold">MLT - AI Optimized Multilingual Translation</h2>
-      <p>AI can certainly be used for translation, but at the same time there are some pitfalls to avoid, in order to make the translations high quality,</p>
+      <p className="max-w-prose">AI can certainly be used for translation, but at the same time there are some pitfalls to avoid, in order to make the translations high quality,</p>
 
       <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Pitfalls</h3>

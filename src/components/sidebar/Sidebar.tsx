@@ -184,7 +184,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
       <section aria-label="Dictionaries" className="border-t border-(--line) pt-3">
         <h2 className="mb-2 text-sm font-medium text-(--muted)">Dictionaries</h2>
         {dictionaryLanguages.length === 0 ? (
-          <p className="text-sm text-(--muted)">A dictionary is created for every language you translate to (as long as you add words to it).</p>
+          <p className="text-sm text-(--muted)">A dictionary is created for every language you translate to.</p>
         ) : (
           <ul className="max-h-32 space-y-1 overflow-y-auto">
             {dictionaryLanguages.map((language) => (

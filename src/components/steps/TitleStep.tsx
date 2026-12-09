@@ -44,7 +44,7 @@ export function TitleStep() {
   return (
     <div onBlur={saveOnLeave} className="space-y-6">
       <div className="space-y-3">
-        <label className="block text-sm text-(--muted)" htmlFor="title">
+        <label className="block max-w-prose text-sm text-(--muted)" htmlFor="title">
           Name this translation, for example chapter or discourse name
         </label>
         <input
@@ -56,7 +56,7 @@ export function TitleStep() {
           className={field}
         />
         {taken && (
-          <p role="alert" className="text-sm text-(--tone-red)">
+          <p role="alert" className="max-w-prose text-sm text-(--tone-red)">
             {draft.folder ? `The folder “${draft.folder}” already has a translation with this title.` : 'A translation that is not in a folder already has this title.'}
           </p>
         )}

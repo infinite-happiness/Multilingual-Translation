@@ -34,7 +34,7 @@ export function TranslateStep() {
   )
   const untranslated = new Set(draft.sourceLanguages.filter((s) => !s.translate).map((s) => s.name.toLowerCase()))
   // The color of a word comes from the language of its dictionary entry. Inside a translation only the languages that are
-  // kept untranslated are colored, so the rest of the translation stays blue.
+  // kept untranslated are colored, so the rest of the translation stays green.
   const toneOf = (word: string, onlyUntranslated: boolean) => {
     const language = findEntry(dictionary, word)?.language.toLowerCase()
     if (!language || (onlyUntranslated && !untranslated.has(language))) return null

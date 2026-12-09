@@ -77,13 +77,13 @@ export function FinalTextStep() {
         />
       </StepActions>
       {missing > 0 && (
-        <p className="text-sm text-(--muted)">
+        <p className="max-w-prose text-sm text-(--muted)">
           {missing} {missing === 1 ? 'sentence has' : 'sentences have'} no translation yet and {missing === 1 ? 'is' : 'are'} left out.
         </p>
       )}
 
       {paragraphs.length === 0 ? (
-        <p className="text-(--muted)">The translation will appear here as soon as sentences are translated.</p>
+        <p className="max-w-prose text-(--muted)">The translation will appear here as soon as sentences are translated.</p>
       ) : (
         <div className="max-w-prose space-y-4 leading-relaxed">
           <div className="text-sm text-(--muted)">

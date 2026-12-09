@@ -50,7 +50,7 @@ export function LanguageStep() {
   return (
     <div className="space-y-6">
       <section className="space-y-3">
-        <label className="block text-sm text-(--muted)" htmlFor="lang">
+        <label className="block max-w-prose text-sm text-(--muted)" htmlFor="lang">
           Target language: the language to translate into
         </label>
         <input id="lang" value={target} onChange={(e) => setTarget(e.target.value)} className={field} />
@@ -80,7 +80,7 @@ export function LanguageStep() {
       </section>
 
       <section className="space-y-3">
-        <label className="block text-sm text-(--muted)" htmlFor="source-lang">
+        <label className="block max-w-prose text-sm text-(--muted)" htmlFor="source-lang">
           Source languages: the languages used in the text. Tick the ones to translate, and untick the others. If you're translating from English and Sanskrit, add English and Sanskrit. If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is set to <strong>translate</strong> and Sanskrit is set to <strong>don't translate</strong>.
         </label>
         <div className="flex gap-2">
@@ -101,7 +101,7 @@ export function LanguageStep() {
             Add
           </button>
         </div>
-        <p id="source-hint" className="text-sm text-(--muted)">
+        <p id="source-hint" className="max-w-prose text-sm text-(--muted)">
           Press Enter to add a language.
         </p>
         {sources.length > 0 && (

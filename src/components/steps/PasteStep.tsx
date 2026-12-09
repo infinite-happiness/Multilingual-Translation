@@ -65,7 +65,7 @@ export function PasteStep() {
           Paste normal text
         </label>
         <p className="max-w-prose leading-relaxed text-(--muted)">
-          Paste normal text here (from a PDF, website, text document, et.c.). Do not paste spreadsheet data here.
+          Paste normal text here (from a PDF, website, text document, etc.). Do not paste spreadsheet data here.
         </p>
         <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => saveText(text)} rows={4} className={field} />
 
@@ -80,7 +80,7 @@ export function PasteStep() {
         </p>
         {hasTranslations && (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-(--muted)">A translation already exists for this text. Delete it to paste a new one:</p>
+            <p className="max-w-prose text-sm text-(--muted)">A translation already exists for this text. Delete it to paste a new one:</p>
             <button type="button" onClick={() => setClearing(true)} className={secondary}>
               Delete existing translations
             </button>
@@ -96,7 +96,7 @@ export function PasteStep() {
           className={`${field} placeholder:text-(--muted) placeholder:opacity-60 disabled:opacity-40`}
         />
         {match && (
-          <div className="space-y-1 text-sm">
+          <div className="max-w-prose space-y-1 text-sm">
             {importCount === 0 ? (
               <p className="text-(--tone-red)">
                 {target.length === 0
@@ -179,13 +179,13 @@ export function PasteStep() {
             {sentenceCount === 0 ? (
               <p className="text-sm text-(--tone-red)">No sentences found in the pasted data.</p>
             ) : (
-              <p className="text-sm text-(--muted)">
+              <p className="max-w-prose text-sm text-(--muted)">
                 {`${sentenceCount} ${sentenceCount === 1 ? 'sentence' : 'sentences'} in ${paragraphCount} ${paragraphCount === 1 ? 'paragraph' : 'paragraphs'
                   }${translationCount > 0 ? `, ${translationCount} with a translation` : ''}${commentCount > 0 ? `, ${commentCount} with a comment` : ''}${completedCount > 0 ? `, ${completedCount} completed` : ''}.`}
               </p>
             )}
             {sentenceCount > 0 && pasted.columns > 4 && (
-              <p className="text-sm text-(--tone-orange)">
+              <p className="max-w-prose text-sm text-(--tone-orange)">
                 More than four columns were pasted. Only the first four are used: the original, translation, comment and completed.
               </p>
             )}

@@ -18,7 +18,7 @@ const VOICES = [
 /** Prompts that tell Gemini TTS how to read the translation; the text gets " in <language>" for the translation's target language. */
 const PROMPTS = [
   {
-    id: 'narrator',
+    id: 'calm',
     title: 'Calm',
     text: (inLanguage: string) =>
       `Read ${inLanguage}, soothing, calming and relaxed.`,

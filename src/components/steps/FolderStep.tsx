@@ -36,7 +36,7 @@ export function FolderStep() {
 
   return (
     <div className="space-y-3">
-      <label className="block text-sm text-(--muted)" htmlFor="folder">
+      <label className="block max-w-prose text-sm text-(--muted)" htmlFor="folder">
         A folder is for example the book name if you're translating a chapter or discourse. Create a new folder, click an existing one, or click <strong>No folder</strong>.
       </label>
       <div className="flex gap-2">
@@ -63,7 +63,7 @@ export function FolderStep() {
         </button>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-(--tone-red)">
+        <p role="alert" className="max-w-prose text-sm text-(--tone-red)">
           {error}
         </p>
       )}
