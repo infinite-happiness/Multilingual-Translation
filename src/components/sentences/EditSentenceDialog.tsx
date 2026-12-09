@@ -46,7 +46,7 @@ function EditForm({ sentence, onSave, onClose }: Omit<Props, 'index' | 'sentence
         </label>
         <label className="block text-sm text-(--muted)">
           Translation
-          <input type="text" autoFocus value={translation} onChange={(e) => setTranslation(e.target.value)} onKeyDown={saveOnEnter} className={`${field} text-(--blue)`} />
+          <input type="text" autoFocus value={translation} onChange={(e) => setTranslation(e.target.value)} onKeyDown={saveOnEnter} className={`${field} text-(--tone-green)`} />
         </label>
         <label className="block text-sm text-(--muted)">
           Comment

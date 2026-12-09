@@ -4,7 +4,7 @@ import { EditIcon } from '../EditIcon'
 import type { FinalSentenceData } from '../../features/translation/finalText'
 
 /** The colour of a sentence that is not completed yet. */
-export const notCompletedStyle = 'text-(--blue)'
+export const notCompletedStyle = 'text-(--tone-green)'
 /** The subtle dotted underline of a sentence that has a comment. */
 export const commentStyle = 'underline decoration-dotted decoration-1 decoration-(--tone-red)/70 underline-offset-4'
 

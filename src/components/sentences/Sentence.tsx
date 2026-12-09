@@ -140,7 +140,7 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
           </div>
           <div className="flex items-start gap-1">
             <div className="grid min-w-0 flex-1">
-              <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--blue)`}>
+              <div aria-hidden className={`${fieldLayer} pointer-events-none border-transparent bg-(--bg) text-(--tone-green)`}>
                 {splitWords(translation).map((piece, i) => {
                   const tone = piece.word ? expanded.translationTone(piece.text) : null
                   return tone ? (
@@ -162,7 +162,7 @@ export function Sentence({ number, text, expanded, onDelete }: Props) {
                 onChange={(e) => expanded.onTranslationChange(e.target.value)}
                 aria-label={`Translation of sentence ${number}`}
                 placeholder="Paste or type the translation"
-                className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--blue) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
+                className={`${fieldLayer} resize-none overflow-hidden border-(--line) bg-transparent text-transparent caret-(--tone-green) outline-none selection:bg-(--accent)/30 placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)`}
               />
             </div>
             <span className={iconSlot} aria-hidden />

@@ -62,14 +62,14 @@ export function FinalTextStep() {
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
       <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={done} />}>
         <BarButton
-          variant="primary"
+          variant="step"
           label={label('text', `Copy ${translationName(draft.language)} text`)}
           icon={label('text', '') === 'Copied' ? <CheckIcon /> : <DuplicateIcon />}
           disabled={paragraphs.length === 0}
           onClick={() => copy('text', paragraphs.join('\n\n'))}
         />
         <BarButton
-          variant="primary"
+          variant="step"
           label={label('original', `Copy ${originalName(draft.sourceLanguages)} text`)}
           icon={label('original', '') === 'Copied' ? <CheckIcon /> : <FileTextIcon />}
           disabled={sentences.length === 0}

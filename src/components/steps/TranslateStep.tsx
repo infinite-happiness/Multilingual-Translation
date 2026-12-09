@@ -110,7 +110,7 @@ export function TranslateStep() {
           allCompleted ? (
             <BarButton variant="primary" label="Done - Translation Complete" icon={<CheckIcon />} onClick={finish} />
           ) : (
-            <BarButton label="Continue translating" icon={<PlayIcon />} onClick={continueTranslating} disabled={!nextToTranslate} />
+            <BarButton variant="step" label="Continue translating" icon={<PlayIcon />} onClick={continueTranslating} disabled={!nextToTranslate} />
           )
         }
       >
@@ -122,7 +122,7 @@ export function TranslateStep() {
           aria-label="Search the original sentences, the translations and the comments"
           className="min-w-40 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-sm outline-none focus:border-(--accent) [&::-webkit-search-cancel-button]:cursor-pointer"
         />
-        <BarButton label="Only sentences with comments" icon={<CommentIcon />} pressed={commentsOnly} onClick={() => applyFilter(query, !commentsOnly)} />
+        <BarButton variant="step" label="Only sentences with comments" icon={<CommentIcon />} pressed={commentsOnly} onClick={() => applyFilter(query, !commentsOnly)} />
       </StepActions>
 
       <div>

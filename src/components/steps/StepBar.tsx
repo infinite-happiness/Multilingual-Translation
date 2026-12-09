@@ -40,7 +40,8 @@ interface BarButtonProps {
   icon: ReactNode
   onClick: () => void
   disabled?: boolean
-  variant?: 'primary' | 'secondary'
+  /** `primary` completes or accepts; `step` is for a button that belongs to the step itself; `secondary` is the default look. */
+  variant?: 'primary' | 'step' | 'secondary'
   /** For a toggle button: whether it is switched on, which is shown in red. Leave out for a plain button. */
   pressed?: boolean
 }
@@ -52,7 +53,9 @@ export function BarButton({ label, icon, onClick, disabled, variant = 'secondary
       ? 'bg-(--accent) font-medium text-(--accent-ink)'
       : pressed
         ? 'border border-(--tone-red) bg-(--tone-red)/15'
-        : 'border border-(--line) hover:border-(--muted)'
+        : variant === 'step'
+          ? 'border border-(--tone-green) bg-(--tone-green)/15 hover:bg-(--tone-green)/25'
+          : 'border border-(--line) hover:border-(--muted)'
   return (
     <button
       type="button"

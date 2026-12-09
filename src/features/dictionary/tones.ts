@@ -1,9 +1,9 @@
 import type { SourceLanguage } from '../../store/useStore'
 
 /** The names of the word colors; each one is a theme color `--tone-<name>` in index.css. */
-export type Tone = 'yellow' | 'orange' | 'green' | 'pink' | 'purple' | 'red' | 'teal'
+export type Tone = 'yellow' | 'orange' | 'green' | 'blue' | 'pink' | 'purple' | 'red' | 'teal'
 
-const OTHER_TONES: Tone[] = ['green', 'pink', 'purple', 'red', 'teal']
+const OTHER_TONES: Tone[] = ['blue', 'pink', 'purple', 'red', 'teal']
 
 /**
  * Gives every language its own color, keyed by the lower-case language name: the first translated-from source language is

@@ -10,7 +10,7 @@
   --muted: #8c90a3;
   --accent: #e0a23b;
   --accent-ink: #1a1405;
-  /* Word colors: one per language, and blue for translations. */
+  /* Word colors: one per language. Green is not one of them, because it is the color of translations. */
   --tone-yellow: #e8c547;
   --tone-orange: #f0883e;
   --tone-green: #5fcf80;
@@ -18,7 +18,7 @@
   --tone-purple: #b497f0;
   --tone-red: #ef6b6b;
   --tone-teal: #4cc9c0;
-  --blue: #6cb0f6;
+  --tone-blue: #6cb0f6;
   color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -40,7 +40,7 @@
   --tone-purple: #6d46c4;
   --tone-red: #c22f2f;
   --tone-teal: #0f7c76;
-  --blue: #1d62b8;
+  --tone-blue: #1d62b8;
   color-scheme: light;
 }
 html, body, #root { height: 100%; }
