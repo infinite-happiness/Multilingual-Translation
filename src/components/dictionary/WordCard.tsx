@@ -1,6 +1,15 @@
 import { displayWord, type DictWord } from '../../features/dictionary/types'
 import { TrashIcon } from '../TrashIcon'
 
+/** Which of the optional columns are shown. */
+export interface VisibleColumns {
+  language: boolean
+  translations: boolean
+  example: boolean
+  /** The custom fields that are shown, in column order. */
+  fields: string[]
+}
+
 interface Props {
   entry: DictWord
   /** Words that are linked to this entry and show it. */
@@ -9,6 +18,8 @@ interface Props {
   onOpen: () => void
   /** Asks to delete this word from the dictionary. */
   onDelete: () => void
+  /** The columns that are not hidden. */
+  visible: VisibleColumns
 }
 
 /**
@@ -23,10 +34,11 @@ const numberedList = (values: string[]) =>
     .join(' · ')
 
 /**
- * Read-only one-line view of a dictionary entry: word, language, translations in priority order and their examples.
+ * Read-only one-line view of a dictionary entry: word, language, translations in priority order, their examples and the custom fields.
  * From the md breakpoint up the columns share the row and truncate; on narrow screens they stack and wrap instead.
+ * The column widths come from the --word-columns variable that the dictionary view sets, so the header row lines up with the rows.
  */
-export function WordCard({ entry, aliases, onOpen, onDelete }: Props) {
+export function WordCard({ entry, aliases, onOpen, onDelete, visible }: Props) {
   const translations = numberedList(entry.translations.map((t) => t.text))
   const examples = numberedList(entry.translations.map((t) => t.example))
 
@@ -36,7 +48,7 @@ export function WordCard({ entry, aliases, onOpen, onDelete }: Props) {
     // The right padding keeps the text clear of the delete button.
     <article
       onClick={() => !window.getSelection()?.toString() && onOpen()}
-      className="group relative grid cursor-pointer gap-x-4 gap-y-0.5 rounded-md border border-(--line) bg-(--surface) py-1.5 pr-11 pl-3 hover:border-(--muted) md:grid-cols-[minmax(8rem,1fr)_auto_minmax(0,2fr)_minmax(0,2fr)] md:items-center"
+      className="group relative grid cursor-pointer gap-x-4 gap-y-0.5 rounded-md border border-(--line) bg-(--surface) py-1.5 pr-11 pl-3 hover:border-(--muted) md:grid-cols-(--word-columns) md:items-center"
     >
       <button
         type="button"
@@ -62,20 +74,41 @@ export function WordCard({ entry, aliases, onOpen, onDelete }: Props) {
         </button>
       </h2>
 
-      {/* The cell stays in the row when empty, so the columns of all rows line up; on narrow screens an empty cell is hidden. */}
-      <div className="empty:hidden md:empty:block">
-        {entry.language && (
-          <span className="inline-block max-w-32 truncate rounded-full border border-(--line) px-2 py-0.5 align-middle text-xs text-(--muted)">{entry.language}</span>
-        )}
-      </div>
+      {/* A cell stays in the row when empty, so the columns of all rows line up; on narrow screens an empty cell is hidden. */}
+      {visible.language && (
+        <div className="empty:hidden md:empty:block">
+          {entry.language && (
+            <span className="inline-block max-w-full truncate rounded-full border border-(--line) px-2 py-0.5 align-middle text-xs text-(--muted)">{entry.language}</span>
+          )}
+        </div>
+      )}
 
-      <p title={translations} className="min-w-0 break-words text-sm md:truncate">
-        {translations || <span className="text-(--muted)">No translations yet.</span>}
-      </p>
+      {visible.translations && (
+        <p title={translations} className="min-w-0 break-words text-sm md:truncate">
+          {translations || <span className="text-(--muted)">No translations yet.</span>}
+        </p>
+      )}
 
-      <p title={examples} className="min-w-0 break-words text-sm text-(--muted) empty:hidden md:truncate md:empty:block">
-        {examples}
-      </p>
+      {visible.example && (
+        <p title={examples} className="min-w-0 break-words text-sm text-(--muted) empty:hidden md:truncate md:empty:block">
+          {examples}
+        </p>
+      )}
+
+      {visible.fields.map((field) => {
+        const value = (entry.custom[field] ?? '').trim()
+        return (
+          <p key={field} title={value ? `${field}: ${value}` : undefined} className="min-w-0 break-words text-sm text-(--muted) empty:hidden md:truncate md:empty:block">
+            {/* Stacked on narrow screens there is no header row, so the field name goes in front of the value. */}
+            {value && (
+              <>
+                <span className="md:hidden">{field}: </span>
+                {value}
+              </>
+            )}
+          </p>
+        )
+      })}
     </article>
   )
 }

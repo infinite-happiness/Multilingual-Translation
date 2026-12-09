@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useStore } from '../../store/useStore'
 import { entryMatches } from '../../features/dictionary/search'
 import { aliasesOf, displayWord, wordKey, type DictWord } from '../../features/dictionary/types'
@@ -26,6 +26,8 @@ export function DictionaryView({ language, onBack }: Props) {
   const [wordToDelete, setWordToDelete] = useState<DictWord | null>(null)
   // Languages whose words are hidden. Keeping the hidden ones, not the shown ones, means a language that appears later is shown right away.
   const [hiddenLanguages, setHiddenLanguages] = useState<Set<string>>(() => new Set())
+  // Keys of the hidden columns, see `columns` below.
+  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set())
   const deleteDictionary = useStore((s) => s.deleteDictionary)
   const deleteWord = useStore((s) => s.deleteWord)
 
@@ -51,10 +53,35 @@ export function DictionaryView({ language, onBack }: Props) {
       return next
     })
   }
+  const setColumnHidden = (key: string, hidden: boolean) =>
+    setHiddenColumns((current) => {
+      const next = new Set(current)
+      if (hidden) next.add(key)
+      else next.delete(key)
+      return next
+    })
+  // The columns after the word, in display order. A custom field's key has a prefix so it cannot clash with the fixed columns.
+  const fields = dictionary?.fields ?? []
+  const columns = [
+    { key: 'language', label: 'Language', width: '6rem' },
+    { key: 'translations', label: 'Translations', width: 'minmax(0,2fr)' },
+    { key: 'example', label: 'Example', width: 'minmax(0,2fr)' },
+    ...fields.map((field) => ({ key: `field:${field}`, label: field, width: 'minmax(0,1fr)' })),
+  ]
+  const shownColumns = columns.filter((column) => !hiddenColumns.has(column.key))
+  const hiddenColumnList = columns.filter((column) => hiddenColumns.has(column.key))
+  // One grid template for the header row and every word row, so their columns line up.
+  const gridColumns = ['minmax(8rem,1fr)', ...shownColumns.map((column) => column.width)].join(' ')
+  const visibleColumns = {
+    language: !hiddenColumns.has('language'),
+    translations: !hiddenColumns.has('translations'),
+    example: !hiddenColumns.has('example'),
+    fields: fields.filter((field) => !hiddenColumns.has(`field:${field}`)),
+  }
   const linkedToDeleted = wordToDelete ? aliasesOf(dictionary, wordToDelete) : []
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto max-w-5xl" style={{ '--word-columns': gridColumns } as CSSProperties}>
       {/* Stays in view so the search field is reachable while scrolling a long dictionary. */}
       <div className="sticky top-0 z-10 space-y-3 bg-(--bg) pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -115,6 +142,40 @@ export function DictionaryView({ language, onBack }: Props) {
             })}
           </div>
         )}
+        {/* Hidden columns can be brought back from here. */}
+        {hiddenColumnList.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="text-(--muted)">Hidden columns:</span>
+            {hiddenColumnList.map((column) => (
+              <button
+                key={column.key}
+                type="button"
+                onClick={() => setColumnHidden(column.key, false)}
+                title={`Show the ${column.label} column`}
+                className="rounded-full border border-(--line) px-3 py-0.5 text-(--muted) hover:border-(--accent) hover:text-(--accent)"
+              >
+                + {column.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {/* Only on wide screens, where the cells share a row. The padding and the transparent border match the word rows below so the columns line up. */}
+        {shown.length > 0 && (
+          <div className="hidden gap-x-4 border border-transparent pr-11 pl-3 text-xs font-medium text-(--muted) md:grid md:grid-cols-(--word-columns)">
+            <span>Word</span>
+            {shownColumns.map((column) => (
+              <button
+                key={column.key}
+                type="button"
+                onClick={() => setColumnHidden(column.key, true)}
+                title={`Hide the ${column.label} column`}
+                className="min-w-0 truncate rounded-sm text-left hover:text-(--accent) focus-visible:outline-2 focus-visible:outline-(--accent)"
+              >
+                {column.label}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {words.length === 0 ? (
@@ -124,7 +185,7 @@ export function DictionaryView({ language, onBack }: Props) {
       ) : (
         <div className="mt-3 space-y-1.5">
           {shown.map((entry) => (
-            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} />
+            <WordCard key={entry.word.toLowerCase()} entry={entry} aliases={aliasesOf(dictionary, entry)} onOpen={() => setOpenWord(entry.word)} onDelete={() => setWordToDelete(entry)} visible={visibleColumns} />
           ))}
         </div>
       )}
