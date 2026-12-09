@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore'
 import { STEPS, type StepKey } from '../features/translation/steps'
 import { Sidebar } from '../components/sidebar/Sidebar'
@@ -21,6 +21,7 @@ import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
 import { scrollToStart } from '../lib/scroll'
+import { useViewHistory, type View } from '../lib/useViewHistory'
 
 // Steps without an entry here are shown as locked until they are built.
 const BODIES: Partial<Record<StepKey, ReactNode>> = {
@@ -38,13 +39,15 @@ const BODIES: Partial<Record<StepKey, ReactNode>> = {
 }
 
 export function App() {
-  const { theme, draft, history, folders, dictionaries, openStep, setFocus } = useStore()
+  const { theme, draft, history, folders, dictionaries, openStep, openEntry, setFocus } = useStore()
   // Language of the dictionary shown instead of the translation steps, if any.
   const [dictionaryLanguage, setDictionaryLanguage] = useState<string | null>(null)
   // Whether the sidebar drawer is open; it only is a drawer on small screens.
   const [sidebarOpen, setSidebarOpen] = useState(false)
   // Where the current step shows its bar, above the scrolling area.
   const [barHost, setBarHost] = useState<HTMLElement | null>(null)
+  // The scrolling area, whose scroll position goes into the browser history.
+  const mainRef = useRef<HTMLElement>(null)
 
   // The theme class lives on <html> so the CSS variables apply to the whole page.
   useEffect(() => {
@@ -103,6 +106,27 @@ export function App() {
   const currentKey = [...draft.open].reverse().find(isAvailable) ?? overviewSteps.find((s) => s.status === 'active')?.key ?? 'intro'
   const current = overviewSteps.find((s) => s.key === currentKey)!
 
+  // Shows a view from the browser history. Returns false when the view is gone, because the translation it belongs to was deleted.
+  const showView = (target: View): boolean => {
+    if (target.kind === 'dictionary') {
+      setDictionaryLanguage(target.language)
+      return true
+    }
+    if (target.translation !== draft.id) {
+      const entry = history.find((h) => h.id === target.translation)
+      if (!entry) return false
+      openEntry(entry)
+      openStep(target.step)
+    } else if (target.step !== currentKey) {
+      openStep(target.step)
+    }
+    setDictionaryLanguage(null)
+    return true
+  }
+
+  const view: View = dictionaryLanguage ? { kind: 'dictionary', language: dictionaryLanguage } : { kind: 'step', translation: draft.id, step: currentKey }
+  const jump = useViewHistory({ view, scroller: mainRef, show: showView })
+
   // Shows the step `to` and, once it has rendered, scrolls to its start.
   const switchTo = (to: StepKey) => {
     openStep(to)
@@ -144,7 +168,7 @@ export function App() {
       />
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div ref={setBarHost} className="max-md:absolute max-md:top-0 max-md:right-0 max-md:left-11 max-md:z-[25]" />
-      <main className="min-h-0 min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
+      <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
         {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
         <div className="flex min-h-full flex-col p-4 pt-16 md:p-8">
           <SaveStatus />
@@ -162,6 +186,7 @@ export function App() {
                   status={current.status}
                   steps={overviewSteps}
                   onSwitch={switchTo}
+                  onJump={jump}
                   barHost={barHost}
                 >
                   {BODIES[current.key]}

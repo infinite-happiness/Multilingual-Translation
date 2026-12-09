@@ -18,13 +18,15 @@ interface Props {
   steps: ChooserStep[]
   /** Called when the overview picks another step; the card itself deals with a pick of its own step. */
   onSwitch: (to: StepKey) => void
+  /** Called right before the page jumps to the top or to the bottom of the step, so the browser history can keep the position the jump started from. */
+  onJump: (toTop: boolean) => void
   /** The element above the scrolling area that the bar of the step is shown in; null until it has rendered. */
   barHost: HTMLElement | null
   children?: ReactNode
 }
 
 /** The step being worked on, with its bar at the top of the page. */
-export function StepCard({ stepKey, n, title, status, steps, onSwitch, barHost, children }: Props) {
+export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, barHost, children }: Props) {
   const card = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const bottom = useRef<HTMLDivElement>(null)
@@ -51,8 +53,16 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, barHost, 
     }
   }, [])
 
-  const goTop = () => card.current && scrollToStart(card.current)
-  const goBottom = () => bottom.current && scrollIntoView(bottom.current, 'end')
+  const goTop = () => {
+    if (!card.current) return
+    onJump(true)
+    scrollToStart(card.current)
+  }
+  const goBottom = () => {
+    if (!bottom.current) return
+    onJump(false)
+    scrollIntoView(bottom.current, 'end')
+  }
 
   // The overview hangs from the button that was clicked: the title on large screens, an icon on small ones.
   const toggleOverview = (e: MouseEvent<HTMLElement>) => {
