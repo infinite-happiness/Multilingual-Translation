@@ -134,7 +134,7 @@ export function AudiobookStep() {
                 </li>
               ))}
             </ul>
-            <p className="max-w-prose text-sm text-(--muted)">Listen to the samples in AI Studio and pick the voice you like best.</p>
+            <p className="max-w-prose text-sm leading-relaxed text-(--muted)">Listen to the samples in AI Studio and pick the voice you like best.</p>
           </div>
         </div>
       </section>

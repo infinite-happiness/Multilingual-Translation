@@ -64,7 +64,7 @@ export function PasteStep() {
         <label htmlFor="text" className="block font-medium">
           Paste normal text
         </label>
-        <p className="max-w-prose leading-relaxed text-(--muted)">
+        <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
           Paste normal text here (from a PDF, website, text document, etc.). Do not paste spreadsheet data here.
         </p>
         <textarea id="text" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => saveText(text)} rows={4} className={field} />

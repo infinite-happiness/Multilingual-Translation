@@ -33,7 +33,7 @@ export function ErrorCheckStep() {
       <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
         Copy the prompt below and paste it to an AI. Since there may be a limit to how much text your AI accepts, you can split it up with the buttons below.
       </p>
-      <p className="max-w-prose text-sm text-(--muted)">
+      <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
         {lines.length} translated {lines.length === 1 ? 'sentence' : 'sentences'} will be included, in {parts.length} {parts.length === 1 ? 'prompt' : 'prompts'}.
       </p>
       <div role="group" aria-label="Sentences per prompt" className="flex flex-wrap items-center gap-2">

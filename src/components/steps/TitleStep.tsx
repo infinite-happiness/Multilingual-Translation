@@ -44,11 +44,15 @@ export function TitleStep() {
   return (
     <div onBlur={saveOnLeave} className="space-y-6">
       <div className="space-y-3">
-        <label className="block max-w-prose text-sm text-(--muted)" htmlFor="title">
-          Name this translation, for example chapter or discourse name
+        <label className="block font-medium" htmlFor="title">
+          Title
         </label>
+        <p id="title-description" className="max-w-prose text-sm leading-relaxed text-(--muted)">
+          Name this translation, for example chapter or discourse name
+        </p>
         <input
           id="title"
+          aria-describedby="title-description"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && submit()}

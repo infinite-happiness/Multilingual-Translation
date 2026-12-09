@@ -77,7 +77,7 @@ export function FinalTextStep() {
         />
       </StepActions>
       {missing > 0 && (
-        <p className="max-w-prose text-sm text-(--muted)">
+        <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
           {missing} {missing === 1 ? 'sentence has' : 'sentences have'} no translation yet and {missing === 1 ? 'is' : 'are'} left out.
         </p>
       )}

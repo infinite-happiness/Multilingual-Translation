@@ -98,7 +98,7 @@ export function TranslateStep() {
 
   return (
     <div id="translate-step" className="space-y-4">
-      <p className="text-sm text-(--muted)">
+      <p className="text-sm leading-relaxed text-(--muted)">
         {completed} of {total} {total === 1 ? 'sentence' : 'sentences'} completed.
         {visible && ` ${visible.size} of ${total} shown.`}
       </p>
@@ -136,7 +136,7 @@ export function TranslateStep() {
           <li>If you want to use less AI (and save credits), only <strong>Copy prompt</strong> for the first sentence in a session. For the next sentence you only need to paste the sentence of the original language, and AI will usually figure out what to do.</li>
         </ul>
 
-        {visible?.size === 0 && <p className="text-sm text-(--muted)">No sentences match the filters.</p>}
+        {visible?.size === 0 && <p className="text-sm leading-relaxed text-(--muted)">No sentences match the filters.</p>}
 
         {paragraphs.map((paragraph, i) => {
           // A paragraph without any sentence that passes the filters is left out.

@@ -43,10 +43,10 @@ export function SentencesStep() {
 
   return (
     <div className="space-y-4">
-      <p className="max-w-prose text-sm text-(--muted)">
+      <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
         This step is for checking that the text was split correctly. Each sentence should have its own number.
       </p>
-      <p className="max-w-prose text-sm text-(--muted)">
+      <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
         {count} {count === 1 ? 'sentence' : 'sentences'} in {paragraphs.length}{' '}
         {paragraphs.length === 1 ? 'paragraph' : 'paragraphs'}.
       </p>

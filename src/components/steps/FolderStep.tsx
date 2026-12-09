@@ -36,12 +36,16 @@ export function FolderStep() {
 
   return (
     <div className="space-y-3">
-      <label className="block max-w-prose text-sm text-(--muted)" htmlFor="folder">
-        A folder is for example the book name if you're translating a chapter or discourse. Create a new folder, click an existing one, or click <strong>No folder</strong>.
+      <label className="block font-medium" htmlFor="folder">
+        Folder
       </label>
+      <p id="folder-description" className="max-w-prose text-sm leading-relaxed text-(--muted)">
+        A folder is for example the book name if you're translating a chapter or discourse. Create a new folder, click an existing one, or click <strong>No folder</strong>.
+      </p>
       <div className="flex gap-2">
         <input
           id="folder"
+          aria-describedby="folder-description"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && create()}
