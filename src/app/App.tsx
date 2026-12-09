@@ -48,6 +48,8 @@ export function App() {
   const [barHost, setBarHost] = useState<HTMLElement | null>(null)
   // The scrolling area, whose scroll position goes into the browser history.
   const mainRef = useRef<HTMLElement>(null)
+  // Where the page was when the dictionary was opened from a step, so that "Back to translation" can return to it.
+  const stepPlace = useRef<{ translation: string; scroll: number; focus: typeof draft.focus } | null>(null)
 
   // The theme class lives on <html> so the CSS variables apply to the whole page.
   useEffect(() => {
@@ -127,6 +129,27 @@ export function App() {
   const view: View = dictionaryLanguage ? { kind: 'dictionary', language: dictionaryLanguage } : { kind: 'step', translation: draft.id, step: currentKey }
   const jump = useViewHistory({ view, scroller: mainRef, show: showView })
 
+  // Opens a dictionary. Moving from one dictionary to another keeps the place of the step that was left first.
+  const openDictionary = (language: string) => {
+    if (!dictionaryLanguage) stepPlace.current = { translation: draft.id, scroll: mainRef.current?.scrollTop ?? 0, focus: draft.focus }
+    setDictionaryLanguage(language)
+  }
+
+  // Leaves the dictionary for the step it was opened from, with the scroll position and the focused field it had.
+  const backToTranslation = () => {
+    const place = stepPlace.current
+    stepPlace.current = null
+    setDictionaryLanguage(null)
+    if (!place) return
+    // The step is drawn again from scratch, so its place is restored once it has rendered. The field is focused without scrolling, then the scroll position is set.
+    // The translation is read again here, because another one may have been opened in the meantime.
+    requestAnimationFrame(() => {
+      if (useStore.getState().draft.id !== place.translation) return
+      if (place.focus) document.getElementById(place.focus)?.focus({ preventScroll: true })
+      if (mainRef.current) mainRef.current.scrollTop = place.scroll
+    })
+  }
+
   // Shows the step `to` and, once it has rendered, scrolls to its start.
   const switchTo = (to: StepKey) => {
     openStep(to)
@@ -158,7 +181,7 @@ export function App() {
         open={sidebarOpen}
         dictionary={dictionaryLanguage}
         onOpenDictionary={(language) => {
-          setDictionaryLanguage(language)
+          openDictionary(language)
           setSidebarOpen(false)
         }}
         onLeaveDictionary={() => {
@@ -175,7 +198,7 @@ export function App() {
           <div className="flex-1">
             {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
             {dictionaryLanguage ? (
-              <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={() => setDictionaryLanguage(null)} />
+              <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={backToTranslation} />
             ) : (
               <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl">
                 <StepCard
