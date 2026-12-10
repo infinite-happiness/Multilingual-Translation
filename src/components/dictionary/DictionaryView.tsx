@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
+import { useScrollEdges } from '../../lib/useScrollEdges'
 import { useStore } from '../../store/useStore'
 import { entryMatches } from '../../features/dictionary/search'
 import { aliasesOf, displayWord, wordKey, type DictWord } from '../../features/dictionary/types'
@@ -8,7 +9,8 @@ import { DictionaryImportDialog } from './DictionaryImportDialog'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { DictionaryCopyButton } from '../sheets/DictionaryCopyButton'
 import { DictionarySaveButton } from '../sheets/DictionarySaveButton'
-import { fieldClass, secondaryButton } from './styles'
+import { fieldClass, greenButton, secondaryButton } from './styles'
+import { ScrollArrows } from './ScrollArrows'
 
 /** A small cross that marks a column header as something to click away. */
 const CloseIcon = () => (
@@ -39,6 +41,9 @@ export function DictionaryView({ language, onBack }: Props) {
   const [fullText, setFullText] = useState(true)
   const deleteDictionary = useStore((s) => s.deleteDictionary)
   const deleteWord = useStore((s) => s.deleteWord)
+  // Whether there are words above or below the visible part, which the lines and the arrows show.
+  const root = useRef<HTMLDivElement>(null)
+  const edges = useScrollEdges(root)
 
   const words = Object.values(dictionary?.words ?? {}).sort((a, b) => displayWord(a).localeCompare(displayWord(b)))
   // The languages the words are in, with the words that have no language (shown as "(none)") last.
@@ -90,9 +95,9 @@ export function DictionaryView({ language, onBack }: Props) {
   const linkedToDeleted = wordToDelete ? aliasesOf(dictionary, wordToDelete) : []
 
   return (
-    <div className="mx-auto max-w-5xl" style={{ '--word-columns': gridColumns } as CSSProperties}>
-      {/* Stays in view so the search field is reachable while scrolling a long dictionary. */}
-      <div className="sticky top-0 z-10 space-y-3 bg-(--bg) pb-3">
+    <div ref={root} className="mx-auto max-w-5xl" style={{ '--word-columns': gridColumns } as CSSProperties}>
+      {/* Stays in view so the search field is reachable while scrolling a long dictionary. Its bottom border is the line that shows there are words above. */}
+      <div className={`sticky top-0 z-10 space-y-3 border-b bg-(--bg) pb-3 ${edges.above ? 'border-(--accent)' : 'border-transparent'}`}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h1 className="text-xl font-medium">Dictionary · {language}</h1>
@@ -117,7 +122,7 @@ export function DictionaryView({ language, onBack }: Props) {
             >
               Delete dictionary
             </button>
-            <button type="button" onClick={onBack} className={secondaryButton}>
+            <button type="button" onClick={onBack} className={greenButton}>
               Back to translation
             </button>
           </div>
@@ -209,6 +214,10 @@ export function DictionaryView({ language, onBack }: Props) {
           ))}
         </div>
       )}
+
+      {/* Sticks to the bottom of the view while there are words below, as the line that shows it. */}
+      <div aria-hidden className={`sticky bottom-0 z-10 h-px ${edges.below ? 'bg-(--accent)' : 'bg-transparent'}`} />
+      <ScrollArrows above={edges.above} below={edges.below} />
 
       <ConfirmDialog
         open={deleteOpen}
