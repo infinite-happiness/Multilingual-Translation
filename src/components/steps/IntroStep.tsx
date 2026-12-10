@@ -15,7 +15,7 @@ export function IntroStep() {
     <div className="space-y-4">
       <div className="flex items-center justify-between text-(--muted)">
         <p>Namaskar 🙏</p>
-        <p>v{__BUILD_DATE__} alpha</p>
+        <p>v{__BUILD_DATE__}</p>
       </div>
       <h2 className="text-2xl font-semibold">MLT - AI Optimized Multilingual Translation</h2>
       <p className="max-w-prose">AI can certainly be used for translation, but at the same time there are some pitfalls to avoid, in order to make the translations high quality,</p>

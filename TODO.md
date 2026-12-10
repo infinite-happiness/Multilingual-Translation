@@ -1,6 +1,15 @@
 # dictionary
 back to translation should go back to the right step and to the right scroll position and focus input
 when adding translations to dictionary, linked words should be under custom fields, not on top
+custom field names have to be editable
+
+# translation step
+it's too much to display all sentences, only display one paragraph at the time, unless there are less than ten sentences, where you can display as many paragraphs as there are and the total is less than 10 sentences
+the header buttons on translation step the green ones should be together, so put search to the right of them, not in between them
+maybe reuse the translation step sentence interface when editing a sentence in final text, so you can add words copy, etc and do everything from there as well
+
+# ctrl+s
+# remove save icon from step buttons
 
 # error check step
 keep count of how many sentences have been corrected (by how many how been copied within the tool)

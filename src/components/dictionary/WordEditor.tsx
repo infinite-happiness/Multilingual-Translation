@@ -144,39 +144,6 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
         </p>
       )}
 
-      {canLink && (
-        <section className="mt-5 space-y-3">
-          <h3 className="font-medium">Link to another word</h3>
-          <p className="text-sm text-(--muted)">
-            If “{word}” is another form of a word, such as a plural, link it to that word and it will show the same entry.
-          </p>
-          <div className="flex gap-2">
-            <input
-              list="link-targets"
-              value={linkInput}
-              onChange={(e) => setLinkInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && link()}
-              aria-label="The word to link to"
-              placeholder="The word to link to"
-              className={fieldClass}
-            />
-            <datalist id="link-targets">
-              {Object.values(dictionary?.words ?? {}).map((w) => (
-                <option key={wordKey(w.word)} value={displayWord(w)} />
-              ))}
-            </datalist>
-            <button type="button" onClick={link} disabled={!linkTyped || linkToSelf} className={`${secondaryButton} shrink-0`}>
-              {linkEntry ? 'Link' : 'Create and link'}
-            </button>
-          </div>
-          {linkToSelf && <p className="text-sm text-(--muted)">A word cannot be linked to itself.</p>}
-          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary.</p>}
-          {!linkToSelf && linkTyped && !linkEntry && (
-            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. It is added without translations, so you can fill it in next.</p>
-          )}
-        </section>
-      )}
-
       <section className="mt-5 space-y-3">
         <h3 className="font-medium">Translations</h3>
         <p className="text-sm text-(--muted)">The first translation has the highest priority.</p>
@@ -252,6 +219,40 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
           </button>
         </div>
       </section>
+
+      {/* Below the custom fields, so the translations come first when a word is added. */}
+      {canLink && (
+        <section className="mt-6 space-y-3">
+          <h3 className="font-medium">Link to another word</h3>
+          <p className="text-sm text-(--muted)">
+            If “{word}” is another form of a word, such as a plural, link it to that word and it will show the same entry.
+          </p>
+          <div className="flex gap-2">
+            <input
+              list="link-targets"
+              value={linkInput}
+              onChange={(e) => setLinkInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && link()}
+              aria-label="The word to link to"
+              placeholder="The word to link to"
+              className={fieldClass}
+            />
+            <datalist id="link-targets">
+              {Object.values(dictionary?.words ?? {}).map((w) => (
+                <option key={wordKey(w.word)} value={displayWord(w)} />
+              ))}
+            </datalist>
+            <button type="button" onClick={link} disabled={!linkTyped || linkToSelf} className={`${secondaryButton} shrink-0`}>
+              {linkEntry ? 'Link' : 'Create and link'}
+            </button>
+          </div>
+          {linkToSelf && <p className="text-sm text-(--muted)">A word cannot be linked to itself.</p>}
+          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary.</p>}
+          {!linkToSelf && linkTyped && !linkEntry && (
+            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. It is added without translations, so you can fill it in next.</p>
+          )}
+        </section>
+      )}
 
       {aliases.length > 0 && (
         <section className="mt-6 space-y-2">
