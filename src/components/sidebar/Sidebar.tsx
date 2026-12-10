@@ -4,6 +4,7 @@ import { ExportDialog } from '../transfer/ExportDialog'
 import { NewProjectDialog } from './NewProjectDialog'
 import { IntroNoticeDialog } from '../IntroNoticeDialog'
 import { useIntroNoticeSeen } from '../../lib/noticeSeen'
+import { useSaveShortcut } from '../../lib/useSaveShortcut'
 import { useImport } from '../transfer/useImport'
 import { TrashIcon } from '../TrashIcon'
 import { languagesSummary, usedLanguages } from '../../features/translation/languages'
@@ -32,6 +33,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
   const canExport = hasContent({ folders, history, dictionaries })
   const projectName = useProjectFile((s) => s.fileName)
   const unsaved = useUnsaved()
+  useSaveShortcut()
   const [pending, setPending] = useState<{ kind: 'translation'; entry: HistoryEntry } | { kind: 'folder'; name: string } | null>(null)
   // Every language with a button in the language step gets a dictionary, and so does every language that has dictionary data.
   const dictionaryLanguages = [...new Set([...usedLanguages(languages, history), ...Object.keys(dictionaries)])]
