@@ -5,6 +5,7 @@ import { originalParagraphs, splitParagraphs } from '../../features/translation/
 import { parseSheetPaste } from '../../features/translation/sheetPaste'
 import { matchTranslation } from '../../features/translation/translationPaste'
 import { useCopy } from '../../lib/useCopy'
+import { useStepState } from '../../lib/viewState'
 import { focusOpenStep } from '../../lib/scroll'
 import { ConfirmDialog } from '../ConfirmDialog'
 
@@ -19,10 +20,10 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export function PasteStep() {
   const { draft, confirmText, confirmSheet, saveText, clearTranslations } = useStore()
-  const [text, setText] = useState(draft.text)
-  const [translation, setTranslation] = useState('')
+  const [text, setText] = useStepState('text', draft.text, draft.text)
+  const [translation, setTranslation] = useStepState('translation', '')
   const [clearing, setClearing] = useState(false)
-  const [sheet, setSheet] = useState('')
+  const [sheet, setSheet] = useStepState('sheet', '')
   const { copy, label } = useCopy<'prompt'>()
 
   const pasted = useMemo(() => parseSheetPaste(sheet), [sheet])
@@ -45,12 +46,19 @@ export function PasteStep() {
   )
   const importCount = match ? match.translations.filter(Boolean).length : 0
 
+  // What was pasted has been taken over once it is used, so the fields for it are emptied.
+  const clearPasted = () => {
+    setTranslation('')
+    setSheet('')
+  }
   const useText = (withTranslation: boolean) => {
     confirmText(text, withTranslation && match ? match.translations : undefined)
+    clearPasted()
     focusOpenStep()
   }
   const useSheet = () => {
     confirmSheet(originalParagraphs(pasted.sentences).map((paragraph) => paragraph.join('\n')).join('\n\n'), pasted.sentences)
+    clearPasted()
     focusOpenStep()
   }
   const deleteTranslations = () => {

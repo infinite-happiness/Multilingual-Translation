@@ -26,7 +26,7 @@ const stopOf = (index: number, view: View, scroll: number): Stop => ({ app: MARK
 const isStop = (state: unknown): state is Stop => typeof state === 'object' && state !== null && (state as Stop).app === MARKER
 
 /** Tells views apart: a step is identified by its translation and its own key, a dictionary by its language. */
-const keyOf = (view: View) => (view.kind === 'dictionary' ? `dictionary:${view.language}` : `step:${view.translation}:${view.step}`)
+export const keyOf = (view: View) => (view.kind === 'dictionary' ? `dictionary:${view.language}` : `step:${view.translation}:${view.step}`)
 
 interface Options {
   /** The view that is being shown. */

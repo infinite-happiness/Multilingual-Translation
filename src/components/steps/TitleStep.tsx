@@ -1,8 +1,9 @@
-import { useEffect, useState, type FocusEvent } from 'react'
+import { type FocusEvent } from 'react'
 import { useStore } from '../../store/useStore'
 import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/publishing'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
+import { useStepState } from '../../lib/viewState'
 import { SourceUrlButtons } from './SourceUrlButtons'
 import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
@@ -13,14 +14,11 @@ const chip = (active: boolean) =>
 
 export function TitleStep() {
   const { draft, history, publishingValues, confirmTitle, saveTitle } = useStore()
-  const [value, setValue] = useState(draft.title)
-  const [publishing, setPublishing] = useState<Publishing>(draft.publishing)
-  const [useFolder, setUseFolder] = useState(draft.useFolderPublishing)
+  // The fields start over when the saved data changes, such as when a translation without a title is named untitled-N on its first save.
+  const [value, setValue] = useStepState('title', draft.title, draft.title)
+  const [publishing, setPublishing] = useStepState<Publishing>('publishing', draft.publishing, draft.publishing)
+  const [useFolder, setUseFolder] = useStepState('useFolder', draft.useFolderPublishing, draft.useFolderPublishing)
   const taken = titleTaken(history, draft.id, draft.folder, value)
-  // A translation without a title is named untitled-N when it is first saved, and the field shows the name it got.
-  useEffect(() => {
-    setValue(draft.title)
-  }, [draft.title])
 
   const submit = () => {
     if (taken) return

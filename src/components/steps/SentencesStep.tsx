@@ -3,6 +3,7 @@ import { useStore } from '../../store/useStore'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { useCopy } from '../../lib/useCopy'
 import { focusTranslation, scrollIntoView } from '../../lib/scroll'
+import { isRevisit } from '../../lib/viewState'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -26,10 +27,11 @@ export function SentencesStep() {
     setRemoving(null)
   }
 
-  // Finishing the step opens the translation step; once that is rendered, go where "Continue translating" would go.
+  // Finishing the step opens the translation step. When that has not been shown before, go where "Continue translating" would go once it is rendered.
   const finish = () => {
     confirmSentences()
     requestAnimationFrame(() => {
+      if (isRevisit()) return
       const next = nextSentenceToTranslate(draft.sentences)
       if (next) {
         focusTranslation(next)

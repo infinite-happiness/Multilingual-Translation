@@ -1,7 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { StepKey } from '../../features/translation/steps'
-import { scrollToStart } from '../../lib/scroll'
 import { useScrollEdges } from '../../lib/useScrollEdges'
 import { ScrollArrows } from '../ScrollArrows'
 import { ChevronsUpDownIcon } from './BarIcons'
@@ -18,7 +17,7 @@ interface Props {
   status: StepStatus
   /** Every step, for the overview. */
   steps: ChooserStep[]
-  /** Called when the overview picks another step; the card itself deals with a pick of its own step. */
+  /** Called when the overview picks another step. */
   onSwitch: (to: StepKey) => void
   /** Called right before the page jumps to the top or to the bottom of the step, so the browser history can keep the position the jump started from. */
   onJump: (toTop: boolean) => void
@@ -39,22 +38,15 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
   // The button the overview hangs from while it is open, which is null while it is closed.
   const [overview, setOverview] = useState<HTMLElement | null>(null)
 
-  const goTop = () => {
-    if (!card.current) return
-    onJump(true)
-    scrollToStart(card.current)
-  }
-
   // The overview hangs from the button that was clicked: the title on large screens, an icon on small ones.
   const toggleOverview = (e: MouseEvent<HTMLElement>) => {
     const button = e.currentTarget
     setOverview((current) => (current ? null : button))
   }
-  // Choosing another step shows that one; choosing this step only scrolls to its top.
+  // Choosing another step shows that one; choosing this step only closes the overview.
   const choose = (key: StepKey) => {
     setOverview(null)
-    if (key === stepKey) goTop()
-    else onSwitch(key)
+    if (key !== stepKey) onSwitch(key)
   }
 
   // On small screens the bar is one scrolling row of icons next to the menu button; on large screens it has the title of the step

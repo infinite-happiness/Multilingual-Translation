@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useStore } from '../../store/useStore'
+import { useStore, type SentenceItem } from '../../store/useStore'
+import { useStepState } from '../../lib/viewState'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
 import { searchKey } from '../../features/translation/search'
@@ -15,6 +16,20 @@ import { NoLanguageDialog } from '../NoLanguageDialog'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
 
+// The numbers of the sentences that pass the filters, or null when nothing is filtered. The search text is looked for in the original
+// sentence, its translation and its comment.
+function passingSentences(sentences: SentenceItem[], query: string, commentsOnly: boolean): Set<number> | null {
+  const needle = searchKey(query.trim())
+  if (!needle && !commentsOnly) return null
+  const passing = new Set<number>()
+  sentences.forEach(({ original, translation, comment }, i) => {
+    if (commentsOnly && !comment?.trim()) return
+    if (needle && ![original, translation, comment ?? ''].some((part) => searchKey(part).includes(needle))) return
+    passing.add(i + 1)
+  })
+  return passing
+}
+
 export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
   const [word, setWord] = useState<string | null>(null)
@@ -22,10 +37,10 @@ export function TranslateStep() {
   // Whether the dialog that says no language is chosen is shown.
   const [noLanguage, setNoLanguage] = useState(false)
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
-  // when a filter changes and not while a sentence is edited, so a sentence does not disappear while you type in it.
-  const [query, setQuery] = useState('')
-  const [commentsOnly, setCommentsOnly] = useState(false)
-  const [visible, setVisible] = useState<Set<number> | null>(null)
+  // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
+  const [query, setQuery] = useStepState('query', '')
+  const [commentsOnly, setCommentsOnly] = useStepState('commentsOnly', false)
+  const [visible, setVisible] = useState(() => passingSentences(draft.sentences, query, commentsOnly))
 
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const tones = useMemo(
@@ -47,22 +62,11 @@ export function TranslateStep() {
   const completed = draft.sentences.filter((sentence) => sentence.completed).length
   const allCompleted = total > 0 && completed === total
 
-  // Applies the filters: the search text is looked for in the original sentence, its translation and its comment.
+  // Applies the filters.
   const applyFilter = (nextQuery: string, nextCommentsOnly: boolean) => {
     setQuery(nextQuery)
     setCommentsOnly(nextCommentsOnly)
-    const needle = searchKey(nextQuery.trim())
-    if (!needle && !nextCommentsOnly) {
-      setVisible(null)
-      return
-    }
-    const passing = new Set<number>()
-    draft.sentences.forEach(({ original, translation, comment }, i) => {
-      if (nextCommentsOnly && !comment?.trim()) return
-      if (needle && ![original, translation, comment ?? ''].some((part) => searchKey(part).includes(needle))) return
-      passing.add(i + 1)
-    })
-    setVisible(passing)
+    setVisible(passingSentences(draft.sentences, nextQuery, nextCommentsOnly))
   }
 
   // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
@@ -120,6 +124,7 @@ export function TranslateStep() {
         }
       >
         <input
+          id="sentence-search"
           type="search"
           value={query}
           onChange={(e) => applyFilter(e.target.value, commentsOnly)}

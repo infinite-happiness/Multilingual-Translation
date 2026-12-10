@@ -21,7 +21,8 @@ import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
 import { scrollToStart } from '../lib/scroll'
-import { useViewHistory, type View } from '../lib/useViewHistory'
+import { keyOf, useViewHistory, type View } from '../lib/useViewHistory'
+import { ViewKeyContext, isRevisit, useRememberedPlace } from '../lib/viewState'
 
 // Steps without an entry here are shown as locked until they are built.
 const BODIES: Partial<Record<StepKey, ReactNode>> = {
@@ -48,18 +49,13 @@ export function App() {
   const [barHost, setBarHost] = useState<HTMLElement | null>(null)
   // The scrolling area, whose scroll position goes into the browser history.
   const mainRef = useRef<HTMLElement>(null)
-  // Where the page was when the dictionary was opened from a step, so that "Back to translation" can return to it.
-  const stepPlace = useRef<{ translation: string; scroll: number; focus: typeof draft.focus } | null>(null)
+  // The element around the bar of the step and the scrolling area.
+  const areaRef = useRef<HTMLDivElement>(null)
 
   // The theme class lives on <html> so the CSS variables apply to the whole page.
   useEffect(() => {
     document.documentElement.classList.toggle('light', theme === 'light')
   }, [theme])
-
-  // Restores the field that was focused when this translation was last open.
-  useEffect(() => {
-    if (draft.focus) document.getElementById(draft.focus)?.focus()
-  }, [draft.id])
 
   const paragraphs = toParagraphs(draft.sentences)
   const sentenceCount = draft.sentences.length
@@ -127,35 +123,18 @@ export function App() {
   }
 
   const view: View = dictionaryLanguage ? { kind: 'dictionary', language: dictionaryLanguage } : { kind: 'step', translation: draft.id, step: currentKey }
+  const viewKey = keyOf(view)
+  // Gives every view back its scroll position and focused field. Called before the history hook, which then records the restored position.
+  // A translation that is opened for the first time gets the focus it was saved with.
+  useRememberedPlace({ viewKey, scroller: mainRef, area: areaRef, fallbackFocus: draft.focus })
   const jump = useViewHistory({ view, scroller: mainRef, show: showView })
 
-  // Opens a dictionary. Moving from one dictionary to another keeps the place of the step that was left first.
-  const openDictionary = (language: string) => {
-    if (!dictionaryLanguage) stepPlace.current = { translation: draft.id, scroll: mainRef.current?.scrollTop ?? 0, focus: draft.focus }
-    setDictionaryLanguage(language)
-  }
-
-  // Leaves the dictionary for the step it was opened from, with the scroll position and the focused field it had.
-  const backToTranslation = () => {
-    const place = stepPlace.current
-    stepPlace.current = null
-    setDictionaryLanguage(null)
-    if (!place) return
-    // The step is drawn again from scratch, so its place is restored once it has rendered. The field is focused without scrolling, then the scroll position is set.
-    // The translation is read again here, because another one may have been opened in the meantime.
-    requestAnimationFrame(() => {
-      if (useStore.getState().draft.id !== place.translation) return
-      if (place.focus) document.getElementById(place.focus)?.focus({ preventScroll: true })
-      if (mainRef.current) mainRef.current.scrollTop = place.scroll
-    })
-  }
-
-  // Shows the step `to` and, once it has rendered, scrolls to its start.
+  // Shows the step `to` and, if it has not been shown before, scrolls to its start once it has rendered.
   const switchTo = (to: StepKey) => {
     openStep(to)
     requestAnimationFrame(() => {
       const card = document.querySelector('[data-step-open]')
-      if (card) scrollToStart(card)
+      if (card && !isRevisit()) scrollToStart(card)
     })
   }
 
@@ -181,7 +160,7 @@ export function App() {
         open={sidebarOpen}
         dictionary={dictionaryLanguage}
         onOpenDictionary={(language) => {
-          openDictionary(language)
+          setDictionaryLanguage(language)
           setSidebarOpen(false)
         }}
         onLeaveDictionary={() => {
@@ -189,16 +168,17 @@ export function App() {
           setSidebarOpen(false)
         }}
       />
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div ref={areaRef} className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div ref={setBarHost} className="max-md:absolute max-md:top-0 max-md:right-0 max-md:left-11 max-md:z-[25]" />
       <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto max-md:scroll-pt-12">
         {/* The footer sits below the content, and at the bottom of the screen when the content is shorter than the screen. */}
         <div className="flex min-h-full flex-col p-4 pt-16 md:p-8">
           <SaveStatus />
           <div className="flex-1">
+            <ViewKeyContext.Provider value={viewKey}>
             {/* A dictionary replaces the steps; the steps are keyed on the draft id so inputs reset when switching translations. */}
             {dictionaryLanguage ? (
-              <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={backToTranslation} />
+              <DictionaryView key={dictionaryLanguage} language={dictionaryLanguage} onBack={() => setDictionaryLanguage(null)} />
             ) : (
               <div key={draft.id} onFocus={(e) => e.target.id && e.target.id !== draft.focus && setFocus(e.target.id)} className="mx-auto max-w-3xl">
                 <StepCard
@@ -216,6 +196,7 @@ export function App() {
                 </StepCard>
               </div>
             )}
+            </ViewKeyContext.Provider>
           </div>
           <Footer />
         </div>

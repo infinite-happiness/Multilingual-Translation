@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useScrollEdges } from '../../lib/useScrollEdges'
+import { useStepState } from '../../lib/viewState'
 import { useStore } from '../../store/useStore'
 import { entryMatches } from '../../features/dictionary/search'
 import { aliasesOf, displayWord, wordKey, type DictWord } from '../../features/dictionary/types'
@@ -27,18 +28,18 @@ interface Props {
 /** All words of one language's dictionary, filterable with a search field. */
 export function DictionaryView({ language, onBack }: Props) {
   const dictionary = useStore((s) => s.dictionaries[language])
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useStepState('query', '')
   const [openWord, setOpenWord] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [wordToDelete, setWordToDelete] = useState<DictWord | null>(null)
   // Languages whose words are hidden. Keeping the hidden ones, not the shown ones, means a language that appears later is shown right away.
-  const [hiddenLanguages, setHiddenLanguages] = useState<Set<string>>(() => new Set())
+  const [hiddenLanguages, setHiddenLanguages] = useStepState('hiddenLanguages', new Set<string>())
   // Keys of the hidden columns, see `columns` below.
-  const [hiddenColumns, setHiddenColumns] = useState<Set<string>>(() => new Set())
+  const [hiddenColumns, setHiddenColumns] = useStepState('hiddenColumns', new Set<string>())
   // Whether the cells show all their text on several lines (the default) instead of one cut-off line.
-  const [fullText, setFullText] = useState(true)
+  const [fullText, setFullText] = useStepState('fullText', true)
   const deleteDictionary = useStore((s) => s.deleteDictionary)
   const deleteWord = useStore((s) => s.deleteWord)
   // Whether there are words above or below the visible part, which the lines and the arrows show.
@@ -128,6 +129,7 @@ export function DictionaryView({ language, onBack }: Props) {
           </div>
         </div>
         <input
+          id="dictionary-search"
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

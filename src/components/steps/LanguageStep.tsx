@@ -3,6 +3,7 @@ import { useStore, type SourceLanguage } from '../../store/useStore'
 import { knownSourceLanguages, sameLanguage, translationsUsing, usedLanguages } from '../../features/translation/languages'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { focusOpenStep } from '../../lib/scroll'
+import { useStepState } from '../../lib/viewState'
 import { CheckIcon } from './BarIcons'
 import { BarButton, StepActions } from './StepBar'
 
@@ -10,11 +11,11 @@ const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 outl
 
 export function LanguageStep() {
   const { languages, history, draft, confirmLanguages, removeLanguage } = useStore()
-  // Both sections are edited as copies and only stored when Done is pressed.
-  const [target, setTarget] = useState(draft.language)
-  const [sources, setSources] = useState<SourceLanguage[]>(draft.sourceLanguages)
-  const [newSource, setNewSource] = useState('')
-  const [useFolder, setUseFolder] = useState(draft.useFolderLanguages)
+  // Both sections are edited as copies and only stored when Done is pressed. A copy starts over when the saved data changes.
+  const [target, setTarget] = useStepState('target', draft.language, draft.language)
+  const [sources, setSources] = useStepState<SourceLanguage[]>('sources', draft.sourceLanguages, draft.sourceLanguages)
+  const [newSource, setNewSource] = useStepState('newSource', '')
+  const [useFolder, setUseFolder] = useStepState('useFolder', draft.useFolderLanguages, draft.useFolderLanguages)
   // The language whose button could not be removed because translations use it.
   const [blocked, setBlocked] = useState<string | null>(null)
 
