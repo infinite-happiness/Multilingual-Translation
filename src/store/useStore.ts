@@ -118,7 +118,7 @@ const resetTranslations = (d: Draft): Draft => ({
 })
 
 // Gives the custom values of a word the new names of renamed fields. All names are mapped in one pass, so chained or swapped names stay correct.
-const withRenamedFields = (word: DictWord, renames: Record<string, string>): DictWord => ({
+export const withRenamedFields = (word: DictWord, renames: Record<string, string>): DictWord => ({
   ...word,
   custom: Object.fromEntries(Object.entries(word.custom).map(([name, value]) => [renames[name] ?? name, value])),
 })

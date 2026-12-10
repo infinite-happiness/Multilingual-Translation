@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { WordEditor } from './WordEditor'
+import { WordEditor, type PendingLink } from './WordEditor'
 
 interface Props {
   /** The word to edit, or null when no word is open. */
@@ -14,7 +14,7 @@ interface Props {
 export function WordDialog({ word, creating = false, language, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   // A link made in the editor switches the dialog to another word. The id changes every time, so the editor also restarts for the same word.
-  const [navigation, setNavigation] = useState<{ word: string; id: number } | null>(null)
+  const [navigation, setNavigation] = useState<{ word: string; id: number; link?: PendingLink } | null>(null)
   const open = creating || word !== null
 
   // Keeps the native dialog in step with whether a word is open.
@@ -44,7 +44,8 @@ export function WordDialog({ word, creating = false, language, onClose }: Props)
           word={navigation?.word ?? word ?? ''}
           creating={creating && !navigation}
           language={language}
-          onNavigate={(target) => setNavigation((previous) => ({ word: target, id: (previous?.id ?? 0) + 1 }))}
+          pending={navigation?.link}
+          onNavigate={(target, link) => setNavigation((previous) => ({ word: target, id: (previous?.id ?? 0) + 1, link }))}
           onClose={close}
         />
       )}

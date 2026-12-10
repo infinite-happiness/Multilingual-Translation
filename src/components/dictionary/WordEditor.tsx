@@ -1,17 +1,29 @@
-import { useState } from 'react'
-import { useStore, type SourceLanguage } from '../../store/useStore'
+import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useStore, withRenamedFields, type SourceLanguage } from '../../store/useStore'
 import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
 import { TranslationItem } from './TranslationItem'
 import { WordOptions } from './WordOptions'
 import { compactFieldClass, fieldClass, primaryButton, secondaryButton, translationColumns } from './styles'
+
+/** A link made in the editor that is stored when Save is pressed, together with the entry it leads to. */
+export interface PendingLink {
+  /** The word that is linked. */
+  alias: string
+  /** The entry linked to, including the translations and values taken over from the linked word. */
+  entry: DictWord
+  fields: string[]
+  renames: Record<string, string>
+}
 
 interface Props {
   word: string
   /** True when a new word is being added; the word is then typed in the editor. */
   creating?: boolean
   language: string
+  /** The link that led to this entry and is not stored yet. */
+  pending?: PendingLink
   /** Switches the dialog to the entry of another word, for instance after linking to it. */
-  onNavigate: (word: string) => void
+  onNavigate: (word: string, link?: PendingLink) => void
   onClose: () => void
 }
 
@@ -25,18 +37,19 @@ const defaultLanguageFor = (dictionaryLanguage: string) => {
 }
 
 /**
- * Edits the dictionary entry of one word; nothing reaches the dictionary until Save is pressed, except links to
- * other words, which are stored as soon as they are made or removed.
+ * Edits the dictionary entry of one word; nothing reaches the dictionary until the word is saved, except the removal
+ * of links, which is stored at once.
  */
-export function WordEditor({ word, creating = false, language, onNavigate, onClose }: Props) {
+export function WordEditor({ word, creating = false, language, pending, onNavigate, onClose }: Props) {
   const saveWord = useStore((s) => s.saveWord)
   const linkWord = useStore((s) => s.linkWord)
   const unlinkWord = useStore((s) => s.unlinkWord)
   const dictionary = useStore((s) => s.dictionaries[language])
   // The editor works on copies of the stored data.
-  const [fields, setFields] = useState(() => useStore.getState().dictionaries[language]?.fields ?? [])
+  const [fields, setFields] = useState(() => pending?.fields ?? useStore.getState().dictionaries[language]?.fields ?? [])
   const [entry, setEntry] = useState<DictWord>(
     () =>
+      pending?.entry ??
       findEntry(useStore.getState().dictionaries[language], word) ?? {
         word,
         capitalized: startsCapitalized(word),
@@ -50,7 +63,7 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
   const [capitalizedTouched, setCapitalizedTouched] = useState(false)
   const [newField, setNewField] = useState('')
   // Maps the stored name of each renamed field to its new name; the other words are renamed when Save is pressed.
-  const [renames, setRenames] = useState<Record<string, string>>({})
+  const [renames, setRenames] = useState<Record<string, string>>(() => pending?.renames ?? {})
   const [fieldError, setFieldError] = useState('')
   const [linkInput, setLinkInput] = useState('')
 
@@ -109,28 +122,74 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
     setEntry((e) => ({ ...e, ...patch }))
   }
 
-  const save = () => {
-    saveWord(language, fields, { ...entry, word: typedWord }, renames)
-    onClose()
-  }
-
   // The opened word has no entry of its own but is linked to one, and that entry is the one shown here.
   const openedKey = wordKey(word)
   const hasOwnEntry = !!dictionary?.words[openedKey]
   const linksTo = !creating && !hasOwnEntry ? findEntry(dictionary, word) : undefined
-  const canLink = !creating && !hasOwnEntry && !linksTo
-  const aliases = creating ? [] : aliasesOf(dictionary, entry)
+  const canLink = !creating && !pending && !hasOwnEntry && !linksTo
+  const storedAliases = creating ? [] : aliasesOf(dictionary, entry)
+  const aliases = (pending ? [...storedAliases, wordKey(pending.alias)] : storedAliases).sort((a, b) => a.localeCompare(b))
+  const linkTargets = Object.values(dictionary?.words ?? {})
+    .map(displayWord)
+    .sort((a, b) => a.localeCompare(b))
 
   const linkTyped = linkInput.trim()
   const linkEntry = linkTyped ? findEntry(dictionary, linkTyped) : undefined
   const linkToSelf = !!linkTyped && wordKey(linkTyped) === openedKey
-  const link = () => {
-    if (!linkTyped || linkToSelf) return
-    // A word that is not in the dictionary yet is created without translations, in the language of this word, so it can be filled in next.
-    const target: DictWord = linkEntry ?? { word: linkTyped, capitalized: startsCapitalized(linkTyped), language: entry.language, translations: [], custom: {} }
-    if (!linkEntry) saveWord(language, dictionary?.fields ?? [], target)
-    linkWord(language, word, target.word)
-    onNavigate(target.word)
+
+  // The fields and the entry including the text of the inputs that was not added with its button.
+  const withTypedInputs = () => {
+    const text = newTranslation.trim()
+    const translations = text ? [...entry.translations, { id: crypto.randomUUID(), text, example: '' }] : entry.translations
+    return {
+      fields: fieldName && !fieldTaken ? [...fields, fieldName] : fields,
+      entry: { ...entry, word: typedWord, translations },
+    }
+  }
+
+  // Joins this word with the entry of `name`. The translations of that entry keep priority, and only its empty fields take values from this word.
+  const linkTo = (name: string): PendingLink => {
+    const own = withTypedInputs()
+    // A word that is not in the dictionary yet is created in the language of this word.
+    const target: DictWord = findEntry(dictionary, name) ?? { word: name, capitalized: startsCapitalized(name), language: entry.language, translations: [], custom: {} }
+    const { custom } = withRenamedFields(target, renames)
+    for (const [field, value] of Object.entries(own.entry.custom)) {
+      if (!custom[field]) custom[field] = value
+    }
+    const added = own.entry.translations.filter((t) => !target.translations.some((x) => x.text.trim() === t.text.trim()))
+    return { alias: word, entry: { ...target, custom, translations: [...target.translations, ...added] }, fields: own.fields, renames }
+  }
+  const link = (name: string) => {
+    if (!name || wordKey(name) === openedKey) return
+    const next = linkTo(name)
+    onNavigate(next.entry.word, next)
+  }
+  // Picking a word from the list links it at once, while typing does not, so a word that starts with another word can be typed.
+  const changeLinkInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const { value } = event.target
+    setLinkInput(value)
+    // A pick from a datalist is reported as a plain event or as a text replacement.
+    const { nativeEvent } = event
+    const picked = !(nativeEvent instanceof InputEvent) || nativeEvent.inputType === 'insertReplacementText'
+    if (picked && findEntry(dictionary, value.trim())) link(value.trim())
+  }
+
+  const canSave = !creating || (!!typedWord && !exists && !linkedTo)
+  const save = () => {
+    if (!canSave) return
+    const data = canLink && linkTyped && !linkToSelf ? linkTo(linkTyped) : { ...withTypedInputs(), renames, alias: pending?.alias }
+    saveWord(language, data.fields, data.entry, data.renames)
+    // The entry is saved first, because a link needs an existing entry.
+    if (data.alias) linkWord(language, data.alias, data.entry.word)
+    onClose()
+  }
+  // Enter in an empty text input saves; in an input with text it is left to that input, for instance to add the text.
+  const saveOnEnter = (event: KeyboardEvent<HTMLDivElement>) => {
+    const input = event.target
+    if (event.key !== 'Enter' || event.repeat || !(input instanceof HTMLInputElement) || input.type !== 'text' || input.value.trim()) return
+    // Keeps this key press from also activating what gets the focus when the dialog closes.
+    event.preventDefault()
+    save()
   }
   const removeLink = () => {
     unlinkWord(language, word)
@@ -138,7 +197,7 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
   }
 
   return (
-    <>
+    <div onKeyDown={saveOnEnter}>
       <p className="text-sm text-(--muted)">Dictionary · {language}</p>
       <h2 id="word-title" className="mt-1 break-words text-xl font-medium">
         {creating ? 'New word' : displayWord(entry)}
@@ -202,6 +261,8 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
             value={newTranslation}
             onChange={(e) => setNewTranslation(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addTranslation()}
+            // The focus stays in the dialog after a link, so Enter can save.
+            autoFocus={!!pending}
             aria-label="New translation"
             placeholder="New translation"
             className={fieldClass}
@@ -272,25 +333,23 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
             <input
               list="link-targets"
               value={linkInput}
-              onChange={(e) => setLinkInput(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && link()}
+              onChange={changeLinkInput}
+              onKeyDown={(e) => e.key === 'Enter' && link(linkTyped)}
+              autoComplete="off"
               aria-label="The word to link to"
               placeholder="The word to link to"
               className={fieldClass}
             />
             <datalist id="link-targets">
-              {Object.values(dictionary?.words ?? {}).map((w) => (
-                <option key={wordKey(w.word)} value={displayWord(w)} />
+              {linkTargets.map((target) => (
+                <option key={wordKey(target)} value={target} />
               ))}
             </datalist>
-            <button type="button" onClick={link} disabled={!linkTyped || linkToSelf} className={`${secondaryButton} shrink-0`}>
-              {linkEntry ? 'Link' : 'Create and link'}
-            </button>
           </div>
           {linkToSelf && <p className="text-sm text-(--muted)">A word cannot be linked to itself.</p>}
-          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary.</p>}
+          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary. Press Enter to link it.</p>}
           {!linkToSelf && linkTyped && !linkEntry && (
-            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. It is added without translations, so you can fill it in next.</p>
+            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. Press Enter to create it and link to it.</p>
           )}
         </section>
       )}
@@ -303,14 +362,18 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
             {aliases.map((alias) => (
               <li key={alias} className="flex items-center gap-1 rounded-full border border-(--line) py-0.5 pr-1 pl-3 text-sm">
                 {alias}
-                <button
-                  type="button"
-                  onClick={() => unlinkWord(language, alias)}
-                  aria-label={`Remove the link from ${alias}`}
-                  className="grid size-6 place-items-center rounded-full text-(--muted) hover:text-(--tone-red)"
-                >
-                  ×
-                </button>
+                {pending && alias === wordKey(pending.alias) ? (
+                  <span className="pr-2 text-(--muted)">(not saved yet)</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => unlinkWord(language, alias)}
+                    aria-label={`Remove the link from ${alias}`}
+                    className="grid size-6 place-items-center rounded-full text-(--muted) hover:text-(--tone-red)"
+                  >
+                    ×
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -321,10 +384,10 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
         <button type="button" onClick={onClose} className={secondaryButton}>
           Cancel
         </button>
-        <button type="button" onClick={save} disabled={creating && (!typedWord || exists || !!linkedTo)} className={primaryButton}>
+        <button type="button" onClick={save} disabled={!canSave} className={primaryButton}>
           Save
         </button>
       </div>
-    </>
+    </div>
   )
 }
