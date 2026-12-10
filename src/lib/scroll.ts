@@ -11,6 +11,12 @@ export function scrollToStart(step: Element) {
   step.closest('main')?.scrollTo({ top: 0, behavior: scrollBehavior() })
 }
 
+/** Scrolls the area that holds an element to its end. */
+export function scrollToEnd(el: Element) {
+  const main = el.closest('main')
+  main?.scrollTo({ top: main.scrollHeight, behavior: scrollBehavior() })
+}
+
 /** Focuses the translation field of a sentence and scrolls it to the middle of the view. Does nothing when the field is not shown. */
 export function focusTranslation(n: number) {
   const field = document.getElementById(`translation-${n}`)

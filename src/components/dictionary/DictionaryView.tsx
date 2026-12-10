@@ -10,7 +10,7 @@ import { ConfirmDialog } from '../ConfirmDialog'
 import { DictionaryCopyButton } from '../sheets/DictionaryCopyButton'
 import { DictionarySaveButton } from '../sheets/DictionarySaveButton'
 import { fieldClass, greenButton, secondaryButton } from './styles'
-import { ScrollArrows } from './ScrollArrows'
+import { ScrollArrows } from '../ScrollArrows'
 
 /** A small cross that marks a column header as something to click away. */
 const CloseIcon = () => (

@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { StepKey } from '../../features/translation/steps'
-import { scrollIntoView, scrollToStart } from '../../lib/scroll'
-import { ArrowDownToLineIcon, ArrowUpToLineIcon, ChevronsUpDownIcon } from './BarIcons'
+import { scrollToStart } from '../../lib/scroll'
+import { useScrollEdges } from '../../lib/useScrollEdges'
+import { ScrollArrows } from '../ScrollArrows'
+import { ChevronsUpDownIcon } from './BarIcons'
 import { StatusBadge, type StepStatus } from './StatusBadge'
-import { BarButton, StepBarSlot, useStepBarSlots } from './StepBar'
+import { StepBarSlot, useStepBarSlots } from './StepBar'
 import { StepChooser, type ChooserStep } from './StepChooser'
 import { StepSaveButton } from './StepSaveButton'
 
@@ -28,40 +30,19 @@ interface Props {
 /** The step being worked on, with its bar at the top of the page. */
 export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, barHost, children }: Props) {
   const card = useRef<HTMLElement>(null)
-  const body = useRef<HTMLDivElement>(null)
-  const bottom = useRef<HTMLDivElement>(null)
   // Where a step can put its own buttons in the bar (see StepActions).
   const [mainSlot, setMainSlot] = useState<HTMLElement | null>(null)
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const slots = useStepBarSlots(mainSlot, slot)
-  // Whether the step is taller than the window, which is when it gets the navigation buttons.
-  const [tall, setTall] = useState(false)
+  // Whether part of the step is above or below the visible part, which shows the arrows.
+  const edges = useScrollEdges(card)
   // The button the overview hangs from while it is open, which is null while it is closed.
   const [overview, setOverview] = useState<HTMLElement | null>(null)
-
-  useEffect(() => {
-    const el = body.current
-    if (!el) return
-    const measure = () => setTall(el.offsetHeight > window.innerHeight)
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(el)
-    window.addEventListener('resize', measure)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
 
   const goTop = () => {
     if (!card.current) return
     onJump(true)
     scrollToStart(card.current)
-  }
-  const goBottom = () => {
-    if (!bottom.current) return
-    onJump(false)
-    scrollIntoView(bottom.current, 'end')
   }
 
   // The overview hangs from the button that was clicked: the title on large screens, an icon on small ones.
@@ -109,12 +90,6 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
         <div ref={setMainSlot} className="contents" />
         <StepSaveButton />
         <div ref={setSlot} className="contents" />
-        {tall && (
-          <>
-            <BarButton label="Go to top" icon={<ArrowUpToLineIcon />} onClick={goTop} />
-            <BarButton label="Go to bottom" icon={<ArrowDownToLineIcon />} onClick={goBottom} />
-          </>
-        )}
       </div>
       {/* Balances the title, so the buttons stay in the middle of the bar. */}
       <div aria-hidden className="flex-1 max-md:hidden" />
@@ -125,11 +100,8 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
     <section ref={card} data-step-open aria-label={title} className="rounded-lg border border-(--line) bg-(--surface) px-4 py-4">
       {barHost && createPortal(bar, barHost)}
       {overview && <StepChooser steps={steps} current={stepKey} anchor={overview} onPick={choose} onClose={() => setOverview(null)} />}
-      <StepBarSlot.Provider value={slots}>
-        <div ref={body}>{children}</div>
-      </StepBarSlot.Provider>
-      {/* The end of the step, which "Go to bottom" scrolls to. */}
-      <div ref={bottom} />
+      <StepBarSlot.Provider value={slots}>{children}</StepBarSlot.Provider>
+      <ScrollArrows above={edges.above} below={edges.below} onJump={onJump} />
     </section>
   )
 }

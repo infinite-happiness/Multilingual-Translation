@@ -1,3 +1,10 @@
+#
+saving a dictionary entry removes the entered translation unless add is pressed, save should add all inputs that haven't been added... and pressing enter in any input should save everything and close
+
+linked word list has to be sorted alpha
+
+also noticing that when you go from one step to another, the same problem seems to exist as is solved in the dictionary view, that the scroll and focus point are lost, so it needs to be a global solution, where each step stores its scroll position, focus input, text entered such as search text in translation step, and other states in memory
+
 # dictionary
 back to translation should go back to the right step and to the right scroll position and focus input
 when adding translations to dictionary, linked words should be under custom fields, not on top
@@ -10,6 +17,7 @@ maybe reuse the translation step sentence interface when editing a sentence in f
 
 # ctrl+s
 # remove save icon from step buttons
+# search all sentences (all translations)
 
 # error check step
 keep count of how many sentences have been corrected (by how many how been copied within the tool)
