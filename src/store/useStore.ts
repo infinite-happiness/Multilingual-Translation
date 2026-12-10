@@ -117,6 +117,12 @@ const resetTranslations = (d: Draft): Draft => ({
   done: d.done.filter((key) => key !== 'translate'),
 })
 
+// Gives the custom values of a word the new names of renamed fields. All names are mapped in one pass, so chained or swapped names stay correct.
+const withRenamedFields = (word: DictWord, renames: Record<string, string>): DictWord => ({
+  ...word,
+  custom: Object.fromEntries(Object.entries(word.custom).map(([name, value]) => [renames[name] ?? name, value])),
+})
+
 // Changes the sentence at `index` of the draft.
 const updateSentence = (d: Draft, index: number, change: Partial<SentenceItem>): Draft => ({
   ...d,
@@ -158,7 +164,8 @@ export interface Store {
   moveFolder: (name: string, offset: -1 | 1) => void
   /** Moves a translation one place up (-1) or down (1) among the translations of its folder, or among those without one. */
   moveTranslation: (id: string, offset: -1 | 1) => void
-  saveWord: (language: string, fields: string[], entry: DictWord) => void
+  /** Saves the word with the custom fields of the dictionary. `renames` maps the old name of each renamed field to its new name and is applied to every word. */
+  saveWord: (language: string, fields: string[], entry: DictWord, renames?: Record<string, string>) => void
   deleteTranslation: (id: string) => void
   deleteFolder: (name: string) => void
   deleteDictionary: (language: string) => void
@@ -251,14 +258,16 @@ export const useStore = create<Store>()((set) => ({
       const index = s.history.findIndex((h) => h.id === id)
       return { history: moved(s.history, index, offset, (h) => h.folder === s.history[index].folder) }
     }),
-  // Saves the custom fields of the language's dictionary together with the edited word.
-  saveWord: (language, fields, entry) =>
+  // Saves the custom fields of the language's dictionary together with the edited word; renamed fields are renamed in every word.
+  saveWord: (language, fields, entry, renames = {}) =>
     set((s) => {
       const dictionary = s.dictionaries[language]
       const key = wordKey(entry.word)
       // A word that gets an entry of its own stops being linked to another entry.
       const aliases = Object.fromEntries(Object.entries(dictionary?.aliases ?? {}).filter(([alias]) => alias !== key))
-      return { dictionaries: { ...s.dictionaries, [language]: { fields, words: { ...(dictionary?.words ?? {}), [key]: entry }, aliases } } }
+      const stored = dictionary?.words ?? {}
+      const words = Object.keys(renames).length ? Object.fromEntries(Object.entries(stored).map(([storedKey, word]) => [storedKey, withRenamedFields(word, renames)])) : stored
+      return { dictionaries: { ...s.dictionaries, [language]: { fields, words: { ...words, [key]: entry }, aliases } } }
     }),
   // Adds imported words to the language's dictionary; words that already exist are left untouched.
   importWords: (language, entries, newFields) =>

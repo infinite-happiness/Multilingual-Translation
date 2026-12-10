@@ -49,6 +49,9 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
   // For a new word the Capitalized box follows the typed word until the box is changed by hand.
   const [capitalizedTouched, setCapitalizedTouched] = useState(false)
   const [newField, setNewField] = useState('')
+  // Maps the stored name of each renamed field to its new name; the other words are renamed when Save is pressed.
+  const [renames, setRenames] = useState<Record<string, string>>({})
+  const [fieldError, setFieldError] = useState('')
   const [linkInput, setLinkInput] = useState('')
 
   const setTranslations = (translations: DictTranslation[]) => setEntry((e) => ({ ...e, translations }))
@@ -74,6 +77,27 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
     setFields([...fields, fieldName])
     setNewField('')
   }
+  // Renames the field at `index` and returns whether that worked. An empty name, or one that another field has, is refused.
+  const renameField = (index: number, value: string) => {
+    const old = fields[index]
+    const name = value.trim()
+    if (name === old) return true
+    if (!name || fields.some((f, i) => i !== index && f.toLowerCase() === name.toLowerCase())) return false
+    setFields(fields.map((f, i) => (i === index ? name : f)))
+    // The value of this word moves to the new name at once.
+    setEntry((e) => {
+      const { [old]: oldValue, ...rest } = e.custom
+      return oldValue === undefined ? e : { ...e, custom: { ...rest, [name]: oldValue } }
+    })
+    // The stored name this field started with. A field added in this dialog has none, and neither has a field that took the name of a renamed one.
+    const stored = Object.keys(renames).find((k) => renames[k] === old) ?? (old in renames || !dictionary?.fields.includes(old) ? undefined : old)
+    if (stored !== undefined) {
+      const next = { ...renames, [stored]: name }
+      if (name === stored) delete next[stored]
+      setRenames(next)
+    }
+    return true
+  }
 
   const typedWord = entry.word.trim()
   const exists = creating && !!dictionary?.words[wordKey(typedWord)]
@@ -86,7 +110,7 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
   }
 
   const save = () => {
-    saveWord(language, fields, { ...entry, word: typedWord })
+    saveWord(language, fields, { ...entry, word: typedWord }, renames)
     onClose()
   }
 
@@ -190,21 +214,38 @@ export function WordEditor({ word, creating = false, language, onNavigate, onClo
 
       <section className="mt-6 space-y-3">
         <h3 className="font-medium">Custom fields</h3>
-        <p className="text-sm text-(--muted)">A field you add here is added to every word in this dictionary.</p>
+        <p className="text-sm text-(--muted)">A field you add here is added to every word in this dictionary. Edit a name to rename the field in every word when you press Save.</p>
         {fields.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {fields.map((name) => (
-              <label key={name} className="block min-w-0 text-sm text-(--muted)">
-                {name}
+            {fields.map((name, i) => (
+              // Keyed by position, so the inputs keep their focus when a field is renamed.
+              <div key={i} className="min-w-0 space-y-1">
+                <input
+                  defaultValue={name}
+                  onBlur={(e) => {
+                    if (renameField(i, e.target.value)) {
+                      e.target.value = e.target.value.trim()
+                      setFieldError('')
+                    } else {
+                      e.target.value = name
+                      setFieldError('A field needs a name that no other field has.')
+                    }
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  aria-label={`Name of the field ${name}`}
+                  className={`${compactFieldClass} text-sm text-(--muted)`}
+                />
                 <input
                   value={entry.custom[name] ?? ''}
                   onChange={(e) => setEntry((prev) => ({ ...prev, custom: { ...prev.custom, [name]: e.target.value } }))}
-                  className={`${compactFieldClass} mt-1 text-(--text)`}
+                  aria-label={`Value of ${name}`}
+                  className={`${compactFieldClass} text-(--text)`}
                 />
-              </label>
+              </div>
             ))}
           </div>
         )}
+        {fieldError && <p className="text-sm text-(--tone-red)">{fieldError}</p>}
         <div className="flex gap-2">
           <input
             value={newField}
