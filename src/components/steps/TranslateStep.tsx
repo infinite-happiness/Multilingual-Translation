@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useStore } from '../../store/useStore'
 import { useStepState } from '../../lib/viewState'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
@@ -11,6 +11,9 @@ import { BackupStepButton } from './BackupStepButton'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
 import { OtherResults } from './OtherResults'
+
+// Whether Enter in a translation, after completing the sentence, moves on to the next sentence that is not completed.
+const JUMP_TO_NEXT_ON_ENTER = true
 
 export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
@@ -32,6 +35,18 @@ export function TranslateStep() {
     setQuery(nextQuery)
     setCommentsOnly(nextCommentsOnly)
   }
+
+  // Goes to the first shown sentence after `index` that is not completed, or else to the first one before it.
+  const jumpToNext = useCallback(
+    (index: number) => {
+      const open = useStore
+        .getState()
+        .draft.sentences.flatMap((sentence, i) => (!sentence.completed && (!visible || visible.has(i + 1)) ? [i + 1] : []))
+      const next = open.find((n) => n > index + 1) ?? open[0]
+      if (next) focusTranslation(next)
+    },
+    [visible],
+  )
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
   const continueTranslating = () => {
@@ -124,6 +139,7 @@ export function TranslateStep() {
                         onTranslationChange: setTranslation,
                         onOriginalChange: setOriginal,
                         onCompletedChange: setCompleted,
+                        onEnterComplete: JUMP_TO_NEXT_ON_ENTER ? jumpToNext : undefined,
                         comment: item.comment ?? '',
                         onCommentChange: setComment,
                         onCopyPrompt: copyPrompt,

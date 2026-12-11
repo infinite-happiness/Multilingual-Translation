@@ -18,6 +18,8 @@ export interface ExpandedProps {
   /** Called with the text of the inline edit of the original while it is typed, and with null when the edit ends. */
   onOriginalEdit?: (text: string | null) => void
   onCompletedChange: (index: number, completed: boolean) => void
+  /** Called after Enter in the translation completed the sentence. */
+  onEnterComplete?: (index: number) => void
   comment: string
   onCommentChange: (index: number, comment: string) => void
   /** Takes the number of the sentence, starting at 1, and its text. */
@@ -92,6 +94,11 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
     expanded.onOriginalEdit?.(null)
   }
 
+  const complete = () => {
+    setEditedCompleted(false)
+    expanded.onCompletedChange(index, true)
+  }
+
   return (
     <div className={`space-y-3 rounded-lg border p-3 ${frame}`}>
       <div className="flex items-start gap-3">
@@ -163,8 +170,23 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               rows={1}
               value={translation}
               onChange={(e) => {
-                if (completed) setEditedCompleted(true)
-                expanded.onTranslationChange(index, e.target.value)
+                // A translation is a single line, so pasted line breaks become spaces.
+                const next = e.target.value.replace(/\s*[\r\n]+\s*/g, ' ')
+                if (completed) {
+                  // A sentence without a translation cannot stay completed.
+                  const emptied = !next.trim()
+                  setEditedCompleted(!emptied)
+                  if (emptied) expanded.onCompletedChange(index, false)
+                }
+                expanded.onTranslationChange(index, next)
+              }}
+              onKeyDown={(e) => {
+                // While an input method is composing a word, Enter belongs to it.
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                e.preventDefault()
+                if (completed || !translation.trim()) return
+                complete()
+                expanded.onEnterComplete?.(index)
               }}
               aria-label={`Translation of sentence ${number}`}
               placeholder="Paste or type the translation"
@@ -244,7 +266,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
           <button
             type="button"
             disabled={!translation.trim()}
-            onClick={() => expanded.onCompletedChange(index, true)}
+            onClick={complete}
             className="rounded-md bg-(--accent) px-3 py-1.5 text-sm font-medium text-(--accent-ink) disabled:opacity-40"
           >
             Complete

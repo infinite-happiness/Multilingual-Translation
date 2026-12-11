@@ -64,8 +64,7 @@ function EditForm({ index, sentence, actions, onSave, onClose }: FormProps) {
             translation: values.translation,
             completed: values.completed,
             promptCopied: actions.copied === index + 1,
-            // A translation is a single line.
-            onTranslationChange: (_, translation) => change({ translation: translation.replace(/\s*[\r\n]+\s*/g, ' ') }),
+            onTranslationChange: (_, translation) => change({ translation }),
             onOriginalChange: (_, next) => change({ original: next }),
             onOriginalEdit: setTypedOriginal,
             onCompletedChange: (_, completed) => change({ completed }),
