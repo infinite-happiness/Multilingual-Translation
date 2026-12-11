@@ -1,5 +1,7 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { Modal, ModalBody, ModalFooter } from '../Modal'
+import { Sentence } from './Sentence'
+import { useSentenceActions } from './useSentenceActions'
 import type { SentenceItem } from '../../store/useStore'
 
 /** The values of a sentence that the dialog can change; only the ones that differ from the sentence are present. */
@@ -13,69 +15,73 @@ interface Props {
   onClose: () => void
 }
 
+interface FormProps {
+  index: number
+  sentence: SentenceItem
+  actions: ReturnType<typeof useSentenceActions>
+  onSave: (changes: SentenceChanges) => void
+  onClose: () => void
+}
+
 const primary = 'rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40'
 const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted)'
-const field = 'mt-1 block w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--text) outline-none placeholder:text-(--muted) placeholder:opacity-60'
 
-// Lives inside the modal, which only mounts its content while it is open, so the fields start with the current values every time.
-function EditForm({ sentence, onSave, onClose }: Omit<Props, 'index' | 'sentence'> & { sentence: SentenceItem }) {
-  const [original, setOriginal] = useState(sentence.original)
-  const [translation, setTranslation] = useState(sentence.translation)
-  const [comment, setComment] = useState(sentence.comment ?? '')
-  const [completed, setCompleted] = useState(sentence.completed)
+// A footer button must not take the focus from the original while it is edited: ending the edit resizes the dialog, which would move
+// the button away before the click reaches it.
+const keepFocus = (e: MouseEvent) => e.preventDefault()
+
+// Lives inside the modal, which only mounts its content while it is open, so the draft starts with the current values every time.
+function EditForm({ index, sentence, actions, onSave, onClose }: FormProps) {
+  // The values as changed in the dialog. They reach the sentence only through Save.
+  const [values, setValues] = useState({
+    original: sentence.original,
+    translation: sentence.translation,
+    comment: sentence.comment ?? '',
+    completed: sentence.completed,
+  })
+  // The text of the original while its inline edit is open, so Save includes it before the edit has ended.
+  const [typedOriginal, setTypedOriginal] = useState<string | null>(null)
+  const change = (next: Partial<typeof values>) => setValues((current) => ({ ...current, ...next }))
+  const original = typedOriginal?.trim() || values.original
 
   // Values are compared trimmed, so whitespace that was already there does not count as a change.
   const changes: SentenceChanges = {}
   if (original.trim() !== sentence.original.trim()) changes.original = original.trim()
-  if (translation.trim() !== sentence.translation.trim()) changes.translation = translation.trim()
-  if (comment.trim() !== (sentence.comment ?? '').trim()) changes.comment = comment.trim()
-  if (completed !== sentence.completed) changes.completed = completed
+  if (values.translation.trim() !== sentence.translation.trim()) changes.translation = values.translation.trim()
+  if (values.comment.trim() !== (sentence.comment ?? '').trim()) changes.comment = values.comment.trim()
+  if (values.completed !== sentence.completed) changes.completed = values.completed
 
   // The final text only lists translated sentences, so a sentence needs both an original and a translation.
-  const canSave = original.trim() !== '' && translation.trim() !== '' && Object.keys(changes).length > 0
-  const saveOnEnter = (e: KeyboardEvent) => {
-    if (e.key === 'Enter' && canSave) onSave(changes)
-  }
+  const canSave = original.trim() !== '' && values.translation.trim() !== '' && Object.keys(changes).length > 0
 
   return (
     <>
       <ModalBody>
-        <label className="block text-sm text-(--muted)">
-          Original
-          <input type="text" value={original} onChange={(e) => setOriginal(e.target.value)} onKeyDown={saveOnEnter} className={field} />
-        </label>
-        <label className="block text-sm text-(--muted)">
-          Translation
-          <input type="text" autoFocus value={translation} onChange={(e) => setTranslation(e.target.value)} onKeyDown={saveOnEnter} className={`${field} text-(--tone-green)`} />
-        </label>
-        <label className="block text-sm text-(--muted)">
-          Comment
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            rows={2}
-            placeholder="Write a comment"
-            className={`${field} field-sizing-content resize-none focus:border-(--tone-red)`}
-          />
-        </label>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-(--muted)">{completed ? 'This sentence is completed.' : 'This sentence is not completed.'}</span>
-          {completed ? (
-            <button type="button" onClick={() => setCompleted(false)} className={secondary}>
-              Undo complete
-            </button>
-          ) : (
-            <button type="button" disabled={!translation.trim()} onClick={() => setCompleted(true)} className={primary}>
-              Complete
-            </button>
-          )}
-        </div>
+        <Sentence
+          number={index + 1}
+          text={values.original}
+          expanded={{
+            translation: values.translation,
+            completed: values.completed,
+            promptCopied: actions.copied === index + 1,
+            // A translation is a single line.
+            onTranslationChange: (_, translation) => change({ translation: translation.replace(/\s*[\r\n]+\s*/g, ' ') }),
+            onOriginalChange: (_, next) => change({ original: next }),
+            onOriginalEdit: setTypedOriginal,
+            onCompletedChange: (_, completed) => change({ completed }),
+            comment: values.comment,
+            onCommentChange: (_, comment) => change({ comment }),
+            onCopyPrompt: actions.copyPrompt,
+            onWordClick: actions.openWord,
+            originalTone: actions.originalTone,
+          }}
+        />
       </ModalBody>
       <ModalFooter>
-        <button type="button" onClick={onClose} className={secondary}>
+        <button type="button" onMouseDown={keepFocus} onClick={onClose} className={secondary}>
           Cancel
         </button>
-        <button type="button" disabled={!canSave} onClick={() => onSave(changes)} className={primary}>
+        <button type="button" disabled={!canSave} onMouseDown={keepFocus} onClick={() => onSave(changes)} className={primary}>
           Save
         </button>
       </ModalFooter>
@@ -83,12 +89,21 @@ function EditForm({ sentence, onSave, onClose }: Omit<Props, 'index' | 'sentence
   )
 }
 
-/** A dialog for changing the original, the translation, the comment and the completion of one sentence. Nothing changes until Save. */
+/**
+ * A dialog that shows one sentence the way the Translation step does. Changes to the sentence are applied by Save; words added to
+ * a dictionary from it are stored right away.
+ */
 export function EditSentenceDialog({ index, sentence, onSave, onClose }: Props) {
+  const actions = useSentenceActions()
   const open = index !== null && sentence !== undefined
+
   return (
-    <Modal open={open} title={index !== null ? `Edit sentence ${index + 1}` : 'Edit sentence'} onClose={onClose}>
-      {open && sentence && <EditForm sentence={sentence} onSave={onSave} onClose={onClose} />}
-    </Modal>
+    <>
+      <Modal open={open} wide title={index !== null ? `Edit sentence ${index + 1}` : 'Edit sentence'} onClose={onClose}>
+        {index !== null && sentence && <EditForm index={index} sentence={sentence} actions={actions} onSave={onSave} onClose={onClose} />}
+      </Modal>
+      {/* Beside the modal rather than inside it, so closing one of these dialogs does not close the sentence too. */}
+      {actions.dialogs}
+    </>
   )
 }

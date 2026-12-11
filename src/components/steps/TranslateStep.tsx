@@ -1,48 +1,26 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useStore } from '../../store/useStore'
 import { useStepState } from '../../lib/viewState'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
-import { sentencePrompt } from '../../features/translation/prompts'
 import { passingSentences } from '../../features/translation/search'
-import { languageTones } from '../../features/dictionary/tones'
-import { findEntry } from '../../features/dictionary/types'
-import { copyText } from '../../lib/clipboard'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
-import { WordDialog } from '../dictionary/WordDialog'
+import { useSentenceActions } from '../sentences/useSentenceActions'
 import { BackupStepButton } from './BackupStepButton'
-import { NoLanguageDialog } from '../NoLanguageDialog'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
 import { OtherResults } from './OtherResults'
 
 export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
-  const [word, setWord] = useState<string | null>(null)
-  const [copied, setCopied] = useState<number | null>(null)
-  // Whether the dialog that says no language is chosen is shown.
-  const [noLanguage, setNoLanguage] = useState(false)
+  const { copied, copyPrompt, openWord, originalTone, dialogs } = useSentenceActions()
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
   // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
   const [query, setQuery] = useStepState('query', '')
   const [commentsOnly, setCommentsOnly] = useStepState('commentsOnly', false)
   const visible = useMemo(() => passingSentences(useStore.getState().draft.sentences, query, commentsOnly), [query, commentsOnly])
 
-  const dictionary = useStore((s) => s.dictionaries[draft.language])
-  const tones = useMemo(
-    () => languageTones(draft.sourceLanguages, draft.language, Object.values(dictionary?.words ?? {}).map((w) => w.language)),
-    [draft.sourceLanguages, draft.language, dictionary],
-  )
-  // The color of a word comes from the language of its dictionary entry. The function only changes with the dictionary, so the sentences
-  // that are not edited get the same function again and are not rendered again.
-  const originalTone = useCallback(
-    (word: string) => {
-      const language = findEntry(dictionary, word)?.language.toLowerCase()
-      return language ? (tones[language] ?? null) : null
-    },
-    [dictionary, tones],
-  )
   const paragraphs = originalParagraphs(draft.sentences)
   const starts = paragraphStarts(paragraphs)
   const total = draft.sentences.length
@@ -54,20 +32,6 @@ export function TranslateStep() {
     setQuery(nextQuery)
     setCommentsOnly(nextCommentsOnly)
   }
-
-  // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
-  const copyPrompt = useCallback(
-    async (n: number, sentence: string) => {
-      if (!draft.language) {
-        setNoLanguage(true)
-        return
-      }
-      if (!(await copyText(sentencePrompt(draft.language, draft.sourceLanguages, sentence)))) return
-      setCopied(n)
-      window.setTimeout(() => setCopied(null), 2000)
-    },
-    [draft.language, draft.sourceLanguages],
-  )
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
   const continueTranslating = () => {
@@ -163,7 +127,7 @@ export function TranslateStep() {
                         comment: item.comment ?? '',
                         onCommentChange: setComment,
                         onCopyPrompt: copyPrompt,
-                        onWordClick: setWord,
+                        onWordClick: openWord,
                         originalTone,
                       }}
                     />
@@ -180,8 +144,7 @@ export function TranslateStep() {
         <BackupStepButton />
       </div>
 
-      <WordDialog word={word} language={draft.language} onClose={() => setWord(null)} />
-      <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />
+      {dialogs}
     </div>
   )
 }

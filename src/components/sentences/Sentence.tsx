@@ -15,6 +15,8 @@ export interface ExpandedProps {
   onTranslationChange: (index: number, text: string) => void
   /** Called with the new original sentence when its inline edit is saved. */
   onOriginalChange: (index: number, text: string) => void
+  /** Called with the text of the inline edit of the original while it is typed, and with null when the edit ends. */
+  onOriginalEdit?: (text: string | null) => void
   onCompletedChange: (index: number, completed: boolean) => void
   comment: string
   onCommentChange: (index: number, comment: string) => void
@@ -48,6 +50,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
   const [editing, setEditing] = useState<string | null>(null)
   // Set when Escape ends the edit, so the blur that follows discards the change instead of saving it.
   const discardEdit = useRef(false)
+  // Whether the completed sentence was changed or its original opened for editing, which shows a warning.
+  const [editedCompleted, setEditedCompleted] = useState(false)
   const { copy, label } = useCopy<'original' | 'translation'>()
   const copied = (key: 'original' | 'translation') => label(key, '') === 'Copied'
 
@@ -85,6 +89,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
     if (!discardEdit.current && next && next !== text) expanded.onOriginalChange(index, next)
     discardEdit.current = false
     setEditing(null)
+    expanded.onOriginalEdit?.(null)
   }
 
   return (
@@ -98,11 +103,18 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
                 type="text"
                 autoFocus
                 value={editing}
-                onChange={(e) => setEditing(e.target.value)}
+                onChange={(e) => {
+                  setEditing(e.target.value)
+                  expanded.onOriginalEdit?.(e.target.value)
+                }}
                 onBlur={finishEdit}
                 onKeyDown={(e) => {
                   // Enter saves and Escape discards; both end the edit through the blur.
-                  if (e.key === 'Escape') discardEdit.current = true
+                  if (e.key === 'Escape') {
+                    // Keeps Escape from also closing a dialog that holds the sentence.
+                    e.preventDefault()
+                    discardEdit.current = true
+                  }
                   if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur()
                 }}
                 aria-label={`Original of sentence ${number}`}
@@ -129,7 +141,16 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
                 })}
               </p>
             )}
-            <button type="button" onClick={() => setEditing(text)} title="Edit original sentence" aria-label={`Edit original of sentence ${number}`} className={iconButton}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(text)
+                if (completed) setEditedCompleted(true)
+              }}
+              title="Edit original sentence"
+              aria-label={`Edit original of sentence ${number}`}
+              className={iconButton}
+            >
               <EditIcon />
             </button>
             <button type="button" onClick={() => copy('original', text)} title="Copy original sentence" aria-label={`Copy original of sentence ${number}`} className={iconButton}>
@@ -141,8 +162,10 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               id={`translation-${number}`}
               rows={1}
               value={translation}
-              readOnly={completed}
-              onChange={(e) => expanded.onTranslationChange(index, e.target.value)}
+              onChange={(e) => {
+                if (completed) setEditedCompleted(true)
+                expanded.onTranslationChange(index, e.target.value)
+              }}
               aria-label={`Translation of sentence ${number}`}
               placeholder="Paste or type the translation"
               className="block min-w-0 flex-1 field-sizing-content resize-none rounded-md border border-(--line) bg-(--bg) px-3 py-2 leading-relaxed text-(--tone-green) outline-none placeholder:text-(--muted) placeholder:opacity-60 focus:border-(--accent)"
@@ -159,6 +182,11 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               <CopyIcon copied={copied('translation')} />
             </button>
           </div>
+          {completed && editedCompleted && (
+            <p role="status" className="text-sm text-(--tone-orange)">
+              Editing a completed sentence.
+            </p>
+          )}
         </div>
       </div>
       {showComment && (
@@ -202,7 +230,14 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
           </button>
         )}
         {completed ? (
-          <button type="button" onClick={() => expanded.onCompletedChange(index, false)} className={button}>
+          <button
+            type="button"
+            onClick={() => {
+              setEditedCompleted(false)
+              expanded.onCompletedChange(index, false)
+            }}
+            className={button}
+          >
             Undo complete
           </button>
         ) : (
