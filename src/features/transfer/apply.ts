@@ -74,6 +74,15 @@ function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folder
   }
 }
 
+/**
+ * Returns the old list or record when the new one holds exactly the same values in the same order, so that a part
+ * the import did not touch is not counted as changed.
+ */
+const unchanged = <T extends object>(old: T, next: T): T => {
+  const keys = Object.keys(next)
+  return keys.length === Object.keys(old).length && keys.every((key) => next[key as keyof T] === old[key as keyof T]) ? old : next
+}
+
 // The translation at the top of the sidebar: the folders come first, in their order, and then the translations without a folder.
 const uppermost = (folders: string[], history: HistoryEntry[]): HistoryEntry | undefined => {
   for (const folder of folders) {
@@ -158,5 +167,15 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
   // The folder of the selected translation is opened, so the selection can be seen in the sidebar.
   const openFolders = selected?.folder && !state.openFolders.includes(selected.folder) ? [...state.openFolders, selected.folder] : state.openFolders
 
-  return { folders, openFolders, folderLanguages, folderPublishing, languages, dictionaries, history, draft, publishingValues }
+  return {
+    folders: unchanged(state.folders, folders),
+    openFolders,
+    folderLanguages: unchanged(state.folderLanguages, folderLanguages),
+    folderPublishing: unchanged(state.folderPublishing, folderPublishing),
+    languages,
+    dictionaries: unchanged(state.dictionaries, dictionaries),
+    history,
+    draft,
+    publishingValues,
+  }
 }
