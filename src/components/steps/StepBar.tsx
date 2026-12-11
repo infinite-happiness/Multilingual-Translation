@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { CheckIcon, CrossIcon } from './BarIcons'
 
 /** The two places in a step card's sticky bar where a step puts its buttons; each is null until the card has rendered it. */
 export interface StepBarSlots {
@@ -42,20 +43,20 @@ interface BarButtonProps {
   disabled?: boolean
   /** `primary` completes or accepts; `step` is for a button that belongs to the step itself; `secondary` is the default look. */
   variant?: 'primary' | 'step' | 'secondary'
-  /** For a toggle button: whether it is switched on, which is shown in red. Leave out for a plain button. */
+  /** For a toggle button: whether it is switched on, which makes it look pushed in, and on large screens adds a check mark (a cross when off). Leave out for a plain button. */
   pressed?: boolean
 }
 
 /** A button for the sticky bar: text on large screens, an icon on small ones, and it never shrinks, so a crowded bar scrolls instead. */
 export function BarButton({ label, icon, onClick, disabled, variant = 'secondary', pressed }: BarButtonProps) {
-  const look =
+  const colors =
     variant === 'primary'
       ? 'bg-(--accent) font-medium text-(--accent-ink)'
-      : pressed
-        ? 'border border-(--tone-red) bg-(--tone-red)/15'
-        : variant === 'step'
-          ? 'border border-(--tone-green) bg-(--tone-green)/15 hover:bg-(--tone-green)/25'
-          : 'border border-(--line) hover:border-(--muted)'
+      : variant === 'step'
+        ? `border border-(--tone-green) ${pressed ? 'bg-(--tone-green)/30' : 'bg-(--tone-green)/15 hover:bg-(--tone-green)/25'}`
+        : 'border border-(--line) hover:border-(--muted)'
+  // The inner shadow makes a switched-on toggle look pushed in.
+  const look = pressed ? `${colors} shadow-[inset_0_2px_5px_rgb(0_0_0/0.45)]` : colors
   return (
     <button
       type="button"
@@ -67,7 +68,10 @@ export function BarButton({ label, icon, onClick, disabled, variant = 'secondary
       className={`grid shrink-0 place-items-center rounded-md text-sm disabled:opacity-40 max-md:size-9 md:px-4 md:py-2 ${look}`}
     >
       <span className="md:hidden">{icon}</span>
-      <span className="max-md:hidden">{label}</span>
+      <span className="flex items-center gap-1.5 max-md:hidden">
+        {pressed !== undefined && (pressed ? <CheckIcon /> : <CrossIcon />)}
+        {label}
+      </span>
     </button>
   )
 }

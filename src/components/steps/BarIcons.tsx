@@ -15,6 +15,13 @@ export const CheckIcon = () => (
   </Icon>
 )
 
+/** A cross: a toggle that is switched off. */
+export const CrossIcon = () => (
+  <Icon>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Icon>
+)
+
 /** A play triangle: start, or continue where you left off. */
 export const PlayIcon = () => (
   <Icon>

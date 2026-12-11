@@ -1,26 +1,26 @@
-#
-saving a dictionary entry removes the entered translation unless add is pressed, save should add all inputs that haven't been added... and pressing enter in any input should save everything and close
-
-linked word list has to be sorted alpha
-
-also noticing that when you go from one step to another, the same problem seems to exist as is solved in the dictionary view, that the scroll and focus point are lost, so it needs to be a global solution, where each step stores its scroll position, focus input, text entered such as search text in translation step, and other states in memory
-
-# dictionary
-back to translation should go back to the right step and to the right scroll position and focus input
-when adding translations to dictionary, linked words should be under custom fields, not on top
-custom field names have to be editable
-
 # translation step
-it's too much to display all sentences, only display one paragraph at the time, unless there are less than ten sentences, where you can display as many paragraphs as there are and the total is less than 10 sentences
-the header buttons on translation step the green ones should be together, so put search to the right of them, not in between them
-maybe reuse the translation step sentence interface when editing a sentence in final text, so you can add words copy, etc and do everything from there as well
+reuse the translation step sentence interface when editing a sentence in final text, so you can add words copy, etc and do everything from there as well
 
-# ctrl+s
-# remove save icon from step buttons
-# search all sentences (all translations)
+# non-latin prompts
+keeping exact characters won't work if non-latin, so a setting in language needs to handle this
+for example: translate, keep and transliterate, which affects the prompt
 
-# error check step
-keep count of how many sentences have been corrected (by how many how been copied within the tool)
+# p by p
+when there are no active filters, create a button where you show all sentences, and otherwise only display one paragraph-by-paragraph, unless there are less than ten sentences in a paragraph, where you can display as many paragraphs as there are and the total is less than 10 sentences, where 10 is a number you can change in the top of the code
+
+## quick
+translation step only, when the cursor is inside the translating or comment input, or in the last translation box where a copy button was clicked (the active translation box), at the bottom left of the translation box, as well as always displayed above and below all sentences:
+active box only: x/y where x is sentence number and y total number of sentences (don't change the existing sentence number and done icon)
+below that: in-memory variable of how many translated sentences and paragraphs were created and changed this session
+below that: add a percentage of how much is completed
+
+## big
+translation step only, on the left aligned to the side of copy prompt button, add prepend/append sentence buttons (of the same paragraph), and in the first sentence of a paragraph, add an prepend paragraph button (which adds a sentence that belongs to another paragraph), and at the last sentence of a paragraph add an append paragraph button
+add the prepend/append buttons as options for a + icon button on the left side
+
+# english dict from audio booker
+
+# importing a full file makes the save icon orange without making changes
 
 # simple mode
 make simple mode default, an icon in between light dark mode and info
