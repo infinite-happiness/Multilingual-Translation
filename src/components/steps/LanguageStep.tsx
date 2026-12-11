@@ -9,6 +9,20 @@ import { BarButton, StepActions } from './StepBar'
 
 const field = 'w-full rounded-md border border-(--line) bg-(--bg) px-3 py-2 outline-none focus:border-(--accent)'
 
+/** What the button of a source language shows for what is done with its words. */
+const handling = ({ translate, transliterate }: SourceLanguage) => {
+  if (translate) return { mark: '✓', label: 'translate', box: 'border-(--accent) bg-(--accent) text-(--accent-ink)' }
+  if (transliterate) return { mark: '⇄', label: 'transliterate', box: 'border-(--accent) text-(--accent)' }
+  return { mark: '', label: "don't translate", box: 'border-(--muted)' }
+}
+
+/** The next choice in the order translate, don't translate, transliterate. */
+const nextHandling = ({ name, translate, transliterate }: SourceLanguage): SourceLanguage => {
+  if (translate) return { name, translate: false }
+  if (transliterate) return { name, translate: true }
+  return { name, translate: false, transliterate: true }
+}
+
 export function LanguageStep() {
   const { languages, history, draft, confirmLanguages, removeLanguage } = useStore()
   // Both sections are edited as copies and only stored when Done is pressed. A copy starts over when the saved data changes.
@@ -23,15 +37,15 @@ export function LanguageStep() {
   const known = knownSourceLanguages(history)
   const suggestions = known.filter((k) => !sources.some((s) => sameLanguage(s.name, k.name)))
 
-  // A language used before comes back with the tick it had most recently; a new one starts ticked.
+  // A language used before comes back with the choice it had most recently; a new one is set to translate.
   const addSource = (name: string) => {
     const trimmed = name.trim()
     if (!trimmed || sources.some((s) => sameLanguage(s.name, trimmed))) return
     const remembered = known.find((k) => sameLanguage(k.name, trimmed))
-    setSources([...sources, { name: remembered?.name ?? trimmed, translate: remembered?.translate ?? true }])
+    setSources([...sources, remembered ?? { name: trimmed, translate: true }])
     setNewSource('')
   }
-  const toggle = (name: string) => setSources(sources.map((s) => (s.name === name ? { ...s, translate: !s.translate } : s)))
+  const cycle = (name: string) => setSources(sources.map((s) => (s.name === name ? nextHandling(s) : s)))
   const remove = (name: string) => setSources(sources.filter((s) => s.name !== name))
 
   const removeButton = (language: string) => {
@@ -63,7 +77,7 @@ export function LanguageStep() {
             {usedTargets.map((l) => (
               <span
                 key={l}
-                className={`inline-flex items-center overflow-hidden rounded-full border text-sm ${target === l ? 'border-(--accent) text-(--accent)' : 'border-(--line) text-(--muted)'
+                className={`inline-flex items-center overflow-hidden rounded-full border text-sm ${sameLanguage(target, l) ? 'border-(--accent) text-(--accent)' : 'border-(--line) text-(--muted)'
                   }`}
               >
                 <button type="button" onClick={() => setTarget(l)} className="py-1 pr-1 pl-3 hover:text-(--text)">
@@ -88,7 +102,10 @@ export function LanguageStep() {
           Source languages
         </label>
         <p id="source-lang-description" className="max-w-prose text-sm leading-relaxed text-(--muted)">
-          The languages used in the text. Tick the ones to translate, and untick the others. If you're translating from English and Sanskrit, add English and Sanskrit. If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is set to <strong>translate</strong> and Sanskrit is set to <strong>don't translate</strong>.
+          The languages used in the text.
+          Tick the ones to translate, and choose don't translate to keep words in exact characters, or transliterate if you translate to a different script.
+          If you're translating from English and Sanskrit, add English and Sanskrit.
+          If you want to translate English words and keep the Sanskrit words in Sanskrit, make sure English is set to <strong>translate</strong> and Sanskrit is set to <strong>don't translate</strong>.
         </p>
         <div className="flex gap-2">
           <input
@@ -115,22 +132,12 @@ export function LanguageStep() {
           <ul className="flex flex-wrap gap-2">
             {sources.map((s) => (
               <li key={s.name} className="flex overflow-hidden rounded-full border border-(--line)">
-                <button
-                  type="button"
-                  role="checkbox"
-                  aria-checked={s.translate}
-                  onClick={() => toggle(s.name)}
-                  className="flex items-center gap-2 py-1 pr-2 pl-3 text-sm hover:bg-(--raised)"
-                >
-                  <span
-                    className={`grid size-4 place-items-center rounded-sm border text-[10px] ${s.translate ? 'border-(--accent) bg-(--accent) text-(--accent-ink)' : 'border-(--muted)'
-                      }`}
-                    aria-hidden
-                  >
-                    {s.translate ? '✓' : ''}
+                <button type="button" onClick={() => cycle(s.name)} className="flex items-center gap-2 py-1 pr-2 pl-3 text-sm hover:bg-(--raised)">
+                  <span className={`grid size-4 place-items-center rounded-sm border text-[10px] ${handling(s).box}`} aria-hidden>
+                    {handling(s).mark}
                   </span>
                   {s.name}
-                  <span className="text-(--muted)">{s.translate ? 'translate' : "don't translate"}</span>
+                  <span className="text-(--muted)">{handling(s).label}</span>
                 </button>
                 <button
                   type="button"

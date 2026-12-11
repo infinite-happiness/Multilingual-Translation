@@ -5,6 +5,9 @@ for example: translate, keep and transliterate, which affects the prompt
 # p by p
 when there are no active filters, create a button where you show all sentences, and otherwise only display one paragraph-by-paragraph, unless there are less than ten sentences in a paragraph, where you can display as many paragraphs as there are and the total is less than 10 sentences, where 10 is a number you can change in the top of the code
 
+# Editing a completed sentence.
+this text never disappears from translate step, it should disappear when focus disappears
+
 ## prepend append s and p
 translation step only, on the left aligned to the side of copy prompt button, add prepend/append sentence buttons (of the same paragraph), and in the first sentence of a paragraph, add an prepend paragraph button (which adds a sentence that belongs to another paragraph), and at the last sentence of a paragraph add an append paragraph button
 add the prepend/append buttons as options for a + icon button on the left side

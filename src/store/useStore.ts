@@ -19,10 +19,12 @@ export interface SentenceItem {
   paragraphEnd: boolean
 }
 
-/** A language the text is written in; only ticked ones are translated, the rest is kept as it is. */
+/** A language the text is written in. Words that are not translated are either kept as they are or transliterated. */
 export interface SourceLanguage {
   name: string
   translate: boolean
+  /** Only set, to true, on a language that is not translated but written in the script of the target language. */
+  transliterate?: boolean
 }
 
 /** The languages shared by the translations of a folder that use them. */

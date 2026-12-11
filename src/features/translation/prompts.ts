@@ -10,12 +10,14 @@ export const splitPromptWithText = (text: string) => `${SPLIT_PROMPT}\n\n${text}
 /** "English", "English and Spanish", "English, Spanish and French". */
 const joinNames = (names: string[]) => (names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`)
 
-/** The prompt for translating a single sentence, followed by the sentence itself. Only the ticked source languages are mentioned. */
+/** The prompt for translating a single sentence, followed by the sentence itself. Only the ticked source languages are mentioned; the words of source languages set to be transliterated are, and otherwise untranslated words keep their exact characters. */
 export function sentencePrompt(language: string, sourceLanguages: SourceLanguage[], sentence: string) {
   const names = joinNames(sourceLanguages.filter((s) => s.translate).map((s) => s.name))
   const terms = names ? `${names} terms` : 'terms'
   const onlyList = names ? `Only list ${names} terms.` : 'Only list terms that need translating.'
-  return `Translate this sentence into ${language}, with a table of alternative translations for ambiguous ${terms}. Put your translation as a code block so that it easily can be copied to clipboard. Make sure untranslated words keep their exact characters. ${onlyList}\n\n${sentence}`
+  const transliterated = joinNames(sourceLanguages.filter((s) => s.transliterate).map((s) => s.name))
+  const untranslated = transliterated ? `Make sure untranslated ${transliterated} words are transliterated.` : 'Make sure untranslated words keep their exact characters.'
+  return `Translate this sentence into ${language}, with a table of alternative translations for ambiguous ${terms}. Put your translation as a code block so that it easily can be copied to clipboard. ${untranslated} ${onlyList}\n\n${sentence}`
 }
 
 /** The translated sentences as numbered lines, keeping their sentence numbers; untranslated sentences are left out. */

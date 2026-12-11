@@ -150,8 +150,12 @@ const nameKey = (name: string) => name.trim().toLowerCase()
 function readSourceLanguages(source: Record<string, unknown>, where: string, log: IssueLog): SourceLanguage[] {
   const place = `${where}, source languages`
   return onlyObjects(readList(source, 'sourceLanguages', where, log), place, log).map((item) => {
-    reportUnknownKeys(item, ['name', 'translate'], place, log)
-    return { name: readText(item, 'name', place, log), translate: readFlag(item, 'translate', place, log) }
+    reportUnknownKeys(item, ['name', 'translate', 'transliterate'], place, log)
+    const language: SourceLanguage = { name: readText(item, 'name', place, log), translate: readFlag(item, 'translate', place, log) }
+    // The flag is only written when it is set, so it is only reported when it is there in the wrong form.
+    if (item.transliterate === true) language.transliterate = true
+    else if (item.transliterate !== undefined && !isFlag(item.transliterate)) log.addIgnored(`${place}: transliterate (expected true or false, found ${describe(item.transliterate)}, left out)`)
+    return language
   })
 }
 

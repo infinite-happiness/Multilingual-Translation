@@ -9,7 +9,11 @@ import type { SentenceItem, SourceLanguage } from '../../store/useStore'
 /** Changes the plan of the import dialog; the dialog keeps the plan, since it also has to keep the choices when the user goes back. */
 type Change = (change: (plan: ImportPlan) => ImportPlan) => void
 
-const sourcesText = (sources: SourceLanguage[]) => sources.map((source) => (source.translate ? source.name : `${source.name} (kept as it is)`)).join(', ')
+const sourceText = ({ name, translate, transliterate }: SourceLanguage) => {
+  if (translate) return name
+  return `${name} (${transliterate ? 'transliterated' : 'kept as it is'})`
+}
+const sourcesText = (sources: SourceLanguage[]) => sources.map(sourceText).join(', ')
 
 function Text({ children }: { children: string }) {
   return children.trim() ? <span className="whitespace-pre-line break-words">{children}</span> : <span className="italic text-(--muted)">(empty)</span>

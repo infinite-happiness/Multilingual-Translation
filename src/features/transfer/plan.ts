@@ -95,7 +95,8 @@ export interface ImportPlan {
 export const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 const sameSources = (a: SourceLanguage[], b: SourceLanguage[]) =>
-  a.length === b.length && a.every((source, i) => sameLanguage(source.name, b[i].name) && source.translate === b[i].translate)
+  a.length === b.length &&
+  a.every((source, i) => sameLanguage(source.name, b[i].name) && source.translate === b[i].translate && !source.transliterate === !b[i].transliterate)
 
 const sameFolderLanguages = (a: FolderLanguages, b: FolderLanguages) => sameLanguage(a.language, b.language) && sameSources(a.sourceLanguages, b.sourceLanguages)
 
