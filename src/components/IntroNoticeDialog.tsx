@@ -19,7 +19,7 @@ export function IntroNoticeDialog({ open, onClose }: Props) {
   return (
     <Modal open={open} title="Data & Storage Notice" onClose={onClose}>
       <ModalBody>
-        <p className="text-sm leading-relaxed">When using this software, your work will automatically be saved in your browser. Still, always save backups elsewhere.</p>
+        <p className="text-sm leading-relaxed">When using this software (MLT), your work will automatically be saved in your browser. Still, always save backups elsewhere.</p>
         <div className="border-t border-(--line) pt-3">
           <h3 className="mb-2 font-medium">Licence</h3>
           <pre className="max-h-48 overflow-auto text-xs whitespace-pre-wrap text-(--muted)">{licenseText}</pre>
