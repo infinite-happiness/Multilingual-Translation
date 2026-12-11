@@ -21,6 +21,7 @@ import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
 import { scrollToStart } from '../lib/scroll'
+import { plural } from '../lib/plural'
 import { keyOf, useViewHistory, type View } from '../lib/useViewHistory'
 import { ViewKeyContext, isRevisit, useRememberedPlace } from '../lib/viewState'
 
@@ -60,15 +61,14 @@ export function App() {
   const paragraphs = toParagraphs(draft.sentences)
   const sentenceCount = draft.sentences.length
   const translatedCount = draft.sentences.filter((sentence) => sentence.translation.trim()).length
-  const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
   const summaries: Partial<Record<StepKey, string | undefined>> = {
     intro: 'AI Optimized Multilingual Translation',
     title: draft.title || undefined,
     folder: draft.folder || (draft.done.includes('folder') ? 'No folder' : undefined),
     language: draft.language ? languagesSummary(draft.language, draft.sourceLanguages) : undefined,
-    sentences: draft.done.includes('sentences') ? `${plural(sentenceCount, 'sentence')} in ${plural(paragraphs.length, 'paragraph')}` : undefined,
-    translate: translatedCount > 0 ? `${translatedCount} of ${plural(sentenceCount, 'sentence')} translated` : undefined,
+    sentences: draft.done.includes('sentences') ? `${plural(sentenceCount, 'sentence', 'sentences')} in ${plural(paragraphs.length, 'paragraph', 'paragraphs')}` : undefined,
+    translate: translatedCount > 0 ? `${translatedCount} of ${plural(sentenceCount, 'sentence', 'sentences')} translated` : undefined,
     text: draft.text ? draft.text.replace(/\s+/g, ' ') : undefined,
   }
 

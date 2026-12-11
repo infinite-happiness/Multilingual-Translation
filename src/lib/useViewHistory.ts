@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
 import type { StepKey } from '../features/translation/steps'
+import { readValues, writeValues } from './viewState'
 
 /** What the main area shows: one step of a translation, or the dictionary of a language. */
 export type View = { kind: 'step'; translation: string; step: StepKey } | { kind: 'dictionary'; language: string }
@@ -28,6 +29,15 @@ const isStop = (state: unknown): state is Stop => typeof state === 'object' && s
 /** Tells views apart: a step is identified by its translation and its own key, a dictionary by its language. */
 export const keyOf = (view: View) => (view.kind === 'dictionary' ? `dictionary:${view.language}` : `step:${view.translation}:${view.step}`)
 
+/** The filters of each stop, by its place in the list. Like the other remembered values they are kept in memory only. */
+type Filters = Map<number, Record<string, unknown>>
+
+/** Remembers the filters a stop is left with. Only the Translation step has filters that belong to a stop. */
+const keepFilters = (filters: Filters, { index, view }: { index: number; view: View }) => {
+  if (view.kind === 'step' && view.step === 'translate') filters.set(index, readValues(keyOf(view), ['query', 'commentsOnly']))
+  else filters.delete(index)
+}
+
 interface Options {
   /** The view that is being shown. */
   view: View
@@ -54,6 +64,7 @@ export function useViewHistory({ view, scroller, show }: Options): (toTop: boole
   const restoring = useRef(false)
   // True while the browser is asked to move on past a stop that could not be shown.
   const skipping = useRef(false)
+  const filters = useRef<Filters>(new Map())
   // The latest view and show function, for the listeners that are only set up once.
   const shownView = useRef(view)
   const showRef = useRef(show)
@@ -83,6 +94,7 @@ export function useViewHistory({ view, scroller, show }: Options): (toTop: boole
     } else {
       // A new view: the stop that is left remembers where it was left, and the new view gets a stop of its own.
       const index = stop.index + 1
+      keepFilters(filters.current, stop)
       window.history.replaceState(stopOf(stop.index, stop.view, position.current), '')
       current.current = { index, view }
       window.history.pushState(stopOf(index, view, now), '')
@@ -121,6 +133,9 @@ export function useViewHistory({ view, scroller, show }: Options): (toTop: boole
       if (!isStop(event.state) || !previous || event.state.index === previous.index) return
       const stop = event.state
       current.current = { index: stop.index, view: stop.view }
+      keepFilters(filters.current, previous)
+      const kept = filters.current.get(stop.index)
+      if (kept) writeValues(keyOf(stop.view), kept)
 
       if (!showRef.current(stop.view)) {
         // The view is gone, so the browser moves on in the same direction, to the stop beyond it.
@@ -162,6 +177,7 @@ export function useViewHistory({ view, scroller, show }: Options): (toTop: boole
       // Jumping to the top while already there moves nothing, so it does not get a stop.
       if (!el || !stop || (toTop && el.scrollTop <= 1)) return
       const index = stop.index + 1
+      keepFilters(filters.current, stop)
       window.history.replaceState(stopOf(stop.index, stop.view, el.scrollTop), '')
       current.current = { index, view: stop.view }
       window.history.pushState(stopOf(index, stop.view, el.scrollTop), '')

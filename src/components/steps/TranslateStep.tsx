@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useStore, type SentenceItem } from '../../store/useStore'
+import { useStore } from '../../store/useStore'
 import { useStepState } from '../../lib/viewState'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
 import { sentencePrompt } from '../../features/translation/prompts'
-import { searchKey } from '../../features/translation/search'
+import { passingSentences } from '../../features/translation/search'
 import { languageTones } from '../../features/dictionary/tones'
 import { findEntry } from '../../features/dictionary/types'
 import { copyText } from '../../lib/clipboard'
@@ -15,20 +15,7 @@ import { BackupStepButton } from './BackupStepButton'
 import { NoLanguageDialog } from '../NoLanguageDialog'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
-
-// The numbers of the sentences that pass the filters, or null when nothing is filtered. The search text is looked for in the original
-// sentence, its translation and its comment.
-function passingSentences(sentences: SentenceItem[], query: string, commentsOnly: boolean): Set<number> | null {
-  const needle = searchKey(query.trim())
-  if (!needle && !commentsOnly) return null
-  const passing = new Set<number>()
-  sentences.forEach(({ original, translation, comment }, i) => {
-    if (commentsOnly && !comment?.trim()) return
-    if (needle && ![original, translation, comment ?? ''].some((part) => searchKey(part).includes(needle))) return
-    passing.add(i + 1)
-  })
-  return passing
-}
+import { OtherResults } from './OtherResults'
 
 export function TranslateStep() {
   const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
@@ -40,7 +27,7 @@ export function TranslateStep() {
   // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
   const [query, setQuery] = useStepState('query', '')
   const [commentsOnly, setCommentsOnly] = useStepState('commentsOnly', false)
-  const [visible, setVisible] = useState(() => passingSentences(draft.sentences, query, commentsOnly))
+  const visible = useMemo(() => passingSentences(useStore.getState().draft.sentences, query, commentsOnly), [query, commentsOnly])
 
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const tones = useMemo(
@@ -66,7 +53,6 @@ export function TranslateStep() {
   const applyFilter = (nextQuery: string, nextCommentsOnly: boolean) => {
     setQuery(nextQuery)
     setCommentsOnly(nextCommentsOnly)
-    setVisible(passingSentences(draft.sentences, nextQuery, nextCommentsOnly))
   }
 
   // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
@@ -112,15 +98,20 @@ export function TranslateStep() {
         {visible && ` ${visible.size} of ${total} shown.`}
       </p>
 
+      <OtherResults query={query} commentsOnly={commentsOnly} />
+
       {/* Shown in the sticky bar of the step card, next to its navigation buttons. */}
       <StepActions
         main={
-          // Once every sentence is completed, finishing the step takes the place of continuing.
-          allCompleted ? (
-            <BarButton variant="primary" label="Done - Translation Complete" icon={<CheckIcon />} onClick={finish} />
-          ) : (
-            <BarButton variant="step" label="Continue translating" icon={<PlayIcon />} onClick={continueTranslating} disabled={!nextToTranslate} />
-          )
+          <>
+            {/* Once every sentence is completed, finishing the step takes the place of continuing. */}
+            {allCompleted ? (
+              <BarButton variant="primary" label="Done - Translation Complete" icon={<CheckIcon />} onClick={finish} />
+            ) : (
+              <BarButton variant="step" label="Continue translating" icon={<PlayIcon />} onClick={continueTranslating} disabled={!nextToTranslate} />
+            )}
+            <BarButton variant="step" label="Only sentences with comments" icon={<CommentIcon />} pressed={commentsOnly} onClick={() => applyFilter(query, !commentsOnly)} />
+          </>
         }
       >
         <input
@@ -132,7 +123,6 @@ export function TranslateStep() {
           aria-label="Search the original sentences, the translations and the comments"
           className="min-w-40 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-sm outline-none focus:border-(--accent) [&::-webkit-search-cancel-button]:cursor-pointer"
         />
-        <BarButton variant="step" label="Only sentences with comments" icon={<CommentIcon />} pressed={commentsOnly} onClick={() => applyFilter(query, !commentsOnly)} />
       </StepActions>
 
       <div>

@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 export interface StepBarSlots {
   /** Holds the button that completes the step, which comes first in the bar. */
   main: HTMLElement | null
-  /** Holds the other buttons of the step, which come after the save icon. */
+  /** Holds the other buttons of the step, which come last. */
   rest: HTMLElement | null
 }
 
@@ -17,7 +17,7 @@ export function useStepBarSlots(main: HTMLElement | null, rest: HTMLElement | nu
 }
 
 interface ActionsProps {
-  /** The button that completes the step (done, accept, start translating); the save icon follows it. */
+  /** The button that completes the step (done, accept, start translating) and any button grouped with it; on small screens the save icon follows. */
   main?: ReactNode
   /** The step's other buttons. */
   children?: ReactNode

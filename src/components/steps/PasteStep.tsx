@@ -5,6 +5,7 @@ import { originalParagraphs, splitParagraphs } from '../../features/translation/
 import { parseSheetPaste } from '../../features/translation/sheetPaste'
 import { matchTranslation } from '../../features/translation/translationPaste'
 import { useCopy } from '../../lib/useCopy'
+import { plural } from '../../lib/plural'
 import { useStepState } from '../../lib/viewState'
 import { focusOpenStep } from '../../lib/scroll'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -15,8 +16,6 @@ const secondary = 'rounded-md border border-(--line) px-4 py-2 text-sm hover:bor
 
 /** How many mismatching paragraphs are described in detail before the rest is summarized. */
 const MAX_LISTED_MISMATCHES = 3
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`
 
 export function PasteStep() {
   const { draft, confirmText, confirmSheet, saveText, clearTranslations } = useStore()

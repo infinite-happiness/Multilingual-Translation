@@ -21,12 +21,36 @@ const places = new Map<string, Place>()
 const values = new Map<string, unknown>()
 // Whether the view shown last had been shown before.
 let revisit = false
+// Redraw the components that use remembered values, for when values are put back from outside.
+const redrawers = new Set<() => void>()
 
 /** The key of the view being drawn, which keeps the values of different views apart. */
 export const ViewKeyContext = createContext('')
 
 /** Whether the view shown now had been shown before, and therefore got its own scroll position back. */
 export const isRevisit = () => revisit
+
+/** The remembered values of a view with the given names; a name without a value is left out. */
+export function readValues(viewKey: string, names: string[]): Record<string, unknown> {
+  const found: Record<string, unknown> = {}
+  for (const name of names) {
+    const state = values.get(`${viewKey}/${name}`) as Remembered<unknown> | undefined
+    if (state) found[name] = state.value
+  }
+  return found
+}
+
+/** Replaces remembered values of a view. Only for values that useStepState holds without a `basis`. */
+export function writeValues(viewKey: string, next: Record<string, unknown>) {
+  for (const [name, value] of Object.entries(next)) values.set(`${viewKey}/${name}`, { basis: undefined, value })
+  redrawers.forEach((redraw) => redraw())
+}
+
+/** Sets up a view before it is opened: with the given values, scrolled to its top and without a focused field. */
+export function prepareView(viewKey: string, next: Record<string, unknown>) {
+  writeValues(viewKey, next)
+  places.set(viewKey, { scroll: 0, field: null })
+}
 
 /**
  * Like useState, but the value is remembered for the view, so it is still there when the view is shown again.
@@ -40,6 +64,13 @@ export function useStepState<T>(name: string, initial: T, basis?: unknown): [T, 
     state = { basis, value: initial }
     values.set(key, state)
   }
+
+  useLayoutEffect(() => {
+    redrawers.add(redraw)
+    return () => {
+      redrawers.delete(redraw)
+    }
+  }, [])
 
   // The value is stored right away, so a change made just before the view is left is not lost.
   const set = useCallback(

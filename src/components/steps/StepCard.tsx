@@ -35,6 +35,8 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
   const slots = useStepBarSlots(mainSlot, slot)
   // Whether part of the step is above or below the visible part, which shows the arrows.
   const edges = useScrollEdges(card)
+  // The Translation step has a search field in the bar, which takes all the room the title leaves.
+  const wide = stepKey === 'translate'
   // The button the overview hangs from while it is open, which is null while it is closed.
   const [overview, setOverview] = useState<HTMLElement | null>(null)
 
@@ -58,7 +60,7 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
         onClick={toggleOverview}
         aria-expanded={overview !== null}
         title="Overview of all steps"
-        className="flex min-w-0 flex-1 items-center gap-3 text-left max-md:hidden"
+        className={`flex min-w-0 items-center gap-3 text-left max-md:hidden ${wide ? '' : 'flex-1'}`}
       >
         <StatusBadge n={n} status={status} />
         <span className="truncate font-medium">{title}</span>
@@ -78,13 +80,16 @@ export function StepCard({ stepKey, n, title, status, steps, onSwitch, onJump, b
         <ChevronsUpDownIcon />
       </button>
       {/* On small screens the group disappears (`contents`), so its buttons are items of the scrolling row themselves. */}
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-2 max-md:contents">
+      <div className={`flex min-w-0 flex-wrap items-center gap-2 max-md:contents ${wide ? 'flex-1' : 'justify-center'}`}>
         <div ref={setMainSlot} className="contents" />
-        <StepSaveButton />
+        {/* Only on small screens, where the sidebar with its own save button is hidden. */}
+        <div className="contents md:hidden">
+          <StepSaveButton />
+        </div>
         <div ref={setSlot} className="contents" />
       </div>
       {/* Balances the title, so the buttons stay in the middle of the bar. */}
-      <div aria-hidden className="flex-1 max-md:hidden" />
+      {!wide && <div aria-hidden className="flex-1 max-md:hidden" />}
     </div>
   )
 
