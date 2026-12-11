@@ -1,10 +1,12 @@
-import { memo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { TrashIcon } from '../TrashIcon'
 import { CopyIcon } from '../CopyIcon'
 import { EditIcon } from '../EditIcon'
 import { useCopy } from '../../lib/useCopy'
 import { splitWords } from '../../features/translation/words'
 import { TranslationProgress } from './TranslationProgress'
+import { AddSentenceMenu } from './AddSentenceMenu'
+import type { AddWhere } from '../../features/translation/sentences'
 import type { Tone } from '../../features/dictionary/tones'
 
 /** What the expanded form needs on top of the sentence itself. */
@@ -32,6 +34,10 @@ export interface ExpandedProps {
   active?: boolean
   /** Takes the number of the sentence when one of its fields gets the focus or one of its copy buttons is pressed. */
   onActivate?: (number: number) => void
+  /** Adds a sentence or a paragraph next to the sentence at the given position. When it is not given, the sentence has no menu for it. */
+  onAdd?: (index: number, where: AddWhere) => void
+  /** Removes the sentence at the given position; the button for it is only shown while the original has no text. */
+  onRemove?: (index: number) => void
 }
 
 interface Props {
@@ -61,6 +67,12 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
   const [editedCompleted, setEditedCompleted] = useState(false)
   const { copy, label } = useCopy<'original' | 'translation'>()
   const copied = (key: 'original' | 'translation') => label(key, '') === 'Copied'
+  const isExpanded = expanded !== undefined
+
+  // A sentence without an original, such as a sentence that was just added, starts with its original open for typing.
+  useEffect(() => {
+    if (isExpanded && text === '') setEditing('')
+  }, [isExpanded, text])
 
   if (!expanded) {
     return (
@@ -249,6 +261,16 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">
+        {(expanded.onAdd || (expanded.onRemove && text === '')) && (
+          <div className="mr-auto flex flex-wrap items-center gap-2">
+            {expanded.onAdd && <AddSentenceMenu number={number} onAdd={(where) => expanded.onAdd?.(index, where)} />}
+            {expanded.onRemove && text === '' && (
+              <button type="button" onClick={() => expanded.onRemove?.(index)} className={button}>
+                Delete sentence
+              </button>
+            )}
+          </div>
+        )}
         <button
           type="button"
           onClick={() => {

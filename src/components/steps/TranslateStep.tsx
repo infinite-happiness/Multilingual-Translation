@@ -1,7 +1,7 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { useStepState } from '../../lib/viewState'
-import { nextSentenceToTranslate, originalParagraphs, paragraphStarts } from '../../features/translation/sentences'
+import { nextSentenceToTranslate, originalParagraphs, paragraphStarts, type AddWhere } from '../../features/translation/sentences'
 import { passingSentences } from '../../features/translation/search'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
@@ -17,7 +17,7 @@ import { OtherResults } from './OtherResults'
 const JUMP_TO_NEXT_ON_ENTER = true
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, setOriginal, confirmTranslate } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, setOriginal, addSentence, deleteSentence, confirmTranslate } = useStore()
   const { copied, copyPrompt, openWord, originalTone, dialogs } = useSentenceActions()
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
   // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
@@ -26,6 +26,26 @@ export function TranslateStep() {
   // The number of the sentence that was last worked on, which shows the progress in its box.
   const [active, setActive] = useStepState<number | null>('activeSentence', null)
   const visible = useMemo(() => passingSentences(useStore.getState().draft.sentences, query, commentsOnly), [query, commentsOnly])
+
+  // Each sentence box is kept by its position, so when sentences are added or removed the list starts over. Otherwise a box would keep the
+  // small state of the sentence that was at its position before, such as an open comment field.
+  const [listKey, setListKey] = useState(0)
+  const add = useCallback(
+    (index: number, where: AddWhere) => {
+      addSentence(index, where)
+      // The new sentence takes the position of the sentence for "before", and comes right after it for "after". Numbers start at 1.
+      setActive(where.endsWith('before') ? index + 1 : index + 2)
+      setListKey((key) => key + 1)
+    },
+    [addSentence, setActive],
+  )
+  const remove = useCallback(
+    (index: number) => {
+      deleteSentence(index)
+      setListKey((key) => key + 1)
+    },
+    [deleteSentence],
+  )
 
   const paragraphs = originalParagraphs(draft.sentences)
   const starts = paragraphStarts(paragraphs)
@@ -137,7 +157,7 @@ export function TranslateStep() {
                 if (visible && !visible.has(n)) return null
                 const item = draft.sentences[n - 1]
                 return (
-                  <li key={j}>
+                  <li key={`${listKey}-${j}`}>
                     <Sentence
                       number={n}
                       text={sentence}
@@ -156,6 +176,9 @@ export function TranslateStep() {
                         originalTone,
                         active: active === n,
                         onActivate: setActive,
+                        // Adding a sentence makes no sense while a filter hides some of the sentences.
+                        onAdd: visible === null ? add : undefined,
+                        onRemove: remove,
                       }}
                     />
                   </li>

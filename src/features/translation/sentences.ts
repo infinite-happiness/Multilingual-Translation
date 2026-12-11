@@ -87,6 +87,54 @@ export function removeSentence(sentences: SentenceItem[], index: number): Senten
   return remaining
 }
 
+/** Where a new sentence goes, relative to the sentence it is added at. */
+export type AddWhere = 'sentence-before' | 'sentence-after' | 'paragraph-before' | 'paragraph-after'
+
+/**
+ * Adds an empty sentence next to the sentence at `index` (starting at 0). A sentence is added within the paragraph of that sentence, and a paragraph is
+ * added as a new paragraph of its own that holds just the new sentence, which splits the paragraph of that sentence when it lies in the middle of it.
+ * The sentences that only get another paragraph end are new objects, the others are the same objects as before.
+ */
+export function insertSentence(sentences: SentenceItem[], index: number, where: AddWhere): SentenceItem[] {
+  const current = sentences[index]
+  if (!current) return sentences
+  const added: SentenceItem = { original: '', translation: '', completed: false, paragraphEnd: false }
+  const result = [...sentences]
+  switch (where) {
+    case 'sentence-before':
+      result.splice(index, 0, added)
+      break
+    case 'sentence-after':
+      // The new sentence takes over the end of the paragraph, if the sentence before it had it.
+      added.paragraphEnd = current.paragraphEnd
+      if (current.paragraphEnd) result[index] = { ...current, paragraphEnd: false }
+      result.splice(index + 1, 0, added)
+      break
+    case 'paragraph-before':
+      // The sentence before ends its paragraph, unless it already did.
+      added.paragraphEnd = true
+      if (index > 0 && !sentences[index - 1].paragraphEnd) result[index - 1] = { ...sentences[index - 1], paragraphEnd: true }
+      result.splice(index, 0, added)
+      break
+    case 'paragraph-after':
+      added.paragraphEnd = true
+      if (!current.paragraphEnd) result[index] = { ...current, paragraphEnd: true }
+      result.splice(index + 1, 0, added)
+      break
+  }
+  return result
+}
+
+/**
+ * The pasted text that belongs to the sentences: the sentences of a paragraph are separated by a space and the paragraphs by a line break.
+ * A sentence without text is left out, so it is not in the text until it has some.
+ */
+export const textFromSentences = (sentences: SentenceItem[]): string =>
+  toParagraphs(sentences)
+    .map((paragraph) => paragraph.map(({ original }) => original).filter(Boolean).join(' '))
+    .filter(Boolean)
+    .join('\n')
+
 /**
  * The number (starting at 1) of the sentence to work on next: the first one without any translation text, and once every
  * sentence has text, the first one that is not completed yet. Undefined when every sentence is completed.
