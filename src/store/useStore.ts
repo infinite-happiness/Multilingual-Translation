@@ -6,6 +6,7 @@ import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
 import { addPublishingValues, emptyPublishingValues, type PublishingValues } from '../features/translation/publishingValues'
 import { wordKey, type DictWord, type Dictionary } from '../features/dictionary/types'
+import { carryBaseline } from '../features/translation/session'
 
 /** A sentence of the text with its translation. */
 export interface SentenceItem {
@@ -126,7 +127,12 @@ export const withRenamedFields = (word: DictWord, renames: Record<string, string
 // Changes the sentence at `index` of the draft.
 const updateSentence = (d: Draft, index: number, change: Partial<SentenceItem>): Draft => ({
   ...d,
-  sentences: d.sentences.map((sentence, i) => (i === index ? { ...sentence, ...change } : sentence)),
+  sentences: d.sentences.map((sentence, i) => {
+    if (i !== index) return sentence
+    const next = { ...sentence, ...change }
+    carryBaseline(sentence, next)
+    return next
+  }),
 })
 
 export const emptyDraft = (): Draft => ({ id: crypto.randomUUID(), title: '', folder: '', language: '', sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, text: '', sentences: [], done: [], open: ['intro'], focus: '' })
@@ -425,7 +431,10 @@ export const useStore = create<Store>()((set) => ({
     }),
   deleteSentence: (index) =>
     set((s) => {
-      const draft = { ...s.draft, sentences: removeSentence(s.draft.sentences, index) }
+      const sentences = removeSentence(s.draft.sentences, index)
+      // The sentence before the removed one is a new object when it takes over the end of the paragraph.
+      if (index > 0) carryBaseline(s.draft.sentences[index - 1], sentences[index - 1])
+      const draft = { ...s.draft, sentences }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   clearTranslations: () =>

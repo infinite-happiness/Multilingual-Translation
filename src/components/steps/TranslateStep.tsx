@@ -6,6 +6,7 @@ import { passingSentences } from '../../features/translation/search'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
+import { TranslationProgress } from '../sentences/TranslationProgress'
 import { useSentenceActions } from '../sentences/useSentenceActions'
 import { BackupStepButton } from './BackupStepButton'
 import { BarButton, StepActions } from './StepBar'
@@ -22,6 +23,8 @@ export function TranslateStep() {
   // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
   const [query, setQuery] = useStepState('query', '')
   const [commentsOnly, setCommentsOnly] = useStepState('commentsOnly', false)
+  // The number of the sentence that was last worked on, which shows the progress in its box.
+  const [active, setActive] = useStepState<number | null>('activeSentence', null)
   const visible = useMemo(() => passingSentences(useStore.getState().draft.sentences, query, commentsOnly), [query, commentsOnly])
 
   const paragraphs = originalParagraphs(draft.sentences)
@@ -115,6 +118,12 @@ export function TranslateStep() {
           <li>If you want to use less AI (and save credits), only <strong>Copy prompt</strong> for the first sentence in a session. For the next sentence you only need to paste the sentence of the original language, and AI will usually figure out what to do.</li>
         </ul>
 
+        {total > 0 && (
+          <div className="mb-4">
+            <TranslationProgress />
+          </div>
+        )}
+
         {visible?.size === 0 && <p className="text-sm leading-relaxed text-(--muted)">No sentences match the filters.</p>}
 
         {paragraphs.map((paragraph, i) => {
@@ -145,6 +154,8 @@ export function TranslateStep() {
                         onCopyPrompt: copyPrompt,
                         onWordClick: openWord,
                         originalTone,
+                        active: active === n,
+                        onActivate: setActive,
                       }}
                     />
                   </li>
@@ -153,6 +164,9 @@ export function TranslateStep() {
             </Paragraph>
           )
         })}
+
+        {/* With no sentence shown, the one above the list is enough. */}
+        {total > 0 && visible?.size !== 0 && <TranslationProgress />}
       </div>
 
       <div className="flex flex-wrap gap-2">

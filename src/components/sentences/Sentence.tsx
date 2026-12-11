@@ -4,6 +4,7 @@ import { CopyIcon } from '../CopyIcon'
 import { EditIcon } from '../EditIcon'
 import { useCopy } from '../../lib/useCopy'
 import { splitWords } from '../../features/translation/words'
+import { TranslationProgress } from './TranslationProgress'
 import type { Tone } from '../../features/dictionary/tones'
 
 /** What the expanded form needs on top of the sentence itself. */
@@ -27,6 +28,10 @@ export interface ExpandedProps {
   onWordClick: (word: string) => void
   /** The color of a word of the original sentence, or null when it has none (it is not in the dictionary or has no language). */
   originalTone: (word: string) => Tone | null
+  /** Whether this is the sentence being worked on, which shows the progress in it. */
+  active?: boolean
+  /** Takes the number of the sentence when one of its fields gets the focus or one of its copy buttons is pressed. */
+  onActivate?: (number: number) => void
 }
 
 interface Props {
@@ -99,6 +104,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
     expanded.onCompletedChange(index, true)
   }
 
+  const activate = () => expanded.onActivate?.(number)
+
   return (
     <div className={`space-y-3 rounded-lg border p-3 ${frame}`}>
       <div className="flex items-start gap-3">
@@ -160,7 +167,16 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
             >
               <EditIcon />
             </button>
-            <button type="button" onClick={() => copy('original', text)} title="Copy original sentence" aria-label={`Copy original of sentence ${number}`} className={iconButton}>
+            <button
+              type="button"
+              onClick={() => {
+                activate()
+                copy('original', text)
+              }}
+              title="Copy original sentence"
+              aria-label={`Copy original of sentence ${number}`}
+              className={iconButton}
+            >
               <CopyIcon copied={copied('original')} />
             </button>
           </div>
@@ -169,6 +185,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               id={`translation-${number}`}
               rows={1}
               value={translation}
+              onFocus={activate}
               onChange={(e) => {
                 // A translation is a single line, so pasted line breaks become spaces.
                 const next = e.target.value.replace(/\s*[\r\n]+\s*/g, ' ')
@@ -196,7 +213,10 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
             <button
               type="button"
               disabled={!translation}
-              onClick={() => copy('translation', translation)}
+              onClick={() => {
+                activate()
+                copy('translation', translation)
+              }}
               title="Copy translation"
               aria-label={`Copy translation of sentence ${number}`}
               className={iconButton}
@@ -217,6 +237,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
           <textarea
             id={`comment-${number}`}
             value={comment}
+            onFocus={activate}
             onChange={(e) => expanded.onCommentChange(index, e.target.value)}
             rows={2}
             placeholder="Write a comment"
@@ -225,7 +246,14 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" onClick={() => expanded.onCopyPrompt(number, text)} className={button}>
+        <button
+          type="button"
+          onClick={() => {
+            activate()
+            expanded.onCopyPrompt(number, text)
+          }}
+          className={button}
+        >
           {expanded.promptCopied ? 'Copied' : 'Copy prompt'}
         </button>
         {showComment ? (
@@ -273,6 +301,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
           </button>
         )}
       </div>
+      {expanded.active && <TranslationProgress number={number} />}
     </div>
   )
 }
