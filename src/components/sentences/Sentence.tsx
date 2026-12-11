@@ -96,6 +96,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
     if (!discardEdit.current && next && next !== text) expanded.onOriginalChange(index, next)
     discardEdit.current = false
     setEditing(null)
+    setEditedCompleted(false)
     expanded.onOriginalEdit?.(null)
   }
 
@@ -186,6 +187,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               rows={1}
               value={translation}
               onFocus={activate}
+              // The warning only applies while the translation is being edited.
+              onBlur={() => setEditedCompleted(false)}
               onChange={(e) => {
                 // A translation is a single line, so pasted line breaks become spaces.
                 const next = e.target.value.replace(/\s*[\r\n]+\s*/g, ' ')
