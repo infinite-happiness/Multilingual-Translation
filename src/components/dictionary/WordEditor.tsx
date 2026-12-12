@@ -4,6 +4,8 @@ import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type Dic
 import { TranslationItem } from './TranslationItem'
 import { WordOptions } from './WordOptions'
 import { compactFieldClass, fieldClass, primaryButton, secondaryButton, translationColumns } from './styles'
+import { sameLanguage } from '../../features/translation/languages'
+import { isEnglishWord } from '../../lib/englishWords'
 
 /** A link made in the editor that is stored when Save is pressed, together with the entry it leads to. */
 export interface PendingLink {
@@ -27,13 +29,26 @@ interface Props {
   onClose: () => void
 }
 
-/** A new word starts in the first source language that is ticked to translate, or else the first source language. */
-const defaultLanguage = (sources: SourceLanguage[]) => (sources.find((s) => s.translate) ?? sources[0])?.name ?? ''
+/**
+ * A new word starts in the first source language that is ticked to translate, or else the first source language.
+ * When English is one of the source languages and the English word list is loaded, an English word starts in English and any other word
+ * in the first other source language. Without a word (a word that is typed in the dialog) or without another source language, the default is kept.
+ */
+const defaultLanguage = (sources: SourceLanguage[], word: string) => {
+  const english = sources.find((s) => sameLanguage(s.name, 'English'))
+  if (english && word) {
+    const isEnglish = isEnglishWord(word)
+    if (isEnglish) return english.name
+    const other = isEnglish === false ? sources.find((s) => s !== english) : undefined
+    if (other) return other.name
+  }
+  return (sources.find((s) => s.translate) ?? sources[0])?.name ?? ''
+}
 
 /** The default language only comes from the open translation when that translation's target language is the dictionary's. */
-const defaultLanguageFor = (dictionaryLanguage: string) => {
+const defaultLanguageFor = (dictionaryLanguage: string, word: string) => {
   const draft = useStore.getState().draft
-  return draft.language === dictionaryLanguage ? defaultLanguage(draft.sourceLanguages) : ''
+  return draft.language === dictionaryLanguage ? defaultLanguage(draft.sourceLanguages, word) : ''
 }
 
 /**
@@ -53,7 +68,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
       findEntry(useStore.getState().dictionaries[language], word) ?? {
         word,
         capitalized: startsCapitalized(word),
-        language: defaultLanguageFor(language),
+        language: defaultLanguageFor(language, word),
         translations: [],
         custom: {},
       },
