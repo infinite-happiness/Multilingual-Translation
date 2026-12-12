@@ -1,8 +1,11 @@
+import { useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { useCopy } from '../../lib/useCopy'
+import { useStepState } from '../../lib/viewState'
 import { finalParagraphs, originalText } from '../../features/translation/finalText'
 import { originalName, translationName } from '../../features/translation/languages'
 import { Collapsible } from '../backup/Collapsible'
+import { NoLanguageDialog } from '../NoLanguageDialog'
 
 const GEMINI_URL = 'https://aistudio.google.com/u/0/generate-speech?model=gemini-2.5-pro-preview-tts&pli=1'
 
@@ -35,6 +38,25 @@ const PROMPTS = [
   },
 ]
 
+/** Asks an AI to look up which text-to-speech voices for a language let phonemes control the pronunciation. */
+const voiceSearchPrompt = (language: string, untranslated: string) =>
+  `Search for current text-to-speech providers and services that have voices for ${language} with phoneme support. Include Amazon Polly, Microsoft Azure and Google Cloud, but do not limit the search to them. Check the current official documentation.${
+    untranslated
+      ? `\n\nThe text has ${untranslated} words that are not translated, and I will use phonemes to pronounce them. Prefer voices that can pronounce ${untranslated} well this way.`
+      : ''
+  }
+
+For each voice, list: provider, voice name, locale, gender, voice type (for example standard or neural), supported phonetic alphabets (such as IPA or X-SAMPA), free tier, and a link to the documentation.
+Create a code for each option that I can click, to tell you which voice I selected.
+
+Only include voices where phoneme support is confirmed for that specific voice or voice type.
+If one of the three providers named above has none for ${language}, say so. Also include bilingual or multilingual voices that can speak ${language}.
+
+Guide me to choose a voice, and prefer Google TTS and Amazon Polly, since this software helps with that.
+Once the voice is chosen, guide me how to set up the credentials, and explain the requirements such as Google account, debit card, etc.
+Don't create a long list of steps for what to do, just ask me to first select the voice, and then guide me one step at a time for what to do.
+`
+
 export function AudiobookStep() {
   const language = useStore((s) => s.draft.language)
   const sourceLanguages = useStore((s) => s.draft.sourceLanguages)
@@ -42,6 +64,70 @@ export function AudiobookStep() {
   const { copy, label } = useCopy<string>()
   const inLanguage = language ? ` in ${language}` : ''
   const translation = finalParagraphs(sentences).join('\n\n')
+  // The audiobook is read in one language; phonemes are for the words of the languages that are not translated.
+  const [audiobookSource, setAudiobookSource] = useStepState<'original' | 'translation' | null>('audiobookSource', null)
+  const spokenLanguages = sourceLanguages.filter((s) => s.translate)
+  const untranslated = sourceLanguages.filter((s) => !s.translate).map((s) => s.name).join(' and ')
+  const audiobookLanguage =
+    audiobookSource === 'original' ? spokenLanguages.map((s) => s.name).join(' and ') : audiobookSource === 'translation' ? language : ''
+  const voiceSearch = voiceSearchPrompt(audiobookLanguage || '[language]', untranslated)
+  const audiobookSources = [
+    { id: 'original' as const, name: originalName(spokenLanguages), disabled: spokenLanguages.length === 0 },
+    { id: 'translation' as const, name: translationName(language), disabled: false },
+  ]
+    const [noLanguage, setNoLanguage] = useState(false)
+
+  // The steps of the phoneme flow, numbered by their order in this list.
+  const phonemeSteps = [
+    {
+      title: 'Choose audiobook language',
+      content: (
+        <>
+          <p className="max-w-prose">
+            Choose whether the audiobook is read in the original or in the translation.
+            {untranslated && ` Phonemes will be used for the ${untranslated} words, which are not translated.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {audiobookSources.map((source) => (
+              <button
+                key={source.id}
+                type="button"
+                disabled={source.disabled}
+                aria-pressed={audiobookSource === source.id}
+                onClick={() => (source.id === 'translation' && !language ? setNoLanguage(true) : setAudiobookSource(source.id))}
+                className={`rounded-md border px-4 py-2 text-sm disabled:pointer-events-none disabled:opacity-50 ${
+                  audiobookSource === source.id ? 'border-(--accent) text-(--accent)' : 'border-(--line) hover:border-(--muted)'
+                }`}
+              >
+                {source.name}
+              </button>
+            ))}
+          </div>
+        </>
+      ),
+    },
+    {
+      title: `Find voices in ${audiobookLanguage || 'your language'} with phoneme support`,
+      content: (
+        <>
+          <p className="max-w-prose">
+            In order to create an audiobook with phoneme precision, you first need to find available voices in your language.
+            Then you need to set up the credentials.
+            Copy the prompt below to AI to find out what voices exist today, and how to set up your account.
+          </p>
+          <p className="max-w-prose whitespace-pre-wrap rounded-md border border-(--line) bg-(--bg) p-3 text-sm leading-relaxed">{voiceSearch}</p>
+          <button
+            type="button"
+            disabled={!audiobookLanguage}
+            onClick={() => copy('voices', voiceSearch)}
+            className="rounded-md border border-(--line) px-4 py-2 text-sm hover:border-(--muted) disabled:pointer-events-none disabled:opacity-50"
+          >
+            {label('voices', 'Copy prompt')}
+          </button>
+        </>
+      ),
+    },
+  ]
 
   return (
     <div className="space-y-4">
@@ -139,6 +225,16 @@ export function AudiobookStep() {
       <Collapsible title="Phoneme Precision">
         <div>
           <p className="max-w-prose pb-5">
+            This section is under development.
+          </p>
+          <div className="space-y-3 pb-5">
+            {phonemeSteps.map((step, index) => (
+              <Collapsible key={step.title} title={`Step ${index + 1}: ${step.title}`}>
+                {step.content}
+              </Collapsible>
+            ))}
+          </div>
+          <p className="max-w-prose pb-5">
             Phonemes control how words are pronounced. In 2026 the consistency of AI voices using phonemes is better than Gemini TTS, but the output is still not always as expected.
           </p>
           <p className="max-w-prose pb-5">
@@ -152,6 +248,8 @@ export function AudiobookStep() {
           </ul>
         </div>
       </Collapsible>
+
+      <NoLanguageDialog open={noLanguage} onClose={() => setNoLanguage(false)} />
     </div>
   )
 }
