@@ -6,6 +6,7 @@ import { passingSentences } from '../../features/translation/search'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
 import { Paragraph } from '../sentences/Paragraph'
 import { Sentence } from '../sentences/Sentence'
+import { ConfirmDialog } from '../ConfirmDialog'
 import { TranslationProgress } from '../sentences/TranslationProgress'
 import { useSentenceActions } from '../sentences/useSentenceActions'
 import { BackupStepButton } from './BackupStepButton'
@@ -39,12 +40,23 @@ export function TranslateStep() {
     },
     [addSentence, setActive],
   )
-  const remove = useCallback(
+  // The position of the sentence that is asked about before it is deleted, or null when nothing is asked.
+  const [pendingDelete, setPendingDelete] = useState<number | null>(null)
+  const removeSentence = useCallback(
     (index: number) => {
       deleteSentence(index)
       setListKey((key) => key + 1)
     },
     [deleteSentence],
+  )
+  // A sentence with a translation or a comment is asked about first, since deleting it loses that work.
+  const remove = useCallback(
+    (index: number) => {
+      const { translation, comment } = useStore.getState().draft.sentences[index]
+      if (translation.trim() || comment?.trim()) setPendingDelete(index)
+      else removeSentence(index)
+    },
+    [removeSentence],
   )
 
   const paragraphs = originalParagraphs(draft.sentences)
@@ -196,6 +208,19 @@ export function TranslateStep() {
         {allCompleted && finishButton}
         <BackupStepButton />
       </div>
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={`Delete sentence ${(pendingDelete ?? 0) + 1}?`}
+        confirmLabel="Delete"
+        onConfirm={() => {
+          if (pendingDelete !== null) removeSentence(pendingDelete)
+          setPendingDelete(null)
+        }}
+        onClose={() => setPendingDelete(null)}
+      >
+        <p>The sentence is deleted together with its translation and comment, and the pasted text is rebuilt without it.</p>
+      </ConfirmDialog>
 
       {dialogs}
     </div>
