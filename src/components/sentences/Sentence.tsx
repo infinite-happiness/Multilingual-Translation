@@ -36,7 +36,7 @@ export interface ExpandedProps {
   onActivate?: (number: number) => void
   /** Adds a sentence or a paragraph next to the sentence at the given position. When it is not given, the sentence has no menu for it. */
   onAdd?: (index: number, where: AddWhere) => void
-  /** Removes the sentence at the given position; the button for it is only shown while the original has no text. */
+  /** Removes the sentence at the given position. When it is not given, the sentence has no delete button. */
   onRemove?: (index: number) => void
 }
 
@@ -65,6 +65,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
   const discardEdit = useRef(false)
   // Whether the completed sentence was changed or its original opened for editing, which shows a warning.
   const [editedCompleted, setEditedCompleted] = useState(false)
+  // Whether the delete button was pressed on a sentence that has a translation or a comment, and the answer to the question is awaited.
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
   const { copy, label } = useCopy<'original' | 'translation'>()
   const copied = (key: 'original' | 'translation') => label(key, '') === 'Copied'
   const isExpanded = expanded !== undefined
@@ -98,6 +100,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
   // The position of the sentence in the list, which the actions of `expanded` take.
   const index = number - 1
   const hasComment = comment.trim() !== ''
+  // Deleting a sentence that has a translation or a comment loses that work, so it is asked about first.
+  const hasWork = translation.trim() !== '' || hasComment
   const showComment = commentOpen || hasComment
   // A comment makes the frame and the background reddish, whether or not the sentence is completed.
   const frame = hasComment ? 'border-(--tone-red) bg-(--tone-red)/15' : completed ? 'border-(--accent) bg-(--raised)' : 'border-(--line) bg-(--raised)'
@@ -261,14 +265,31 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
         </label>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        {(expanded.onAdd || (expanded.onRemove && text === '')) && (
+        {(expanded.onAdd || expanded.onRemove) && (
           <div className="mr-auto flex flex-wrap items-center gap-2">
             {expanded.onAdd && <AddSentenceMenu number={number} onAdd={(where) => expanded.onAdd?.(index, where)} />}
-            {expanded.onRemove && text === '' && (
-              <button type="button" onClick={() => expanded.onRemove?.(index)} className={button}>
-                Delete sentence
-              </button>
-            )}
+            {expanded.onRemove &&
+              (confirmingDelete ? (
+                <>
+                  <span className="text-sm text-(--muted)">Delete this sentence and its translation?</span>
+                  <button type="button" onClick={() => expanded.onRemove?.(index)} className={button}>
+                    Yes
+                  </button>
+                  <button type="button" onClick={() => setConfirmingDelete(false)} className={button}>
+                    No
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => (hasWork ? setConfirmingDelete(true) : expanded.onRemove?.(index))}
+                  title="Delete sentence"
+                  aria-label={`Delete sentence ${number}`}
+                  className="grid size-[34px] place-items-center rounded-md border border-(--line) text-(--muted) hover:border-(--tone-red) hover:text-(--tone-red) focus-visible:outline-2 focus-visible:outline-(--accent)"
+                >
+                  <TrashIcon />
+                </button>
+              ))}
           </div>
         )}
         <button
