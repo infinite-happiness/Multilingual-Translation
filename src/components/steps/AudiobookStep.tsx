@@ -2,11 +2,9 @@ import { useStore } from '../../store/useStore'
 import { useCopy } from '../../lib/useCopy'
 import { finalParagraphs, originalText } from '../../features/translation/finalText'
 import { originalName, translationName } from '../../features/translation/languages'
+import { Collapsible } from '../backup/Collapsible'
 
 const GEMINI_URL = 'https://aistudio.google.com/u/0/generate-speech?model=gemini-2.5-pro-preview-tts&pli=1'
-
-const card = 'rounded-lg border border-(--line) p-4'
-const cardHeader = '-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium'
 
 // Voices from Google's list of Gemini TTS voices, with the gender Google gives them.
 const VOICES = [
@@ -62,8 +60,7 @@ export function AudiobookStep() {
         </ul>
       </section>
 
-      <section className={card}>
-        <h3 className={cardHeader}>Gemini TTS</h3>
+      <Collapsible title="Gemini TTS">
         <div className="space-y-4">
           <a
             href={GEMINI_URL}
@@ -137,23 +134,24 @@ export function AudiobookStep() {
             <p className="max-w-prose text-sm leading-relaxed text-(--muted)">Listen to the samples in AI Studio and pick the voice you like best.</p>
           </div>
         </div>
-      </section>
+      </Collapsible>
 
-      <section className={`${card} border-dashed`}>
-        <h3 className={cardHeader}>Phoneme Precision</h3>
-        <p className="max-w-prose pb-5">
-          Phonemes control how words are pronounced. In 2026 the consistency of AI voices using phonemes is better than Gemini TTS, but the output is still not always as expected.
-        </p>
-        <p className="max-w-prose pb-5">
-          To create better Sanskrit in 2026 (this has been done and tested in practice, and may be added later to this software):
-        </p>
-        <ul className="max-w-prose list-disc space-y-2 pl-5 marker:text-(--accent)">
-          <li>Find a TTS voice that supports phonemes (may or may not exist in your desired language).</li>
-          <li>Google TTS has high quality American voices with free tiers which reset every month.</li>
-          <li>Amazon Polly has a bilingual voice (English and Hindi) which has quite good Sanskrit pronunciation, but is a bit difficult to understand in English.</li>
-          <li>Create a translation system that converts (for example Shrii Shrii Ánandamúrti's Roman Sanskrit) characters and pronunciation rules into phonetic characters (IPA or X-SAMPA).</li>
-        </ul>
-      </section>
+      <Collapsible title="Phoneme Precision">
+        <div>
+          <p className="max-w-prose pb-5">
+            Phonemes control how words are pronounced. In 2026 the consistency of AI voices using phonemes is better than Gemini TTS, but the output is still not always as expected.
+          </p>
+          <p className="max-w-prose pb-5">
+            To create better Sanskrit in 2026 (this has been done and tested in practice, and may be added later to this software):
+          </p>
+          <ul className="max-w-prose list-disc space-y-2 pl-5 marker:text-(--accent)">
+            <li>Find a TTS voice that supports phonemes (may or may not exist in your desired language).</li>
+            <li>Google TTS has high quality American voices with free tiers which reset every month.</li>
+            <li>Amazon Polly has a bilingual voice (English and Hindi) which has quite good Sanskrit pronunciation, but is a bit difficult to understand in English.</li>
+            <li>Create a translation system that converts (for example Shrii Shrii Ánandamúrti's Roman Sanskrit) characters and pronunciation rules into phonetic characters (IPA or X-SAMPA).</li>
+          </ul>
+        </div>
+      </Collapsible>
     </div>
   )
 }
