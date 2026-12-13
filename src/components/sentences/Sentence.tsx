@@ -34,8 +34,12 @@ export interface ExpandedProps {
   active?: boolean
   /** Takes the number of the sentence when one of its fields gets the focus or one of its copy buttons is pressed. */
   onActivate?: (number: number) => void
-  /** Adds a sentence or a paragraph next to the sentence at the given position. When it is not given, the sentence has no menu for it. */
+  /** Adds a sentence next to the sentence at the given position. When it is not given, the sentence has no menu for it. */
   onAdd?: (index: number, where: AddWhere) => void
+  /** Whether the sentence is the first one of its paragraph. */
+  startsParagraph?: boolean
+  /** Makes the sentence at the given position start a paragraph, or joins its paragraph to the previous one; offered in the same menu as adding. */
+  onParagraphStart?: (index: number, starts: boolean) => void
   /** Asks to remove the sentence at the given position, which is up to the one that gives it. When it is not given, the sentence has no delete button. */
   onRemove?: (index: number) => void
 }
@@ -263,7 +267,14 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
       <div className="flex flex-wrap justify-end gap-2">
         {(expanded.onAdd || expanded.onRemove) && (
           <div className="mr-auto flex flex-wrap items-center gap-2">
-            {expanded.onAdd && <AddSentenceMenu number={number} onAdd={(where) => expanded.onAdd?.(index, where)} />}
+            {expanded.onAdd && (
+              <AddSentenceMenu
+                number={number}
+                onAdd={(where) => expanded.onAdd?.(index, where)}
+                startsParagraph={expanded.startsParagraph}
+                onParagraphStart={expanded.onParagraphStart && ((starts) => expanded.onParagraphStart?.(index, starts))}
+              />
+            )}
             {expanded.onRemove && (
               <button
                 type="button"

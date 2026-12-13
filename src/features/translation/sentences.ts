@@ -88,41 +88,35 @@ export function removeSentence(sentences: SentenceItem[], index: number): Senten
 }
 
 /** Where a new sentence goes, relative to the sentence it is added at. */
-export type AddWhere = 'sentence-before' | 'sentence-after' | 'paragraph-before' | 'paragraph-after'
+export type AddWhere = 'sentence-before' | 'sentence-after'
 
 /**
- * Adds an empty sentence next to the sentence at `index` (starting at 0). A sentence is added within the paragraph of that sentence, and a paragraph is
- * added as a new paragraph of its own that holds just the new sentence, which splits the paragraph of that sentence when it lies in the middle of it.
- * The sentences that only get another paragraph end are new objects, the others are the same objects as before.
+ * Adds an empty sentence next to the sentence at `index` (starting at 0), within the paragraph of that sentence.
+ * A sentence that only gets another paragraph end is a new object, the others are the same objects as before.
  */
 export function insertSentence(sentences: SentenceItem[], index: number, where: AddWhere): SentenceItem[] {
   const current = sentences[index]
   if (!current) return sentences
   const added: SentenceItem = { original: '', translation: '', completed: false, paragraphEnd: false }
   const result = [...sentences]
-  switch (where) {
-    case 'sentence-before':
-      result.splice(index, 0, added)
-      break
-    case 'sentence-after':
-      // The new sentence takes over the end of the paragraph, if the sentence before it had it.
-      added.paragraphEnd = current.paragraphEnd
-      if (current.paragraphEnd) result[index] = { ...current, paragraphEnd: false }
-      result.splice(index + 1, 0, added)
-      break
-    case 'paragraph-before':
-      // The sentence before ends its paragraph, unless it already did.
-      added.paragraphEnd = true
-      if (index > 0 && !sentences[index - 1].paragraphEnd) result[index - 1] = { ...sentences[index - 1], paragraphEnd: true }
-      result.splice(index, 0, added)
-      break
-    case 'paragraph-after':
-      added.paragraphEnd = true
-      if (!current.paragraphEnd) result[index] = { ...current, paragraphEnd: true }
-      result.splice(index + 1, 0, added)
-      break
+  if (where === 'sentence-before') {
+    result.splice(index, 0, added)
+  } else {
+    // The new sentence takes over the end of the paragraph, if the sentence before it had it.
+    added.paragraphEnd = current.paragraphEnd
+    if (current.paragraphEnd) result[index] = { ...current, paragraphEnd: false }
+    result.splice(index + 1, 0, added)
   }
   return result
+}
+
+/**
+ * Makes the sentence at `index` (starting at 0) start a paragraph, or joins its paragraph to the previous one, by changing whether the sentence
+ * before it ends a paragraph. The first sentence always starts a paragraph, so the list is returned unchanged for it.
+ */
+export function withParagraphStart(sentences: SentenceItem[], index: number, starts: boolean): SentenceItem[] {
+  if (index <= 0 || !sentences[index]) return sentences
+  return sentences.map((sentence, i) => (i === index - 1 ? { ...sentence, paragraphEnd: starts } : sentence))
 }
 
 /**

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { nextStep, type StepKey } from '../features/translation/steps'
-import { insertSentence, removeSentence, replaceSentenceInText, sentencesFromText, textFromSentences, type AddWhere } from '../features/translation/sentences'
+import { insertSentence, removeSentence, replaceSentenceInText, sentencesFromText, textFromSentences, withParagraphStart, type AddWhere } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
 import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
@@ -201,8 +201,10 @@ export interface Store {
   setComment: (index: number, comment: string) => void
   /** Changes the original text of a sentence, in the sentence list and in the pasted text; the translation and completion stay as they are. */
   setOriginal: (index: number, original: string) => void
-  /** Adds an empty sentence, or an empty paragraph with one sentence, before or after a sentence. The pasted text gets it when the sentence is given text. */
+  /** Adds an empty sentence before or after a sentence. The pasted text gets it when the sentence is given text. */
   addSentence: (index: number, where: AddWhere) => void
+  /** Makes a sentence start a paragraph, or joins its paragraph to the previous one, and rebuilds the pasted text from the sentences. */
+  setParagraphStart: (index: number, starts: boolean) => void
   /** Removes a sentence together with its translation, and rebuilds the pasted text from the remaining sentences. */
   deleteSentence: (index: number) => void
   /** Deletes every translation of the open draft and keeps its sentences. */
@@ -443,12 +445,21 @@ export const useStore = create<Store>()((set) => ({
       const sentences = insertSentence(before, index, where)
       if (sentences === before) return s
       // The sentences that come after the new one move one place. The ones that only got another paragraph end are new objects, which keep their baseline.
-      const position = where === 'sentence-before' || where === 'paragraph-before' ? index : index + 1
+      const position = where === 'sentence-before' ? index : index + 1
       before.forEach((sentence, i) => {
         const next = sentences[i < position ? i : i + 1]
         if (next !== sentence) carryBaseline(sentence, next)
       })
       const draft = { ...s.draft, sentences }
+      return { draft, history: syncEntry(s.history, draft) }
+    }),
+  setParagraphStart: (index, starts) =>
+    set((s) => {
+      const sentences = withParagraphStart(s.draft.sentences, index, starts)
+      if (sentences === s.draft.sentences) return s
+      // The sentence before is a new object with another paragraph end, which keeps its baseline.
+      carryBaseline(s.draft.sentences[index - 1], sentences[index - 1])
+      const draft = { ...s.draft, sentences, text: textFromSentences(sentences) }
       return { draft, history: syncEntry(s.history, draft) }
     }),
   deleteSentence: (index) =>

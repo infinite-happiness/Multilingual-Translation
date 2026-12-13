@@ -18,7 +18,7 @@ import { OtherResults } from './OtherResults'
 const JUMP_TO_NEXT_ON_ENTER = true
 
 export function TranslateStep() {
-  const { draft, setTranslation, setCompleted, setComment, setOriginal, addSentence, deleteSentence, confirmTranslate } = useStore()
+  const { draft, setTranslation, setCompleted, setComment, setOriginal, addSentence, setParagraphStart, deleteSentence, confirmTranslate } = useStore()
   const { copied, copyPrompt, openWord, originalTone, dialogs } = useSentenceActions()
   // The filters of the sentence list. `visible` holds the numbers of the sentences that pass them (null: all of them). It is worked out
   // when a filter changes and when the step is shown again, not while a sentence is edited, so a sentence does not disappear while you type in it.
@@ -39,6 +39,15 @@ export function TranslateStep() {
       setListKey((key) => key + 1)
     },
     [addSentence, setActive],
+  )
+  // Moving a paragraph break regroups the sentence boxes, so the list starts over here too.
+  const changeParagraphStart = useCallback(
+    (index: number, starts: boolean) => {
+      setParagraphStart(index, starts)
+      setActive(index + 1)
+      setListKey((key) => key + 1)
+    },
+    [setParagraphStart, setActive],
   )
   // The position of the sentence that is asked about before it is deleted, or null when nothing is asked.
   const [pendingDelete, setPendingDelete] = useState<number | null>(null)
@@ -191,6 +200,8 @@ export function TranslateStep() {
                         onActivate: setActive,
                         // Adding a sentence makes no sense while a filter hides some of the sentences.
                         onAdd: visible === null ? add : undefined,
+                        startsParagraph: j === 0,
+                        onParagraphStart: changeParagraphStart,
                         onRemove: remove,
                       }}
                     />
