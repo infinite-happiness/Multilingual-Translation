@@ -37,6 +37,14 @@ const textOf = (sentences: SentenceItem[]) =>
     .join('\n\n')
 
 function mergeInto(entry: HistoryEntry, plan: MergeTranslationPlan): HistoryEntry {
+  // A translation that takes nothing from the file stays the very same entry, so it is not counted as changed.
+  const takesSomething =
+    plan.language?.choice === 'imported' ||
+    plan.sourceLanguages?.choice === 'imported' ||
+    plan.publishing?.choice === 'imported' ||
+    plan.sentences.some((item) => (item.kind === 'differs' && item.choice === 'imported') || (item.kind === 'add' && item.take))
+  if (!takesSomething) return entry
+
   const sentences = mergedSentences(plan.sentences)
   // The text is only rebuilt when sentences were added, so a translation that gets nothing new keeps its text as it is.
   const added = plan.sentences.some((item) => item.kind === 'add' && item.take)
