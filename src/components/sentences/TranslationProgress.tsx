@@ -32,10 +32,10 @@ export function TranslationProgress({ number, showCompleted }: Props) {
     <div className="space-y-4 text-xs leading-4 tabular-nums text-(--muted)">
       <div>
         <p>This session: {formatTime(time)}</p>
-        <p>{plural(translatedSentences, 'sentence', 'sentences')} translated</p>
-        <p>{plural(perHour, 'sentence', 'sentences')} per hour</p>
-        <p>{plural(changedSentences, 'sentence', 'sentences')} changed</p>
-        <p>{plural(translatedParagraphs, 'paragraph', 'paragraphs')} translated</p>
+        {translatedSentences > 0 && <p>{plural(translatedSentences, 'sentence', 'sentences')} translated</p>}
+        {perHour > 0 && <p>{plural(perHour, 'sentence', 'sentences')} per hour</p>}
+        {changedSentences > 0 && <p>{plural(changedSentences, 'sentence', 'sentences')} changed</p>}
+        {translatedParagraphs > 0 && <p>{plural(translatedParagraphs, 'paragraph', 'paragraphs')} translated</p>}
       </div>
       <div>
         {number !== undefined && (

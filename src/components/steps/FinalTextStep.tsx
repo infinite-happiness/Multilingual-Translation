@@ -6,7 +6,9 @@ import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
 import { BarButton, StepActions } from './StepBar'
-import { CheckIcon, DuplicateIcon, FileTextIcon } from './BarIcons'
+import { CheckIcon, DuplicateIcon, FileTextIcon, LinkIcon } from './BarIcons'
+import { OpenIcon } from '../OpenIcon'
+import { isWebAddress } from '../../features/translation/publishing'
 import { originalName, sameLanguage, translationName } from '../../features/translation/languages'
 import { useCopy } from '../../lib/useCopy'
 import { FinalSentence, commentStyle, notCompletedStyle } from '../sentences/FinalSentence'
@@ -18,7 +20,7 @@ export function FinalTextStep() {
   const draft = useStore((s) => s.draft)
   const dictionary = useStore((s) => s.dictionaries[draft.language])
   const history = useStore((s) => s.history)
-  const { copy, label } = useCopy<'text' | 'original'>()
+  const { copy, label } = useCopy<'text' | 'original' | 'source'>()
   const setTranslation = useStore((s) => s.setTranslation)
   const setCompleted = useStore((s) => s.setCompleted)
   const setComment = useStore((s) => s.setComment)
@@ -51,6 +53,7 @@ export function FinalTextStep() {
   const total = sentences.reduce((sum, paragraph) => sum + paragraph.length, 0)
   const translated = draft.sentences.filter((sentence) => sentence.translation.trim()).length
   const missing = Math.max(0, total - translated)
+  const sourceUrl = draft.publishing.sourceUrl.trim()
 
   const done = () => {
     confirmStep('final')
@@ -75,6 +78,23 @@ export function FinalTextStep() {
           disabled={sentences.length === 0}
           onClick={() => copy('original', originalText(draft.sentences))}
         />
+        {/* A browser does not open local files, so a local path is copied instead. */}
+        {sourceUrl &&
+          (isWebAddress(sourceUrl) ? (
+            <BarButton
+              variant="step"
+              label="Open source text"
+              icon={<OpenIcon className="size-5" />}
+              onClick={() => window.open(sourceUrl, '_blank', 'noopener,noreferrer')}
+            />
+          ) : (
+            <BarButton
+              variant="step"
+              label={label('source', 'Copy source path')}
+              icon={label('source', '') === 'Copied' ? <CheckIcon /> : <LinkIcon />}
+              onClick={() => copy('source', sourceUrl)}
+            />
+          ))}
       </StepActions>
       {missing > 0 && (
         <p className="max-w-prose text-sm leading-relaxed text-(--muted)">
