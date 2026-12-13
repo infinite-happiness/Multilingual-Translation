@@ -34,6 +34,8 @@ export interface ExpandedProps {
   active?: boolean
   /** Takes the number of the sentence when one of its fields gets the focus or one of its copy buttons is pressed. */
   onActivate?: (number: number) => void
+  /** Called before the sentence is worked on: its prompt or a text of it is copied, its translation is changed or it is completed. */
+  onStartSession?: () => void
   /** Adds a sentence next to the sentence at the given position. When it is not given, the sentence has no menu for it. */
   onAdd?: (index: number, where: AddWhere) => void
   /** Whether the sentence is the first one of its paragraph. */
@@ -117,6 +119,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
   }
 
   const complete = () => {
+    expanded.onStartSession?.()
     setEditedCompleted(false)
     expanded.onCompletedChange(index, true)
   }
@@ -187,6 +190,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
             <button
               type="button"
               onClick={() => {
+                expanded.onStartSession?.()
                 activate()
                 copy('original', text)
               }}
@@ -208,6 +212,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               onChange={(e) => {
                 // A translation is a single line, so pasted line breaks become spaces.
                 const next = e.target.value.replace(/\s*[\r\n]+\s*/g, ' ')
+                expanded.onStartSession?.()
                 if (completed) {
                   // A sentence without a translation cannot stay completed.
                   const emptied = !next.trim()
@@ -233,6 +238,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
               type="button"
               disabled={!translation}
               onClick={() => {
+                expanded.onStartSession?.()
                 activate()
                 copy('translation', translation)
               }}
@@ -291,6 +297,7 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
         <button
           type="button"
           onClick={() => {
+            expanded.onStartSession?.()
             activate()
             expanded.onCopyPrompt(number, text)
           }}

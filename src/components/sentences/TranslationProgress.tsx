@@ -1,6 +1,6 @@
 import { useStore } from '../../store/useStore'
 import { sessionCounts } from '../../features/translation/session'
-import { useSessionTime } from '../../features/translation/sessionClock'
+import { timedSentences, useSessionTime } from '../../features/translation/sessionClock'
 import { plural } from '../../lib/plural'
 
 // Hours are left out below one hour: 42m, 1h02m.
@@ -22,9 +22,10 @@ export function TranslationProgress({ number, showCompleted }: Props) {
   const list = useStore((s) => s.draft.sentences)
   const { translatedSentences, changedSentences, translatedParagraphs } = sessionCounts(list)
   const completed = list.filter((sentence) => sentence.completed).length
-  const time = useSessionTime(useStore((s) => s.draft.id))
+  const id = useStore((s) => s.draft.id)
+  const time = useSessionTime(id)
   // At least one minute is counted, so the first sentence of a session does not give a huge rate.
-  const perHour = Math.round((translatedSentences * 3_600_000) / Math.max(time, 60_000))
+  const perHour = Math.round((timedSentences(id, translatedSentences) * 3_600_000) / Math.max(time, 60_000))
   // Rounded down, so 100% is only shown when every sentence is completed.
   const percent = list.length ? Math.floor((completed / list.length) * 100) : 0
 

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { useStepState } from '../../lib/viewState'
+import { startSession } from '../../features/translation/sessionClock'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts, type AddWhere } from '../../features/translation/sentences'
 import { passingSentences } from '../../features/translation/search'
 import { focusOpenStep, focusTranslation } from '../../lib/scroll'
@@ -93,6 +94,7 @@ export function TranslateStep() {
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
   const continueTranslating = () => {
     if (!nextToTranslate) return
+    startSession()
     // A sentence hidden by a filter is not on the page, so the filters are cleared before going to it.
     if (visible && !visible.has(nextToTranslate)) {
       applyFilter('', false)
@@ -196,6 +198,7 @@ export function TranslateStep() {
                         originalTone,
                         active: active === n,
                         onActivate: setActive,
+                        onStartSession: startSession,
                         // Adding a sentence makes no sense while a filter hides some of the sentences.
                         onAdd: visible === null ? add : undefined,
                         startsParagraph: j === 0,
