@@ -107,10 +107,11 @@ export function TranslateStep() {
 
   return (
     <div id="translate-step" className="space-y-4">
-      <p className="text-sm leading-relaxed text-(--muted)">
-        {completed} of {total} {total === 1 ? 'sentence' : 'sentences'} completed.
-        {visible && ` ${visible.size} of ${total} shown.`}
-      </p>
+      {visible && (
+        <p className="text-sm leading-relaxed text-(--muted)">
+          {visible.size} of {total} shown.
+        </p>
+      )}
 
       <OtherResults query={query} commentsOnly={commentsOnly} />
 
@@ -152,7 +153,7 @@ export function TranslateStep() {
 
         {total > 0 && (
           <div className="mb-4">
-            <TranslationProgress />
+            <TranslationProgress showCompleted />
           </div>
         )}
 
