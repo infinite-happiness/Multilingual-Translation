@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useState, type ChangeEvent, type KeyboardEvent, type Ref } from 'react'
 import { useStore, withRenamedFields, type SourceLanguage } from '../../store/useStore'
 import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
 import { TranslationItem } from './TranslationItem'
@@ -27,6 +27,8 @@ interface Props {
   /** Switches the dialog to the entry of another word, for instance after linking to it. */
   onNavigate: (word: string, link?: PendingLink) => void
   onClose: () => void
+  /** Given the Save button, so the dialog can put the focus on it. */
+  saveRef?: Ref<HTMLButtonElement>
 }
 
 /**
@@ -55,7 +57,7 @@ const defaultLanguageFor = (dictionaryLanguage: string, word: string) => {
  * Edits the dictionary entry of one word; nothing reaches the dictionary until the word is saved, except the removal
  * of links, which is stored at once.
  */
-export function WordEditor({ word, creating = false, language, pending, onNavigate, onClose }: Props) {
+export function WordEditor({ word, creating = false, language, pending, onNavigate, onClose, saveRef }: Props) {
   const saveWord = useStore((s) => s.saveWord)
   const linkWord = useStore((s) => s.linkWord)
   const unlinkWord = useStore((s) => s.unlinkWord)
@@ -198,10 +200,12 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
     if (data.alias) linkWord(language, data.alias, data.entry.word)
     onClose()
   }
-  // Enter in an empty text input saves; in an input with text it is left to that input, for instance to add the text.
+  // Enter in a text input saves. An input marked with data-own-enter uses Enter for its own action while it has text, such as adding it.
   const saveOnEnter = (event: KeyboardEvent<HTMLDivElement>) => {
     const input = event.target
-    if (event.key !== 'Enter' || event.repeat || !(input instanceof HTMLInputElement) || input.type !== 'text' || input.value.trim()) return
+    // While an input method is composing a word, Enter belongs to it.
+    if (event.key !== 'Enter' || event.repeat || event.nativeEvent.isComposing || !(input instanceof HTMLInputElement) || input.type !== 'text') return
+    if (input.dataset.ownEnter !== undefined && input.value.trim()) return
     // Keeps this key press from also activating what gets the focus when the dialog closes.
     event.preventDefault()
     save()
@@ -276,6 +280,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
             value={newTranslation}
             onChange={(e) => setNewTranslation(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addTranslation()}
+            data-own-enter
             // The focus stays in the dialog after a link, so Enter can save.
             autoFocus={!!pending}
             aria-label="New translation"
@@ -308,6 +313,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
                     }
                   }}
                   onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  data-own-enter
                   aria-label={`Name of the field ${name}`}
                   className={`${compactFieldClass} text-sm text-(--muted)`}
                 />
@@ -327,6 +333,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
             value={newField}
             onChange={(e) => setNewField(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && addField()}
+            data-own-enter
             aria-label="Name of the new field"
             placeholder="Name of the new field"
             className={fieldClass}
@@ -350,6 +357,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
               value={linkInput}
               onChange={changeLinkInput}
               onKeyDown={(e) => e.key === 'Enter' && link(linkTyped)}
+              data-own-enter
               autoComplete="off"
               aria-label="The word to link to"
               placeholder="The word to link to"
@@ -399,7 +407,7 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
         <button type="button" onClick={onClose} className={secondaryButton}>
           Cancel
         </button>
-        <button type="button" onClick={save} disabled={!canSave} className={primaryButton}>
+        <button ref={saveRef} type="button" onClick={save} disabled={!canSave} className={primaryButton}>
           Save
         </button>
       </div>

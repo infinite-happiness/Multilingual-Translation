@@ -13,6 +13,7 @@ interface Props {
 /** Dialog for the dictionary entry of a word, or for adding a new word. Escape or Cancel closes it without saving. */
 export function WordDialog({ word, creating = false, language, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
   // A link made in the editor switches the dialog to another word. The id changes every time, so the editor also restarts for the same word.
   const [navigation, setNavigation] = useState<{ word: string; id: number; link?: PendingLink } | null>(null)
   const open = creating || word !== null
@@ -21,9 +22,13 @@ export function WordDialog({ word, creating = false, language, onClose }: Props)
   useEffect(() => {
     const el = dialog.current
     if (!el) return
-    if (open && !el.open) el.showModal()
+    if (open && !el.open) {
+      el.showModal()
+      // For a word that was opened, Enter saves at once. A new word starts in its Word field instead.
+      if (!creating) saveButton.current?.focus()
+    }
     if (!open && el.open) el.close()
-  }, [open])
+  }, [open, creating])
 
   const close = () => {
     setNavigation(null)
@@ -47,6 +52,7 @@ export function WordDialog({ word, creating = false, language, onClose }: Props)
           pending={navigation?.link}
           onNavigate={(target, link) => setNavigation((previous) => ({ word: target, id: (previous?.id ?? 0) + 1, link }))}
           onClose={close}
+          saveRef={saveButton}
         />
       )}
     </dialog>

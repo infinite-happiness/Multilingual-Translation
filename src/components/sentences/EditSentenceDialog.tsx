@@ -54,6 +54,16 @@ function EditForm({ index, sentence, actions, onSave, onClose }: FormProps) {
   // The final text only lists translated sentences, so a sentence needs both an original and a translation.
   const canSave = original.trim() !== '' && values.translation.trim() !== '' && Object.keys(changes).length > 0
 
+  // Enter in the translation completes the sentence if needed, saves and closes. The completion is added here, because the new value of
+  // `values.completed` is not known yet when this is called.
+  const saveCompleted = () => {
+    const next: SentenceChanges = { ...changes }
+    if (sentence.completed) delete next.completed
+    else next.completed = true
+    if (Object.keys(next).length > 0) onSave(next)
+    else onClose()
+  }
+
   return (
     <>
       <ModalBody>
@@ -68,6 +78,7 @@ function EditForm({ index, sentence, actions, onSave, onClose }: FormProps) {
             onOriginalChange: (_, next) => change({ original: next }),
             onOriginalEdit: setTypedOriginal,
             onCompletedChange: (_, completed) => change({ completed }),
+            onEnterComplete: saveCompleted,
             comment: values.comment,
             onCommentChange: (_, comment) => change({ comment }),
             onCopyPrompt: actions.copyPrompt,

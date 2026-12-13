@@ -77,6 +77,7 @@ export function TitleStep() {
               id={`publishing-${key}`}
               value={publishing[key]}
               onChange={(e) => setPublishing({ ...publishing, [key]: e.target.value })}
+              onKeyDown={(e) => e.key === 'Enter' && submit()}
               className={`${field} mt-1 block text-(--text)`}
             />
             {/* The values that other translations and folders already have, so they can be filled in with a click. */}
@@ -98,6 +99,7 @@ export function TitleStep() {
               id="publishing-sourceUrl"
               value={publishing.sourceUrl}
               onChange={(e) => setPublishing({ ...publishing, sourceUrl: e.target.value })}
+              onKeyDown={(e) => e.key === 'Enter' && submit()}
               className="min-w-0 flex-1 rounded-md border border-(--line) bg-(--bg) px-3 py-2 text-(--text) outline-none focus:border-(--accent)"
             />
             <SourceUrlButtons value={publishing.sourceUrl} />

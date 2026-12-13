@@ -21,7 +21,7 @@ export interface ExpandedProps {
   /** Called with the text of the inline edit of the original while it is typed, and with null when the edit ends. */
   onOriginalEdit?: (text: string | null) => void
   onCompletedChange: (index: number, completed: boolean) => void
-  /** Called after Enter in the translation completed the sentence. */
+  /** Called after Enter in the translation of a completed sentence, including the Enter that completed it. */
   onEnterComplete?: (index: number) => void
   comment: string
   onCommentChange: (index: number, comment: string) => void
@@ -220,8 +220,8 @@ function SentenceView({ number, text, expanded, onDelete }: Props) {
                 // While an input method is composing a word, Enter belongs to it.
                 if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
                 e.preventDefault()
-                if (completed || !translation.trim()) return
-                complete()
+                if (!translation.trim()) return
+                if (!completed) complete()
                 expanded.onEnterComplete?.(index)
               }}
               aria-label={`Translation of sentence ${number}`}

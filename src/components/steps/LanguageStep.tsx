@@ -71,7 +71,7 @@ export function LanguageStep() {
         <p id="lang-description" className="max-w-prose text-sm leading-relaxed text-(--muted)">
           The language to translate into.
         </p>
-        <input id="lang" aria-describedby="lang-description" value={target} onChange={(e) => setTarget(e.target.value)} className={field} />
+        <input id="lang" aria-describedby="lang-description" value={target} onChange={(e) => setTarget(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && done()} className={field} />
         {usedTargets.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {usedTargets.map((l) => (

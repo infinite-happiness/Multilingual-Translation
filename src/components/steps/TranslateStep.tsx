@@ -14,7 +14,7 @@ import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, CommentIcon, PlayIcon } from './BarIcons'
 import { OtherResults } from './OtherResults'
 
-// Whether Enter in a translation, after completing the sentence, moves on to the next sentence that is not completed.
+// Whether Enter in a translation of a completed sentence moves on to the next sentence, when that one has no translation yet.
 const JUMP_TO_NEXT_ON_ENTER = true
 
 export function TranslateStep() {
@@ -80,14 +80,12 @@ export function TranslateStep() {
     setCommentsOnly(nextCommentsOnly)
   }
 
-  // Goes to the first shown sentence after `index` that is not completed, or else to the first one before it.
+  // Goes to the shown sentence right after `index` if it has no translation. Otherwise the cursor stays, so the page does not jump.
   const jumpToNext = useCallback(
     (index: number) => {
-      const open = useStore
-        .getState()
-        .draft.sentences.flatMap((sentence, i) => (!sentence.completed && (!visible || visible.has(i + 1)) ? [i + 1] : []))
-      const next = open.find((n) => n > index + 1) ?? open[0]
-      if (next) focusTranslation(next)
+      const { sentences } = useStore.getState().draft
+      const next = sentences.findIndex((_, i) => i > index && (!visible || visible.has(i + 1)))
+      if (next !== -1 && !sentences[next].translation.trim()) focusTranslation(next + 1)
     },
     [visible],
   )
