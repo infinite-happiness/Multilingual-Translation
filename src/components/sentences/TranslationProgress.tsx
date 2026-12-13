@@ -23,9 +23,14 @@ export function TranslationProgress({ number }: { number?: number }) {
       </div>
       <div>
         {number !== undefined && (
-          <p>
-            {number}/{list.length}
-          </p>
+          <>
+            <p>
+              sentence {number}/{list.length}
+            </p>
+            <p>
+              {list.length - number} sentences left
+            </p>
+          </>
         )}
         <p>{percent}% completed</p>
       </div>

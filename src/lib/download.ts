@@ -17,11 +17,15 @@ interface FileWriter {
 export interface FileTarget {
   name: string
   createWritable: () => Promise<FileWriter>
+  /** Reads the file; every file that the browser's file dialog gives access to has it. */
+  getFile?: () => Promise<File>
   queryPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
   requestPermission?: (options: { mode: 'readwrite' }) => Promise<PermissionState>
 }
 
 type FilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<FileTarget>
+
+type OpenFilePicker = (options: { types: { description: string; accept: Record<string, string[]> }[] }) => Promise<(FileTarget & { getFile: () => Promise<File> })[]>
 
 /** A kind of file that can be saved: how the file dialog describes it, its MIME type and its extension. */
 export interface FileKind {
@@ -50,6 +54,28 @@ export async function chooseFile(suggestedName: string, kind: FileKind = JSON_FI
   if (__PREVIEW__ || !picker) return undefined
   try {
     return await picker.call(window, { suggestedName, types: [{ description: kind.description, accept: { [kind.mime]: [kind.extension] } }] })
+  } catch (error) {
+    return error instanceof DOMException && error.name === 'AbortError' ? null : undefined
+  }
+}
+
+/** A file that the user chose to open: its content, and the file itself where the browser gives access to it, so that it can be written again. */
+export interface OpenedFile {
+  file: File
+  target?: FileTarget
+}
+
+/**
+ * Asks the user for a file to open in the browser's file dialog. Resolves to the file, to null when the user closed the dialog
+ * without choosing one, and to undefined when the dialog cannot be used here, in which case a file input has to be used instead.
+ * Has to be called while handling a click, since browsers only open the dialog for something the user did.
+ */
+export async function chooseFileToOpen(kind: FileKind = JSON_FILE): Promise<OpenedFile | null | undefined> {
+  const picker = (window as unknown as { showOpenFilePicker?: OpenFilePicker }).showOpenFilePicker
+  if (__PREVIEW__ || !picker) return undefined
+  try {
+    const [target] = await picker.call(window, { types: [{ description: kind.description, accept: { [kind.mime]: [kind.extension] } }] })
+    return { file: await target.getFile(), target }
   } catch (error) {
     return error instanceof DOMException && error.name === 'AbortError' ? null : undefined
   }

@@ -3,7 +3,7 @@ import { hasContent } from '../../features/transfer/export'
 import { plural } from '../../lib/plural'
 import { saveProject, useProjectFile, useUnsaved } from '../../storage/projectFile'
 import { useStore } from '../../store/useStore'
-import { ExportFolderIcon, ExportIcon, SaveIcon } from '../ActionIcons'
+import { ExportIcon, SaveIcon } from '../ActionIcons'
 import { ExportDialog, type Preselect } from '../transfer/ExportDialog'
 import { ActionTable, type ActionRow } from './ActionTable'
 
@@ -33,7 +33,7 @@ export function JsonSection() {
     },
     {
       id: 'export-folder',
-      icon: <ExportFolderIcon />,
+      icon: <ExportIcon />,
       label: 'Export folder',
       description: folderExists
         ? `Opens the export dialog with the folder “${folder}” and its ${plural(folderSize, 'translation', 'translations')} ticked.`

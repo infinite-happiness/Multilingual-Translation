@@ -1,8 +1,11 @@
 import { createStore, del, get, set, type UseStore } from 'idb-keyval'
 import { create } from 'zustand'
 import { contentChanged } from '../features/transfer/changes'
+import { applyImport } from '../features/transfer/apply'
 import { createExport, hasContent, selectEverything, serializeExport } from '../features/transfer/export'
 import { datestamp } from '../features/transfer/fileName'
+import type { ExportFile } from '../features/transfer/format'
+import { planImport, selectAllInFile } from '../features/transfer/plan'
 import { chooseFile, downloadText, writeText, type FileTarget } from '../lib/download'
 import { useStore } from '../store/useStore'
 import { setSaveProblem, useSaveStatus } from './status'
@@ -114,6 +117,20 @@ async function remember(file: FileTarget) {
   } catch {
     // The file then only lasts until the page is closed.
   }
+}
+
+/**
+ * Replaces the whole project by the content of a project file. The project then counts as saved, since it is what the file holds,
+ * and the file is the one that Save project writes to. Without access to the file (`target`), the next save asks for a file.
+ */
+export async function openProject(content: ExportFile, target?: FileTarget): Promise<void> {
+  useStore.getState().newProject()
+  const state = useStore.getState()
+  const plan = planImport(state, content, selectAllInFile(content))
+  useStore.setState(applyImport(state, plan, plan, { position: 'above', moveExisting: true }))
+  setUnsaved(false)
+  if (target) await remember(target)
+  else await forgetProjectFile()
 }
 
 // A file that was chosen in an earlier visit needs permission again, which the browser asks the user for.

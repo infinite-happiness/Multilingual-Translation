@@ -1,3 +1,23 @@
+this session needs to say how many hours and minutes have lapsed in the session 1h02m, and also count how many sentences per hour are translated (no decimals), and sentences left means how many non-completed are left, it's not implemented correcly
+at the very top it says how many sentences complted, move it from there and put it where the session data is above the sentences
+
+adding a word to dictionary, pressing enter immedatiely does nothing, save should be wehre focus is and save if enter is instantly pressed
+pressing enter when editing a completed sentence doesn't work, neither does pressing enter inside dictionary example, so many inputs need to be fixed
+
+add paragraph doesnt work as it should, since i may want a sentence to start a new paragraph, and therefore may not want to add a new sentence
+
+in the final text step, add a button to source text in the sticky buttons, and which should open in a new tab if not local url which should be copied (no button if no source url exists)
+
+the columns in backup step are not uniform, and icons are not the same as the sidebar, use the sidebar icons
+the backup save icon looks the same as go to bottom icon, they need to be save icon based icons
+
+-
+# done button
+instead of done button add buttons to next and prev steps
+
+# highlighted words in dict
+should be possible to tick, and list only highlighted words in dict view
+
 # p by p
 when there are no active filters, create a button where you show all sentences, and otherwise only display one paragraph-by-paragraph, unless there are less than ten sentences in a paragraph, where you can display as many paragraphs as there are and the total is less than 10 sentences, where 10 is a number you can change in the top of the code
 

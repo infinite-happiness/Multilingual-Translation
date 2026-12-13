@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { saveTextAs, TSV_FILE } from '../../lib/download'
-import { DownloadIcon } from '../ActionIcons'
+import { SaveIcon } from '../ActionIcons'
 import { ActionTable, type ActionRow } from './ActionTable'
 import { useSheetData } from './useSheetData'
 
@@ -11,7 +11,7 @@ export function TsvSection() {
 
   const rows: ActionRow[] = data.map((item) => ({
     id: item.id,
-    icon: <DownloadIcon />,
+    icon: <SaveIcon />,
     label: `Save ${item.name} as TSV`,
     description: item.description,
     // The browser only opens its file dialog for something the user just did, so the text is made and saved straight in the click.

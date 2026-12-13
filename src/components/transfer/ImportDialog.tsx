@@ -119,7 +119,7 @@ function UpToDateNote({ upToDate }: { upToDate: UpToDate }) {
 }
 
 /** A scrollable list of what differs in the file, with a heading that says how many there are. */
-function IssueList({ title, items }: { title: string; items: string[] }) {
+export function IssueList({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null
   return (
     <section>
