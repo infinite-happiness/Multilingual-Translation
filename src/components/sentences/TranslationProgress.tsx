@@ -1,6 +1,6 @@
 import { useStore } from '../../store/useStore'
 import { sessionCounts } from '../../features/translation/session'
-import { timedSentences, useSessionTime } from '../../features/translation/sessionClock'
+import { restartSession, timedSentences, useSessionStarted, useSessionTime } from '../../features/translation/sessionClock'
 import { plural } from '../../lib/plural'
 
 // Hours are left out below one hour: 42m, 1h02m.
@@ -24,6 +24,7 @@ export function TranslationProgress({ number, showCompleted }: Props) {
   const completed = list.filter((sentence) => sentence.completed).length
   const id = useStore((s) => s.draft.id)
   const time = useSessionTime(id)
+  const started = useSessionStarted(id)
   const timed = timedSentences(id, translatedSentences)
   // At least one minute is counted, so the first sentence of a session does not give a huge rate.
   const rateTime = Math.max(time, 60_000)
@@ -36,7 +37,14 @@ export function TranslationProgress({ number, showCompleted }: Props) {
   return (
     <div className="space-y-4 text-xs leading-4 tabular-nums text-(--muted)">
       <div>
-        <p>This session: {formatTime(time)}</p>
+        <p>
+          This session: {formatTime(time)}
+          {started && (
+            <button type="button" onClick={restartSession} className="ml-2 cursor-pointer hover:underline">
+              restart
+            </button>
+          )}
+        </p>
         {perHour > 0 && (
           <>
             <p>{plural(perHour, 'sentence', 'sentences')} per hour</p>

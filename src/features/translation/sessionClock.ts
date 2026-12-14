@@ -18,6 +18,9 @@ const countAtStop = new Map<string, number>()
 let openId = useStore.getState().draft.id
 // When the clock of the open translation was started, or null while it is not running.
 let startedAt: number | null = null
+// Told when a clock is started or restarted, so what is shown of it does not wait for the next timed update.
+const listeners = new Set<() => void>()
+const notify = () => listeners.forEach((listener) => listener())
 
 useStore.subscribe((state, previous) => {
   if (state.draft.id === openId) return
@@ -38,6 +41,19 @@ export function startSession() {
   const { translatedSentences } = sessionCounts(useStore.getState().draft.sentences)
   untimed.set(openId, (untimed.get(openId) ?? 0) + translatedSentences - (countAtStop.get(openId) ?? 0))
   startedAt = Date.now()
+  notify()
+}
+
+/**
+ * Sets the clock of the open translation back to zero and stops it, as if it had never been started. The sentences translated
+ * before it is started again are left out of the rate.
+ */
+export function restartSession() {
+  earlier.delete(openId)
+  untimed.delete(openId)
+  countAtStop.delete(openId)
+  startedAt = null
+  notify()
 }
 
 /** How many of the translated sentences of a translation were translated while its clock ran. */
@@ -54,9 +70,16 @@ function sessionTime(id: string) {
 }
 
 function subscribe(onChange: () => void) {
+  listeners.add(onChange)
   const timer = setInterval(onChange, STEP)
-  return () => clearInterval(timer)
+  return () => {
+    listeners.delete(onChange)
+    clearInterval(timer)
+  }
 }
 
 /** The milliseconds the clock of a translation has run in this session, updated while shown. */
 export const useSessionTime = (id: string) => useSyncExternalStore(subscribe, () => sessionTime(id))
+
+/** Whether the clock of a translation has been started. */
+export const useSessionStarted = (id: string) => useSyncExternalStore(subscribe, () => untimed.has(id))
