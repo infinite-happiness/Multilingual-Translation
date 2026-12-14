@@ -5,6 +5,8 @@ import { finalParagraphs, finalSentences, originalText } from '../../features/tr
 import { glossaryFor } from '../../features/translation/glossary'
 import { GlossarySet } from './Glossary'
 import { PublishingData } from './PublishingData'
+import { MissingWordsDialog } from './MissingWordsDialog'
+import { secondaryButton } from '../dictionary/styles'
 import { BarButton, StepActions } from './StepBar'
 import { CheckIcon, DuplicateIcon, FileTextIcon, LinkIcon } from './BarIcons'
 import { OpenIcon } from '../OpenIcon'
@@ -28,6 +30,7 @@ export function FinalTextStep() {
   const confirmStep = useStore((s) => s.confirmStep)
   // Position of the sentence whose edit dialog is open, starting at 0.
   const [editing, setEditing] = useState<number | null>(null)
+  const [findingWords, setFindingWords] = useState(false)
 
   // Applies what the dialog changed to the sentence it was opened for.
   const saveSentence = (changes: SentenceChanges) => {
@@ -127,6 +130,12 @@ export function FinalTextStep() {
 
       <PublishingData />
 
+      <div className="border-t border-(--line) pt-6">
+        <button type="button" disabled={!draft.language || sentences.length === 0} onClick={() => setFindingWords(true)} className={secondaryButton}>
+          Find words not in dictionary
+        </button>
+      </div>
+
       {draft.sourceLanguages.length > 0 && (
         <section className="space-y-8 border-t border-(--line) pt-6">
           <h3 className="text-lg font-medium">Glossary</h3>
@@ -137,6 +146,13 @@ export function FinalTextStep() {
         </section>
       )}
       <BackupStepButton />
+      <MissingWordsDialog
+        open={findingWords}
+        onClose={() => setFindingWords(false)}
+        language={draft.language}
+        translation={{ sentences: sentences.flat(), sources: draft.sourceLanguages.map((s) => s.name) }}
+        folder={draft.folder ? { sentences: folderParagraphs.flat(), sources: folderSources.map((s) => s.name) } : undefined}
+      />
       <EditSentenceDialog index={editing} sentence={editing !== null ? draft.sentences[editing] : undefined} onSave={saveSentence} onClose={() => setEditing(null)} />
     </div>
   )
