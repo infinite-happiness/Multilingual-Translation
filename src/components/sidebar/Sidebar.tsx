@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { ExportDialog } from '../transfer/ExportDialog'
 import { NewProjectDialog } from './NewProjectDialog'
+import { RenameFolderDialog } from './RenameFolderDialog'
+import { EditIcon } from '../EditIcon'
 import { IntroNoticeDialog } from '../IntroNoticeDialog'
 import { useIntroNoticeSeen } from '../../lib/noticeSeen'
 import { useSaveShortcut } from '../../lib/useSaveShortcut'
@@ -24,9 +26,10 @@ interface Props {
 }
 
 export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary }: Props) {
-  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, newProject, openEntry, toggleFolder, deleteTranslation, deleteFolder, moveFolder, moveTranslation } = useStore()
+  const { languages, dictionaries, history, folders, openFolders, draft, theme, setTheme, newDraft, newProject, openEntry, toggleFolder, deleteTranslation, deleteFolder, renameFolder, moveFolder, moveTranslation } = useStore()
 
   const [exportOpen, setExportOpen] = useState(false)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [newProjectOpen, setNewProjectOpen] = useState(false)
   const [noticeOpen, setNoticeOpen] = useState(false)
   const [noticeSeen, markNoticeSeen] = useIntroNoticeSeen()
@@ -62,10 +65,15 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
     </button>
   )
   // `index` is the position of the row among the `count` rows it can move between.
-  const rowButtons = (name: string, index: number, count: number, onMove: (offset: -1 | 1) => void, onDelete: () => void, deleteLabel: string) => (
+  const rowButtons = (name: string, index: number, count: number, onMove: (offset: -1 | 1) => void, onDelete: () => void, deleteLabel: string, onRename?: () => void) => (
     <div className="absolute top-1 right-1 flex rounded-md bg-(--raised) opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
       {moveButton(`Move ${name} up`, 'm18 15-6-6-6 6', index > 0, () => onMove(-1))}
       {moveButton(`Move ${name} down`, 'm6 9 6 6 6-6', index < count - 1, () => onMove(1))}
+      {onRename && (
+        <button type="button" onClick={onRename} aria-label={`Rename ${name}`} title={`Rename ${name}`} className={`${rowButton} hover:text-(--text)`}>
+          <EditIcon />
+        </button>
+      )}
       <button type="button" onClick={onDelete} aria-label={deleteLabel} className={`${rowButton} hover:text-(--tone-red)`}>
         <TrashIcon />
       </button>
@@ -149,7 +157,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
                     type="button"
                     onClick={() => toggleFolder(f)}
                     aria-expanded={open}
-                    className="flex w-full items-center gap-2 rounded-md border border-(--line) bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted) pointer-coarse:pr-20"
+                    className="flex w-full items-center gap-2 rounded-md border border-(--line) bg-(--bg) py-1.5 pr-8 pl-2 text-left text-sm font-medium hover:border-(--muted) pointer-coarse:pr-26"
                   >
                     <span className={`text-(--muted) transition-transform ${open ? 'rotate-90' : ''}`} aria-hidden>›</span>
                     <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-(--muted)" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -171,6 +179,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
                     (offset) => moveFolder(f, offset),
                     () => setPending({ kind: 'folder', name: f }),
                     `Delete the folder ${f}`,
+                    () => setRenaming(f),
                   )}
                 </div>
                 {open && (
@@ -340,6 +349,7 @@ export function Sidebar({ open, dictionary, onOpenDictionary, onLeaveDictionary 
         </div>
       </div>
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <RenameFolderDialog name={renaming} folders={folders} onRename={renameFolder} onClose={() => setRenaming(null)} />
       <IntroNoticeDialog open={noticeOpen} onClose={() => setNoticeOpen(false)} />
       <NewProjectDialog open={newProjectOpen} unsaved={unsaved} onSave={saveProject} onStart={startNewProject} onClose={() => setNewProjectOpen(false)} />
       {importer.element}

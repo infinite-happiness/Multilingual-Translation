@@ -126,6 +126,10 @@ export const withRenamedFields = (word: DictWord, renames: Record<string, string
   custom: Object.fromEntries(Object.entries(word.custom).map(([name, value]) => [renames[name] ?? name, value])),
 })
 
+/** Whether a folder other than `name` is already called `newName`. Case is ignored, so a folder can change the case of its own name. */
+export const folderNameTaken = (folders: string[], name: string, newName: string): boolean =>
+  folders.some((f) => f !== name && f.toLowerCase() === newName.toLowerCase())
+
 // Changes the sentence at `index` of the draft.
 const updateSentence = (d: Draft, index: number, change: Partial<SentenceItem>): Draft => ({
   ...d,
@@ -176,6 +180,8 @@ export interface Store {
   saveWord: (language: string, fields: string[], entry: DictWord, renames?: Record<string, string>) => void
   deleteTranslation: (id: string) => void
   deleteFolder: (name: string) => void
+  /** Gives a folder a new name, which its translations and shared data follow. An empty name or the name of another folder is refused. */
+  renameFolder: (name: string, newName: string) => void
   deleteDictionary: (language: string) => void
   deleteWord: (language: string, word: string) => void
   /** Makes a word without an entry of its own show the entry `target` (which must exist) instead. */
@@ -312,6 +318,23 @@ export const useStore = create<Store>()((set) => ({
             folderPublishing: Object.fromEntries(Object.entries(s.folderPublishing).filter(([folder]) => folder !== name)),
           },
     ),
+  renameFolder: (name, newName) =>
+    set((s) => {
+      const next = newName.trim()
+      if (!next || next === name || folderNameTaken(s.folders, name, next)) return s
+      const renamed = (folder: string) => (folder === name ? next : folder)
+      const renamedKeys = <T>(byFolder: Record<string, T>): Record<string, T> =>
+        Object.fromEntries(Object.entries(byFolder).map(([folder, value]) => [renamed(folder), value]))
+      return {
+        folders: s.folders.map(renamed),
+        openFolders: s.openFolders.map(renamed),
+        folderLanguages: renamedKeys(s.folderLanguages),
+        folderPublishing: renamedKeys(s.folderPublishing),
+        // Translations of other folders stay the same objects, so they are not written again.
+        history: s.history.map((h) => (h.folder === name ? { ...h, folder: next } : h)),
+        draft: s.draft.folder === name ? { ...s.draft, folder: next } : s.draft,
+      }
+    }),
   deleteDictionary: (language) =>
     set((s) => ({ dictionaries: Object.fromEntries(Object.entries(s.dictionaries).filter(([key]) => key !== language)) })),
   deleteWord: (language, word) =>
