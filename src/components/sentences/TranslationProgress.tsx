@@ -3,11 +3,11 @@ import { sessionCounts } from '../../features/translation/session'
 import { restartSession, timedSentences, useSessionStarted, useSessionTime } from '../../features/translation/sessionClock'
 import { plural } from '../../lib/plural'
 
-// Hours are left out below one hour: 42m, 1h02m.
+// Hours are left out below one hour: 42m, 1h 02m.
 function formatTime(milliseconds: number) {
   const minutes = Math.floor(milliseconds / 60_000)
   const hours = Math.floor(minutes / 60)
-  return hours ? `${hours}h${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`
+  return hours ? `${hours}h ${String(minutes % 60).padStart(2, '0')}m` : `${minutes}m`
 }
 
 interface Props {
