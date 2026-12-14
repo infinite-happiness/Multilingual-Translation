@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { displayWord, findEntry, wordKey } from '../../features/dictionary/types'
-import { groupWords, missingWords, type MissingWord } from '../../features/translation/missingWords'
+import { groupWords, isListed, missingWords, type MissingWord } from '../../features/translation/missingWords'
 import { sameLanguage } from '../../features/translation/languages'
 import { isEnglishWord, loadEnglishWords } from '../../lib/englishWords'
 import { isSharedWord, loadSharedWords } from '../../lib/sharedWords'
@@ -73,11 +73,13 @@ function MissingWordList({ language, translation, folder, onEdit }: ListProps) {
   }
 
   const scope = wholeFolder && folder ? folder : translation
+  const isEnglish = (word: string) => isListed(word, (listed) => isEnglishWord(listed) === true)
+  const isShared = (word: string) => isListed(word, (listed) => isSharedWord(listed) === true)
   const { groups, common } = groupWords(
-    missingWords(scope.sentences, searched),
+    missingWords(scope.sentences, searched, (word) => isEnglish(word) || isShared(word)),
     scope.sources,
-    (word) => isEnglishWord(word) === true,
-    (word) => isSharedWord(word) === true,
+    isEnglish,
+    isShared,
   )
   const group = groups.find((g) => g.name === selected) ?? groups[0]
   // English can always be chosen, followed by the other source languages.

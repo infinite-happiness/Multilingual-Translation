@@ -19,19 +19,41 @@ export interface GroupedWords {
   common: Set<string>
 }
 
-/** The words of the sentences that have no dictionary entry: each word once, alphabetical. Numbers are not words here. */
-export function missingWords(sentences: string[], dictionary: Dictionary | undefined): MissingWord[] {
+const HYPHENS = /[-\u2010\u2011]/
+const POSSESSIVE = /['\u2019]s$/i
+
+/** Whether a word list has the word. A hyphenated word also counts when the list has every one of its parts. */
+export function isListed(word: string, has: (word: string) => boolean): boolean {
+  // The texts may use a typographic apostrophe where the lists use a plain one.
+  const plain = word.replace(/\u2019/g, "'")
+  const parts = plain.split(HYPHENS)
+  return has(plain) || (parts.length > 1 && parts.every((part) => has(part)))
+}
+
+/** A possessive without its ending, when the lists have what remains but not the whole word; otherwise the word itself. */
+function baseForm(word: string, listed: (word: string) => boolean): string {
+  const base = word.replace(POSSESSIVE, '')
+  return base !== word && !listed(word) && listed(base) ? base : word
+}
+
+/**
+ * The words of the sentences that have no dictionary entry: each word once, alphabetical. Possessives of listed words are
+ * given as the word itself. Numbers are not words here.
+ */
+export function missingWords(sentences: string[], dictionary: Dictionary | undefined, listed: (word: string) => boolean): MissingWord[] {
   const found = new Map<string, MissingWord>()
   for (const sentence of sentences) {
     splitWords(sentence)
       .filter((piece) => piece.word)
       .forEach(({ text }, position) => {
         if (!/\p{L}/u.test(text) || findEntry(dictionary, text)) return
-        const key = wordKey(text)
+        const word = baseForm(text, listed)
+        if (findEntry(dictionary, word)) return
+        const key = wordKey(word)
         // Every sentence starts with a capital, so the first word says nothing about how the word is written.
         const capitalized = position > 0 && startsCapitalized(text)
         const known = found.get(key)
-        if (!known || (capitalized && !known.capitalized)) found.set(key, { word: text, capitalized })
+        if (!known || (capitalized && !known.capitalized)) found.set(key, { word, capitalized })
       })
   }
   return [...found.values()].sort((a, b) => a.word.localeCompare(b.word))
