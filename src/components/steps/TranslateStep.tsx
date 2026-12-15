@@ -156,8 +156,10 @@ export function TranslateStep() {
           <li>
             Add the translated sentence below the original sentence, and press the <strong>Complete</strong> button when you are done translating the sentence.
           </li>
-          <li>Click a word in the original language(s) to add it to a dictionary and glossary. The dictionaries contain all words translated into a language, whereas glossaries only contain words that belong to a translated text or folder. This way you can use the same dictionary for translating many books, and only add the words that belong to a book into its glossary.</li>
-          <li>If you want to use less AI (and save credits), only <strong>Copy prompt</strong> for the first sentence in a session. For the next sentence you only need to paste the sentence of the original language, and AI will usually figure out what to do.</li>
+          <li>Click a word in one of the original languages to add it to the dictionary. After doing this the prompt will inform AI about how to translate certain words (which is good when AI keeps translating in unwanted ways).</li>
+          <li>For less AI credits, you can often copy the original sentence instead of <strong>Copy prompt</strong>. The first translation in a session should use <strong>Copy prompt</strong>, as well as the first time important words are used in that session. Other times AI usually understands what to do if you only copy the original sentence.</li>
+          <li>You can create an automatic glossary for every language you're translating from. The glossary will be created from the dictionary, and you can also automatically create a list of words in English and other languages (for example finding Sanskrit words). This is done in the Final text step.</li>
+          <li>The difference between the dictionary and the glossary is that the dictionary contains all words translated into a language, whereas the glossary only contains words that belong to a translated text or folder. This way you can use the same dictionary for translating many books, and only add the words that belong to a book into its glossary.</li>
         </ul>
 
         {total > 0 && (

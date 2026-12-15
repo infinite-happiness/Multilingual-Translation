@@ -48,8 +48,8 @@ export function TranslationProgress({ number, showCompleted }: Props) {
         {perHour > 0 && (
           <>
             <p>{plural(perHour, 'sentence', 'sentences')} per hour</p>
-            <p>Estimated total time: {estimate(list.length)}</p>
             <p>Estimated time left: {estimate(list.length - completed)}</p>
+            <p>Estimated total time: {estimate(list.length)}</p>
           </>
         )}
       </div>

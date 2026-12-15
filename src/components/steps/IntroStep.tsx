@@ -57,6 +57,14 @@ export function IntroStep() {
       </section>
 
       <section className="rounded-lg border border-(--line) p-4">
+        <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Collaboration</h3>
+        <p className="max-w-prose">
+          MLT is made for collaboration.
+          You can save and share project files, as well as import and export selected translations.
+        </p>
+      </section>
+
+      <section className="rounded-lg border border-(--line) p-4">
         <h3 className="-mx-4 -mt-4 mb-4 rounded-t-lg border-b border-(--line) bg-(--raised) px-4 py-2 font-medium">Dictionary</h3>
         <p className="max-w-prose">
           Furthermore, MLT helps you create a dictionary, so that you can keep track of how words are translated throughout multiple

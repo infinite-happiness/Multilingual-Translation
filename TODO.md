@@ -1,21 +1,21 @@
-this session needs to say how many hours and minutes have lapsed in the session 1h02m, and also count how many sentences per hour are translated (no decimals), and sentences left means how many non-completed are left, it's not implemented correcly
-at the very top it says how many sentences complted, move it from there and put it where the session data is above the sentences
+# notes textarea
+under publishing data
 
-adding a word to dictionary, pressing enter immedatiely does nothing, save should be wehre focus is and save if enter is instantly pressed
-pressing enter when editing a completed sentence doesn't work, neither does pressing enter inside dictionary example, so many inputs need to be fixed
+# edit folder
+should have editing fields for all folder shared data
 
-add paragraph doesnt work as it should, since i may want a sentence to start a new paragraph, and therefore may not want to add a new sentence
-
-in the final text step, add a button to source text in the sticky buttons, and which should open in a new tab if not local url which should be copied (no button if no source url exists)
-
-the columns in backup step are not uniform, and icons are not the same as the sidebar, use the sidebar icons
-the backup save icon looks the same as go to bottom icon, they need to be save icon based icons
+# add don't translate untranslated languages to copy prompt?
+# when there is no stored input or scroll position in translate step, as in the first time you go there in a new session, make it automatically trigger continue translating, instead of going to top
+# when going to dict view, put the cursor in the search box
+# link the text about final step in translate step to the final step
+# make the header padding and margins the same in final text step
 
 -
+
 # done button
 instead of done button add buttons to next and prev steps
 
-# highlighted words in dict
+# breaking change? highlighted words in dict
 should be possible to tick, and list only highlighted words in dict view
 
 # p by p

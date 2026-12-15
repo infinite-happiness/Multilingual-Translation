@@ -131,6 +131,7 @@ export function FinalTextStep() {
       <PublishingData />
 
       <div className="border-t border-(--line) pt-6">
+        <h3 className="text-lg font-medium">Automatically find words</h3>
         <button type="button" disabled={!draft.language || sentences.length === 0} onClick={() => setFindingWords(true)} className={secondaryButton}>
           Find words not in dictionary
         </button>
