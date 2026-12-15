@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent, type KeyboardEvent, type Ref } from 'react'
+import { useState, type KeyboardEvent, type Ref } from 'react'
 import { useStore, withRenamedFields, type SourceLanguage } from '../../store/useStore'
 import { aliasesOf, displayWord, findEntry, startsCapitalized, wordKey, type DictTranslation, type DictWord } from '../../features/dictionary/types'
 import { TranslationItem } from './TranslationItem'
@@ -6,6 +6,9 @@ import { WordOptions } from './WordOptions'
 import { compactFieldClass, fieldClass, primaryButton, secondaryButton, translationColumns } from './styles'
 import { sameLanguage } from '../../features/translation/languages'
 import { isEnglishForm } from '../../features/translation/englishForms'
+
+/** Existing words are offered for linking only while fewer than this many of them match what is typed. */
+const MAX_SUGGESTIONS = 10
 
 /** A link made in the editor that is stored when Save is pressed, together with the entry it leads to. */
 export interface PendingLink {
@@ -82,7 +85,8 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
   // Maps the stored name of each renamed field to its new name; the other words are renamed when Save is pressed.
   const [renames, setRenames] = useState<Record<string, string>>(() => pending?.renames ?? {})
   const [fieldError, setFieldError] = useState('')
-  const [linkInput, setLinkInput] = useState('')
+  // Whether the clicked word is linked to the word it is changed to; ticked until the box is unticked.
+  const [linkWritten, setLinkWritten] = useState(true)
 
   const setTranslations = (translations: DictTranslation[]) => setEntry((e) => ({ ...e, translations }))
 
@@ -146,13 +150,17 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
   const canLink = !creating && !pending && !hasOwnEntry && !linksTo
   const storedAliases = creating ? [] : aliasesOf(dictionary, entry)
   const aliases = (pending ? [...storedAliases, wordKey(pending.alias)] : storedAliases).sort((a, b) => a.localeCompare(b))
-  const linkTargets = Object.values(dictionary?.words ?? {})
-    .map(displayWord)
-    .sort((a, b) => a.localeCompare(b))
-
-  const linkTyped = linkInput.trim()
-  const linkEntry = linkTyped ? findEntry(dictionary, linkTyped) : undefined
-  const linkToSelf = !!linkTyped && wordKey(linkTyped) === openedKey
+  // A clicked word that has no entry can be changed here, for instance to its basic form, and is then linked to the changed word.
+  const changed = canLink && !!typedWord && wordKey(typedWord) !== openedKey
+  // The changed word is already in the dictionary, so saving links the clicked word to that entry.
+  const editedEntry = changed ? findEntry(dictionary, typedWord) : undefined
+  // The existing words that start with the changed word, offered for linking while there are few enough to choose from.
+  const typedKey = wordKey(typedWord)
+  const suggestions = changed
+    ? Object.values(dictionary?.words ?? {})
+        .filter((w) => wordKey(w.word).startsWith(typedKey) && wordKey(w.word) !== typedKey)
+        .sort((a, b) => a.word.localeCompare(b.word))
+    : []
 
   // The fields and the entry including the text of the inputs that was not added with its button.
   const withTypedInputs = () => {
@@ -181,20 +189,11 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
     const next = linkTo(name)
     onNavigate(next.entry.word, next)
   }
-  // Picking a word from the list links it at once, while typing does not, so a word that starts with another word can be typed.
-  const changeLinkInput = (event: ChangeEvent<HTMLInputElement>) => {
-    const { value } = event.target
-    setLinkInput(value)
-    // A pick from a datalist is reported as a plain event or as a text replacement.
-    const { nativeEvent } = event
-    const picked = !(nativeEvent instanceof InputEvent) || nativeEvent.inputType === 'insertReplacementText'
-    if (picked && findEntry(dictionary, value.trim())) link(value.trim())
-  }
-
-  const canSave = !creating || (!!typedWord && !exists && !linkedTo)
+  // A word that is typed or changed in the dialog needs text, and a new word must not be in the dictionary yet.
+  const canSave = creating ? !!typedWord && !exists && !linkedTo : !canLink || !!typedWord
   const save = () => {
     if (!canSave) return
-    const data = canLink && linkTyped && !linkToSelf ? linkTo(linkTyped) : { ...withTypedInputs(), renames, alias: pending?.alias }
+    const data = editedEntry ? linkTo(typedWord) : { ...withTypedInputs(), renames, alias: pending?.alias ?? (changed && linkWritten ? word : undefined) }
     saveWord(language, data.fields, data.entry, data.renames)
     // The entry is saved first, because a link needs an existing entry.
     if (data.alias) linkWord(language, data.alias, data.entry.word)
@@ -232,10 +231,23 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
         </div>
       )}
       <WordOptions entry={entry} language={language} onChange={changeOptions}>
-        {creating && (
+        {(creating || canLink) && (
           <label className="block min-w-56 flex-1 text-sm text-(--muted)">
             Word
-            <input id="new-word" autoFocus value={entry.word} onChange={(e) => changeWord(e.target.value)} className={`${compactFieldClass} mt-1 text-(--text)`} />
+            <input
+              id="new-word"
+              autoFocus={creating}
+              value={entry.word}
+              onChange={(e) => changeWord(e.target.value)}
+              onKeyDown={(e) => {
+                // Enter links to the word that is typed when it is in the dictionary, instead of saving.
+                if (e.key !== 'Enter' || e.nativeEvent.isComposing || !editedEntry) return
+                e.preventDefault()
+                e.stopPropagation()
+                link(typedWord)
+              }}
+              className={`${compactFieldClass} mt-1 text-(--text)`}
+            />
           </label>
         )}
       </WordOptions>
@@ -244,6 +256,27 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
         <p className="mt-2 text-sm text-(--muted)">
           “{typedWord}” is already linked to “{displayWord(linkedTo)}”. Open that word from the list to edit it.
         </p>
+      )}
+      {editedEntry && (
+        <p className="mt-2 text-sm text-(--muted)">
+          “{displayWord(editedEntry)}” is in the dictionary. Press Enter to link “{word}” to it.
+        </p>
+      )}
+      {changed && !editedEntry && (
+        <label className="mt-2 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={linkWritten} onChange={(e) => setLinkWritten(e.target.checked)} className="size-4 accent-(--accent)" />
+          Link “{word}” to this word
+        </label>
+      )}
+      {suggestions.length > 0 && suggestions.length < MAX_SUGGESTIONS && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-(--muted)">Link “{word}” to an existing word:</span>
+          {suggestions.map((suggestion) => (
+            <button key={wordKey(suggestion.word)} type="button" onClick={() => link(displayWord(suggestion))} className={secondaryButton}>
+              {displayWord(suggestion)}
+            </button>
+          ))}
+        </div>
       )}
 
       <section className="mt-5 space-y-3">
@@ -343,39 +376,6 @@ export function WordEditor({ word, creating = false, language, pending, onNaviga
           </button>
         </div>
       </section>
-
-      {/* Below the custom fields, so the translations come first when a word is added. */}
-      {canLink && (
-        <section className="mt-6 space-y-3">
-          <h3 className="font-medium">Link to another word</h3>
-          <p className="text-sm text-(--muted)">
-            If “{word}” is another form of a word, such as a plural, link it to that word and it will show the same entry.
-          </p>
-          <div className="flex gap-2">
-            <input
-              list="link-targets"
-              value={linkInput}
-              onChange={changeLinkInput}
-              onKeyDown={(e) => e.key === 'Enter' && link(linkTyped)}
-              data-own-enter
-              autoComplete="off"
-              aria-label="The word to link to"
-              placeholder="The word to link to"
-              className={fieldClass}
-            />
-            <datalist id="link-targets">
-              {linkTargets.map((target) => (
-                <option key={wordKey(target)} value={target} />
-              ))}
-            </datalist>
-          </div>
-          {linkToSelf && <p className="text-sm text-(--muted)">A word cannot be linked to itself.</p>}
-          {!linkToSelf && linkEntry && <p className="text-sm text-(--muted)">“{displayWord(linkEntry)}” is in the dictionary. Press Enter to link it.</p>}
-          {!linkToSelf && linkTyped && !linkEntry && (
-            <p className="text-sm text-(--muted)">“{linkTyped}” is not in the dictionary yet. Press Enter to create it and link to it.</p>
-          )}
-        </section>
-      )}
 
       {aliases.length > 0 && (
         <section className="mt-6 space-y-2">
