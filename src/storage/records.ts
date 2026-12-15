@@ -1,5 +1,6 @@
 import type { StepKey } from '../features/translation/steps'
 import type { Dictionary } from '../features/dictionary/types'
+import { unshareIncompleteFolders } from '../features/translation/folderSharing'
 import { draftOf, emptyDraft, type Draft, type HistoryEntry, type StoredState } from '../store/useStore'
 import { isDictionary, isObject, isPublishing, isSentenceList, isSourceLanguages } from '../lib/validate'
 
@@ -223,5 +224,10 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
     draft,
   }
   if (!isValidState(state)) throw new Error('The saved data is damaged.')
-  return { state, upgraded: stored.version < FORMAT_VERSION }
+  // A folder shares data with all its translations or with none, so a folder that is only partly ticked is unticked. When that changes
+  // anything, the records are written again, like after an upgrade.
+  const unshared = unshareIncompleteFolders(state)
+  const unticked =
+    unshared.history !== state.history || unshared.folderLanguages !== state.folderLanguages || unshared.folderPublishing !== state.folderPublishing || unshared.draft !== state.draft
+  return { state: { ...state, ...unshared }, upgraded: stored.version < FORMAT_VERSION || unticked }
 }

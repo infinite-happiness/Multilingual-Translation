@@ -1,6 +1,7 @@
 import { type FocusEvent } from 'react'
 import { useStore } from '../../store/useStore'
 import type { Publishing } from '../../features/translation/publishing'
+import { publishingConflicts } from '../../features/translation/folderSharing'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 import { useStepState } from '../../lib/viewState'
@@ -8,20 +9,26 @@ import { SourceUrlButtons } from './SourceUrlButtons'
 import { CheckIcon } from './BarIcons'
 import { field } from './fieldStyles'
 import { PublishingFields } from './PublishingFields'
+import { ShareWithFolder } from './ShareWithFolder'
 import { BarButton, StepActions } from './StepBar'
 
 export function TitleStep() {
-  const { draft, history, confirmTitle, saveTitle } = useStore()
+  const { draft, history, folderPublishing, confirmTitle, saveTitle } = useStore()
   // The fields start over when the saved data changes, such as when a translation without a title is named untitled-N on its first save.
   const [value, setValue] = useStepState('title', draft.title, draft.title)
   const [publishing, setPublishing] = useStepState<Publishing>('publishing', draft.publishing, draft.publishing)
   const [useFolder, setUseFolder] = useStepState('useFolder', draft.useFolderPublishing, draft.useFolderPublishing)
   const taken = titleTaken(history, draft.id, draft.folder, value)
+  // A folder either shares its publishing data with all its translations or with none. To start sharing, the publishing data of the
+  // translations must not differ, and what stops it is shown under the box. Once shared, the data typed here is the shared data.
+  const shared = !!draft.folder && !!folderPublishing[draft.folder]
+  const conflicts = shared ? [] : publishingConflicts(history, { id: draft.id, title: value.trim() || draft.title, folder: draft.folder, publishing })
+  const sharing = shared ? useFolder : useFolder && conflicts.length === 0
 
   const submit = () => {
     if (taken) return
     // An empty field keeps the title the translation already has.
-    confirmTitle(value.trim() || draft.title, publishing, useFolder)
+    confirmTitle(value.trim() || draft.title, publishing, sharing)
     focusOpenStep()
   }
   // Leaving the fields of the step saves them, so nothing is lost when you go on without pressing Done.
@@ -31,10 +38,10 @@ export function TitleStep() {
     setValue(title)
     const publishingFilled = Object.values(publishing).some((text) => text.trim())
     const changed =
-      title !== draft.title || useFolder !== draft.useFolderPublishing || (Object.keys(publishing) as (keyof Publishing)[]).some((key) => publishing[key] !== draft.publishing[key])
+      title !== draft.title || sharing !== draft.useFolderPublishing || (Object.keys(publishing) as (keyof Publishing)[]).some((key) => publishing[key] !== draft.publishing[key])
     // A translation with no title and no publishing data has nothing to save yet.
     if (!changed || (!title && !publishingFilled)) return
-    saveTitle(title, publishing, useFolder)
+    saveTitle(title, publishing, sharing)
   }
 
   return (
@@ -82,13 +89,14 @@ export function TitleStep() {
           <p className="mt-1">For example a web address or a local path.</p>
         </div>
         {draft.folder && (
-          <label className="flex max-w-prose items-start gap-2 text-sm">
-            <input type="checkbox" checked={useFolder} onChange={(e) => setUseFolder(e.target.checked)} className="mt-0.5 size-4 accent-(--accent)" />
-            <span>
-              Use the same publishing data for all translations in this folder
-              <span className="block text-(--muted)">{draft.folder}: changing it here changes it for every translation in the folder that uses it.</span>
-            </span>
-          </label>
+          <ShareWithFolder
+            label="Use the same publishing data for all translations in this folder"
+            hint={`${draft.folder}: changing it here changes it for every translation in the folder that uses it.`}
+            checked={sharing}
+            onChange={setUseFolder}
+            conflicts={conflicts}
+            step="title"
+          />
         )}
       </section>
 

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { nextStep, type StepKey } from '../features/translation/steps'
 import { insertSentence, removeSentence, replaceSentenceInText, sentencesFromText, textFromSentences, withParagraphStart, type AddWhere } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
+import { languageConflicts, mergedLanguages, mergedPublishing, publishingConflicts } from '../features/translation/folderSharing'
 import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
 import { addPublishingValues, emptyPublishingValues, type PublishingValues } from '../features/translation/publishingValues'
@@ -130,12 +131,16 @@ export const withRenamedFields = (word: DictWord, renames: Record<string, string
 export const folderNameTaken = (folders: string[], name: string, newName: string): boolean =>
   folders.some((f) => f !== name && f.toLowerCase() === newName.toLowerCase())
 
+// The data kept by folder name, without the data of one folder.
+const withoutFolder = <T>(byFolder: Record<string, T>, name: string): Record<string, T> =>
+  Object.fromEntries(Object.entries(byFolder).filter(([folder]) => folder !== name))
+
 /** What the edit folder dialog changes about a folder: its name, and the shared data that the folder has. */
 export interface FolderEdit {
   name: string
-  /** The new shared languages. Left out when the folder does not share languages, or when they are not to change. */
+  /** The new shared languages. Left out when the folder does not share languages. */
   languages?: FolderLanguages
-  /** The new shared publishing data, left out in the same cases. */
+  /** The new shared publishing data, left out when the folder does not share it. */
   publishing?: Publishing
 }
 
@@ -202,8 +207,9 @@ export interface Store {
   deleteTranslation: (id: string) => void
   deleteFolder: (name: string) => void
   /**
-   * Gives a folder a new name, which its translations and shared data follow, and stores the shared data that is given. The translations
-   * of the folder that use the shared data get it. An empty name or the name of another folder is refused.
+   * Gives a folder a new name, which its translations and shared data follow, and stores the shared data that is given. Every translation
+   * of the folder gets that data, since a folder only has shared data when all its translations use it. An empty name or the name of
+   * another folder is refused.
    */
   editFolder: (name: string, edit: FolderEdit) => void
   deleteDictionary: (language: string) => void
@@ -256,18 +262,28 @@ export type StoredState = Pick<Store, 'theme' | 'languages' | 'folders' | 'openF
 const withTitle = (s: Store, title: string, publishing: Publishing, useFolderPublishing: boolean, complete: boolean): Partial<Store> => {
   // A title can only be used once in a folder.
   if (titleTaken(s.history, s.draft.id, s.draft.folder, title)) return s
-  const shared = useFolderPublishing && !!s.draft.folder
+  const folder = s.draft.folder
+  const wasShared = !!folder && !!s.folderPublishing[folder]
+  const own = { id: s.draft.id, title: title.trim(), folder, publishing }
+  // Sharing can only be turned on when the translations of the folder have no different values, which the Title step makes sure of.
+  const shared = useFolderPublishing && !!folder && (wasShared || publishingConflicts(s.history, own).length === 0)
+  // Turned on, the folder gets the one value that each field has, so an empty field is filled in and nothing is overwritten. Already
+  // shared, the typed values are the new shared ones, and an emptied field is emptied for the whole folder.
+  const effective = shared && !wasShared ? fromFolder(mergedPublishing(s.history, own), publishing) : publishing
   // When the folder gave the languages, the Languages step is already done and the Text step opens next.
   const afterTitle = complete ? completeStep(s.draft, 'title') : s.draft
   const base = complete && s.draft.useFolderLanguages ? completeStep(afterTitle, 'language') : afterTitle
-  const listing = listed(s.history, { ...base, title: title.trim(), publishing, useFolderPublishing: shared })
+  const listing = listed(s.history, { ...base, title: title.trim(), publishing: effective, useFolderPublishing: shared })
   const draft = listing.draft
-  // Shared publishing data is stored on the folder and copied to every translation in it that uses it; each keeps its own source text URL.
-  const folderPublishing = shared ? { ...s.folderPublishing, [draft.folder]: forFolder(publishing) } : s.folderPublishing
-  const history = listing.history.map((h) =>
-    shared && h.folder === draft.folder && h.useFolderPublishing ? { ...h, publishing: fromFolder(publishing, h.publishing) } : h,
-  )
-  return { folderPublishing, draft, history, publishingValues: addPublishingValues(s.publishingValues, [publishing]) }
+  // Shared publishing data is stored on the folder and copied to every translation in it, which all use it; each keeps its own source text URL.
+  // Turning it off unticks every translation of the folder, which keep their data, and removes the shared data.
+  const folderPublishing = shared ? { ...s.folderPublishing, [folder]: forFolder(effective) } : wasShared ? withoutFolder(s.folderPublishing, folder) : s.folderPublishing
+  const history = listing.history.map((h) => {
+    if (!folder || h.folder !== folder) return h
+    if (shared) return { ...h, publishing: fromFolder(effective, h.publishing), useFolderPublishing: true }
+    return wasShared ? { ...h, useFolderPublishing: false } : h
+  })
+  return { folderPublishing, draft, history, publishingValues: addPublishingValues(s.publishingValues, [effective]) }
 }
 
 export const useStore = create<Store>()((set) => ({
@@ -422,15 +438,25 @@ export const useStore = create<Store>()((set) => ({
     }),
   confirmLanguages: (language, sourceLanguages, useFolderLanguages) =>
     set((s) => {
-      const shared = useFolderLanguages && !!s.draft.folder
-      const draft = { ...completeStep(s.draft, 'language'), language, sourceLanguages, useFolderLanguages: shared }
-      // Shared languages are stored on the folder and copied to every translation in it that uses them.
-      const folderLanguages = shared ? { ...s.folderLanguages, [draft.folder]: { language, sourceLanguages } } : s.folderLanguages
+      const folder = s.draft.folder
+      const wasShared = !!folder && !!s.folderLanguages[folder]
+      const own = { id: s.draft.id, title: s.draft.title, folder, language, sourceLanguages }
+      // Sharing can only be turned on when the translations of the folder have no different values, which the Languages step makes sure of.
+      const shared = useFolderLanguages && !!folder && (wasShared || languageConflicts(s.history, own).length === 0)
+      // Turned on, the folder gets the one value that each field has, so an empty field is filled in and nothing is overwritten. Already
+      // shared, the typed values are the new shared ones.
+      const languages = shared && !wasShared ? mergedLanguages(s.history, own) : { language, sourceLanguages }
+      const draft = { ...completeStep(s.draft, 'language'), ...languages, useFolderLanguages: shared }
+      // Shared languages are stored on the folder and copied to every translation in it, which all use them. Turning them off unticks
+      // every translation of the folder, which keep their languages, and removes the shared languages.
+      const folderLanguages = shared ? { ...s.folderLanguages, [folder]: languages } : wasShared ? withoutFolder(s.folderLanguages, folder) : s.folderLanguages
       const listing = listed(s.history, draft)
-      const history = listing.history.map((h) =>
-        shared && h.folder === draft.folder && h.useFolderLanguages ? { ...h, language, sourceLanguages } : h,
-      )
-      return { languages: s.languages.includes(language) ? s.languages : [language, ...s.languages], folderLanguages, draft: listing.draft, history }
+      const history = listing.history.map((h) => {
+        if (!folder || h.folder !== folder) return h
+        if (shared) return { ...h, ...languages, useFolderLanguages: true }
+        return wasShared ? { ...h, useFolderLanguages: false } : h
+      })
+      return { languages: s.languages.includes(languages.language) ? s.languages : [languages.language, ...s.languages], folderLanguages, draft: listing.draft, history }
     }),
   confirmText: (text, translations) =>
     set((s) => {

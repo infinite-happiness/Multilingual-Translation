@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { folderNameTaken, useStore, type SourceLanguage } from '../../store/useStore'
-import { emptyPublishing, filledFields, type Publishing } from '../../features/translation/publishing'
+import { emptyPublishing, type Publishing } from '../../features/translation/publishing'
 import { field } from '../steps/fieldStyles'
 import { LanguageFields } from '../steps/LanguageFields'
 import { PublishingFields } from '../steps/PublishingFields'
@@ -12,9 +12,10 @@ interface Props {
   onClose: () => void
 }
 
-/** A dialog for changing the name of a folder, and the languages and publishing data that its translations share. */
+/** A dialog for changing the name of a folder, and the languages and publishing data that all its translations share. */
 export function EditFolderDialog({ name, onClose }: Props) {
-  // The languages and the publishing data are only edited here when the folder shares them. The extra room is for those fields.
+  // A folder has shared languages or publishing data exactly when all its translations use them, and only then are they edited here.
+  // The extra room is for those fields.
   const shares = useStore((s) => name !== null && (!!s.folderLanguages[name] || !!s.folderPublishing[name]))
   return (
     <Modal open={name !== null} title="Edit folder" onClose={onClose} wide={shares}>
@@ -35,14 +36,16 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
   const [publishing, setPublishing] = useState<Publishing>(sharedPublishing ?? emptyPublishing())
   const next = value.trim()
   const taken = folderNameTaken(folders, name, next)
-  const canSave = !!next && !taken
+  // The Languages step cannot be continued without a target language, so shared languages cannot be saved without one either.
+  const missingTarget = !!sharedLanguages && !target.trim()
+  const canSave = !!next && !taken && !missingTarget
   const save = () => {
     if (!canSave) return
+    // The shared data is saved as it is shown, so a field that is emptied here is emptied for every translation in the folder.
     editFolder(name, {
       name: next,
-      // Without a target language or without any publishing data, what the folder has stays as it is.
-      languages: sharedLanguages && target.trim() ? { language: target.trim(), sourceLanguages: sources } : undefined,
-      publishing: sharedPublishing && filledFields(publishing).length > 0 ? publishing : undefined,
+      languages: sharedLanguages ? { language: target.trim(), sourceLanguages: sources } : undefined,
+      publishing: sharedPublishing ? publishing : undefined,
     })
     onClose()
   }
@@ -72,7 +75,7 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
         {sharedLanguages && (
           <section className="space-y-3 border-t border-(--line) pt-4">
             <h3 className="font-medium">Languages</h3>
-            <p className="max-w-prose text-sm text-(--muted)">The translations in this folder that use the languages of the folder get the changes.</p>
+            <p className="max-w-prose text-sm text-(--muted)">All translations in this folder use these languages, so changes are made to every one of them.</p>
             <div className="space-y-6">
               <LanguageFields
                 target={target}
@@ -85,13 +88,14 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
                 idPrefix="folder-"
               />
             </div>
+            {missingTarget && <p className="text-sm leading-relaxed text-(--muted)">Enter a target language to save</p>}
           </section>
         )}
 
         {sharedPublishing && (
           <section className="space-y-3 border-t border-(--line) pt-4">
             <h3 className="font-medium">Publishing data</h3>
-            <p className="max-w-prose text-sm text-(--muted)">The translations in this folder that use the publishing data of the folder get the changes.</p>
+            <p className="max-w-prose text-sm text-(--muted)">All translations in this folder use this publishing data, so changes are made to every one of them.</p>
             <PublishingFields publishing={publishing} onChange={setPublishing} onEnter={save} idPrefix="folder-publishing" />
           </section>
         )}

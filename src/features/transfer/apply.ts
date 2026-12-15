@@ -1,6 +1,7 @@
 import { draftOf, type HistoryEntry, type SentenceItem, type Store, type StoredState } from '../../store/useStore'
 import { sameLanguage } from '../translation/languages'
 import { forFolder, fromFolder, type Publishing } from '../translation/publishing'
+import { unshareIncompleteFolders } from '../translation/folderSharing'
 import { addPublishingValues } from '../translation/publishingValues'
 import { toParagraphs } from '../translation/sentences'
 import { nextStep, type StepKey } from '../translation/steps'
@@ -175,7 +176,7 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
   // The folder of the selected translation is opened, so the selection can be seen in the sidebar.
   const openFolders = selected?.folder && !state.openFolders.includes(selected.folder) ? [...state.openFolders, selected.folder] : state.openFolders
 
-  return {
+  const result: ImportResult = {
     folders: unchanged(state.folders, folders),
     openFolders,
     folderLanguages: unchanged(state.folderLanguages, folderLanguages),
@@ -186,4 +187,6 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
     draft,
     publishingValues,
   }
+  // A folder shares data with all its translations or with none, so a folder that the import leaves only partly ticked is unticked.
+  return { ...result, ...unshareIncompleteFolders(result) }
 }
