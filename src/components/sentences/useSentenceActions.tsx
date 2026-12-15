@@ -40,18 +40,18 @@ export function useSentenceActions() {
   // Opens the entry a clicked word stands for. Like `originalTone`, it only changes with the dictionary.
   const openWord = useCallback((clicked: string) => setWord(entryWord(dictionary, clicked, english)), [dictionary, english])
 
-  // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
+  // Stays the same function while the language, the source languages and the dictionary do, so the sentences are not rendered again when another one is edited.
   const copyPrompt = useCallback(
     async (n: number, sentence: string) => {
       if (!language) {
         setNoLanguage(true)
         return
       }
-      if (!(await copyText(sentencePrompt(language, sourceLanguages, sentence)))) return
+      if (!(await copyText(sentencePrompt(language, sourceLanguages, sentence, dictionary)))) return
       setCopied(n)
       window.setTimeout(() => setCopied(null), 2000)
     },
-    [language, sourceLanguages],
+    [language, sourceLanguages, dictionary],
   )
 
   const dialogs = (
