@@ -74,6 +74,17 @@ export function TitleStep() {
           Publishing data <span className="font-normal text-(--muted)">(optional)</span>
         </h3>
         <PublishingFields publishing={publishing} onChange={setPublishing} onEnter={submit} />
+        {draft.folder && (
+          <ShareWithFolder
+            label="Use the same publishing data for all translations in this folder"
+            hint={`${draft.folder}: changing it here changes it for every translation in the folder that uses it.`}
+            checked={sharing}
+            onChange={setUseFolder}
+            conflicts={conflicts}
+            step="title"
+          />
+        )}
+        {/* The source text URL belongs to the translation itself and is not part of the data shared with the folder, so it comes after the box. */}
         <div className="text-sm text-(--muted)">
           <label htmlFor="publishing-sourceUrl">Source text URL</label>
           <div className="mt-1 flex items-center gap-2">
@@ -88,16 +99,6 @@ export function TitleStep() {
           </div>
           <p className="mt-1">For example a web address or a local path.</p>
         </div>
-        {draft.folder && (
-          <ShareWithFolder
-            label="Use the same publishing data for all translations in this folder"
-            hint={`${draft.folder}: changing it here changes it for every translation in the folder that uses it.`}
-            checked={sharing}
-            onChange={setUseFolder}
-            conflicts={conflicts}
-            step="title"
-          />
-        )}
       </section>
 
       <StepActions main={<BarButton variant="primary" label="Done" icon={<CheckIcon />} onClick={submit} disabled={taken} />} />
