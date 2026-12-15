@@ -8,7 +8,7 @@ import { EXPORT_APP, EXPORT_VERSION, type ExportFile, type ExportedFolder, type 
 export interface ImportIssues {
   /** The file was made by a newer version of the app than this one. */
   newer: boolean
-  /** Values the file lacks. They are imported as empty values, or as a replacement that the text says. */
+  /** Values the file lacks that are replaced by something made up, which the text says. Values that are simply left empty are not reported. */
   missing: string[]
   /** Values the file has that cannot be imported, because they are not known to this version or have the wrong form. */
   ignored: string[]
@@ -64,7 +64,10 @@ function describe(value: unknown): string {
   }
 }
 
-/** Reads one value. A value that is missing or has the wrong form is reported and replaced by the fallback. */
+/**
+ * Reads one value. A value that has the wrong form is reported and replaced by the fallback. A value that is missing is replaced by the
+ * fallback too, and only reported when `warnMissing` is set, which is for fallbacks that are a guess and not simply empty.
+ */
 function readValue<T>(
   source: Record<string, unknown>,
   key: string,
@@ -73,11 +76,12 @@ function readValue<T>(
   accepts: (value: unknown) => value is T,
   expected: string,
   fallback: T,
+  warnMissing = false,
 ): T {
   const value = source[key]
   if (accepts(value)) return value
-  if (value === undefined) log.addMissing(`${where}: ${key}`)
-  else log.addIgnored(`${where}: ${key} (expected ${expected}, found ${describe(value)}, left empty)`)
+  if (value !== undefined) log.addIgnored(`${where}: ${key} (expected ${expected}, found ${describe(value)}, left empty)`)
+  else if (warnMissing) log.addMissing(`${where}: ${key}`)
   return fallback
 }
 
@@ -96,16 +100,14 @@ function readTime(source: Record<string, unknown>, key: string, where: string, l
 function readList(source: Record<string, unknown>, key: string, where: string, log: IssueLog): unknown[] {
   const value = source[key]
   if (Array.isArray(value)) return value
-  if (value === undefined) log.addMissing(`${where}: ${key}`)
-  else log.addIgnored(`${where}: ${key} (expected a list, found ${describe(value)}, left empty)`)
+  if (value !== undefined) log.addIgnored(`${where}: ${key} (expected a list, found ${describe(value)}, left empty)`)
   return []
 }
 
 function readRecord(source: Record<string, unknown>, key: string, where: string, log: IssueLog): Record<string, unknown> {
   const value = source[key]
   if (isObject(value)) return value
-  if (value === undefined) log.addMissing(`${where}: ${key}`)
-  else log.addIgnored(`${where}: ${key} (expected an object, found ${describe(value)}, left empty)`)
+  if (value !== undefined) log.addIgnored(`${where}: ${key} (expected an object, found ${describe(value)}, left empty)`)
   return {}
 }
 
@@ -178,8 +180,7 @@ function readFolderLanguages(value: unknown, where: string, log: IssueLog): Fold
 function readPublishing(value: unknown, where: string, log: IssueLog, forFolder: boolean): Publishing {
   const publishing = emptyPublishing()
   if (!isObject(value)) {
-    if (value === undefined) log.addMissing(`${where}: publishing`)
-    else log.addIgnored(`${where}: publishing (expected an object, found ${describe(value)}, left empty)`)
+    if (value !== undefined) log.addIgnored(`${where}: publishing (expected an object, found ${describe(value)}, left empty)`)
     return publishing
   }
   const place = `${where}, publishing`
@@ -230,7 +231,7 @@ function readDictWord(key: string, value: unknown, where: string, log: IssueLog)
   })
   return {
     // The entry is stored under its lower-case word, so that is the best guess for a word that is missing.
-    word: readText(value, 'word', place, log) || key,
+    word: readValue(value, 'word', place, log, isText, 'text', '', true) || key,
     capitalized: readFlag(value, 'capitalized', place, log),
     language: readText(value, 'language', place, log),
     translations,
@@ -278,11 +279,11 @@ export function parseExport(text: string, fileDate: number): ParsedExport {
   const where = 'File'
   reportUnknownKeys(data, ['app', 'formatVersion', 'exportedAt', 'folders', 'translations', 'dictionaries'], where, log)
 
-  const formatVersion = readValue(data, 'formatVersion', where, log, isNumber, 'a number', EXPORT_VERSION)
+  const formatVersion = readValue(data, 'formatVersion', where, log, isNumber, 'a number', EXPORT_VERSION, true)
   // The time of the export is the best guess for a translation without a creation time, then the date of the file, then now.
   const exportedMs = isText(data.exportedAt) ? Date.parse(data.exportedAt) : NaN
   const fallbackTime = Number.isFinite(exportedMs) ? exportedMs : fileDate > 0 ? fileDate : Date.now()
-  const exportedAt = readValue(data, 'exportedAt', where, log, isText, 'text', new Date(fallbackTime).toISOString())
+  const exportedAt = readValue(data, 'exportedAt', where, log, isText, 'text', new Date(fallbackTime).toISOString(), true)
 
   const folderEntries = onlyObjects(readList(data, 'folders', where, log), `${where}, folders`, log)
   const takenFolderNames = new Set(folderEntries.filter((entry) => hasText(entry.name)).map((entry) => nameKey(entry.name as string)))

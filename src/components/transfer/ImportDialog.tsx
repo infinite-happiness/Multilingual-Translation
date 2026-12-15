@@ -200,7 +200,7 @@ function ImportFlow({ name, file, issues, onClose, onChooseAnother }: FlowProps)
             {issues.newer
               ? 'This file was made by a newer version of the app, so parts of it may not be understood.'
               : 'This file does not match the current format, probably because it was made by an older version of the app.'}{' '}
-            What is missing is imported as empty values, and what cannot be imported is left out.
+            What is missing is replaced as the list says, and what cannot be imported is left out.
           </p>
           <IssueList title="Missing from the file" items={issues.missing} />
           <IssueList title="In the file but not imported" items={issues.ignored} />
