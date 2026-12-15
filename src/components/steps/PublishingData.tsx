@@ -25,7 +25,7 @@ export function PublishingData() {
           {fields.map((f) => (
             <div key={f.label} className="contents">
               <dt className="text-(--muted)">{f.label}</dt>
-              <dd className="break-words">{f.value}</dd>
+              <dd className="break-words whitespace-pre-wrap">{f.value}</dd>
             </div>
           ))}
           {sourceUrl && (

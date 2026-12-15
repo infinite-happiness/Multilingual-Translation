@@ -1,10 +1,10 @@
-import { PUBLISHING_FIELDS, type Publishing, type PublishingTextKey } from './publishing'
+import { PUBLISHING_VALUE_FIELDS, type Publishing, type PublishingValueKey } from './publishing'
 
 /**
  * The distinct values that the publishing text fields have across the translations and the folders, for the buttons of the
- * Title step. Each list is sorted alphabetically. The source text URL has no list, as it differs for every translation.
+ * Title step. Each list is sorted alphabetically. The source text URL and the notes have no list, as they differ for every translation.
  */
-export type PublishingValues = Record<PublishingTextKey, string[]>
+export type PublishingValues = Record<PublishingValueKey, string[]>
 
 export const emptyPublishingValues = (): PublishingValues => ({ publisher: [], originalTitle: [], originalYear: [], originalPublisher: [], translatedBy: [] })
 
@@ -15,7 +15,7 @@ export const emptyPublishingValues = (): PublishingValues => ({ publisher: [], o
  */
 export function addPublishingValues(values: PublishingValues, sources: Publishing[]): PublishingValues {
   let result = values
-  for (const { key } of PUBLISHING_FIELDS) {
+  for (const { key } of PUBLISHING_VALUE_FIELDS) {
     const known = new Set(values[key])
     const added = new Set<string>()
     for (const source of sources) {

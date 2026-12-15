@@ -16,6 +16,9 @@ const FIRST_VERSION = 13
 // The publishing data of an older version has no source text URL.
 const withSourceUrl = (publishing: object) => ({ ...publishing, sourceUrl: '' })
 
+// The publishing data of an older version has no notes.
+const withNotes = (publishing: object) => ({ ...publishing, notes: '' })
+
 // Each step converts the records of one format version to the next, so the first one converts version 13.
 // A change to what is saved adds a step here, and that raises FORMAT_VERSION.
 const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
@@ -60,6 +63,22 @@ const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((entry) => entry.id)
     records.set(META, { ...(records.get(META) as Meta), order })
+  },
+  // 16 to 17: the publishing data got notes, so every place that holds publishing data gets empty ones.
+  (records) => {
+    for (const [key, value] of records) {
+      if (key === META) {
+        const meta = value as Meta
+        records.set(key, {
+          ...meta,
+          folderPublishing: Object.fromEntries(Object.entries(meta.folderPublishing).map(([folder, publishing]) => [folder, withNotes(publishing)])),
+          unlisted: meta.unlisted && { ...meta.unlisted, publishing: withNotes(meta.unlisted.publishing) },
+        })
+      } else if (key.startsWith(TRANSLATION)) {
+        const entry = value as HistoryEntry
+        records.set(key, { ...entry, publishing: withNotes(entry.publishing) })
+      }
+    }
   },
 ]
 

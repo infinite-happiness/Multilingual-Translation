@@ -1,6 +1,6 @@
 import { type FocusEvent } from 'react'
 import { useStore } from '../../store/useStore'
-import { PUBLISHING_FIELDS, type Publishing } from '../../features/translation/publishing'
+import { PUBLISHING_VALUE_FIELDS, type Publishing } from '../../features/translation/publishing'
 import { titleTaken } from '../../features/translation/titles'
 import { focusOpenStep } from '../../lib/scroll'
 import { useStepState } from '../../lib/viewState'
@@ -68,7 +68,7 @@ export function TitleStep() {
         <h3 className="font-medium">
           Publishing data <span className="font-normal text-(--muted)">(optional)</span>
         </h3>
-        {PUBLISHING_FIELDS.map(({ key, label }) => (
+        {PUBLISHING_VALUE_FIELDS.map(({ key, label }) => (
           <div key={key}>
             <label htmlFor={`publishing-${key}`} className="block text-sm text-(--muted)">
               {label}
@@ -92,6 +92,18 @@ export function TitleStep() {
             )}
           </div>
         ))}
+        <div>
+          <label htmlFor="publishing-notes" className="block text-sm text-(--muted)">
+            Notes
+          </label>
+          <textarea
+            id="publishing-notes"
+            rows={1}
+            value={publishing.notes}
+            onChange={(e) => setPublishing({ ...publishing, notes: e.target.value })}
+            className={`${field} mt-1 block field-sizing-content resize-none text-(--text)`}
+          />
+        </div>
         <div className="text-sm text-(--muted)">
           <label htmlFor="publishing-sourceUrl">Source text URL</label>
           <div className="mt-1 flex items-center gap-2">

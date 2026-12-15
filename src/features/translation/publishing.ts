@@ -7,6 +7,8 @@ export interface Publishing {
   originalYear: string
   originalPublisher: string
   translatedBy: string
+  /** Free notes about the translation, or about the folder when its publishing data is shared. May have several lines. */
+  notes: string
   /**
    * Where the source text can be found: a web address or a local path. It belongs to the translation itself, so it is not part of
    * PUBLISHING_FIELDS, is not shared with the folder and is left out of the copied publishing text.
@@ -23,9 +25,15 @@ export const PUBLISHING_FIELDS: { key: PublishingTextKey; label: string }[] = [
   { key: 'originalYear', label: 'Original year' },
   { key: 'originalPublisher', label: 'Original publisher' },
   { key: 'translatedBy', label: 'Translated by' },
+  { key: 'notes', label: 'Notes' },
 ]
 
-export const emptyPublishing = (): Publishing => ({ publisher: '', originalTitle: '', originalYear: '', originalPublisher: '', translatedBy: '', sourceUrl: '' })
+/** The keys of the fields that are typed on a single line and offer the values that already exist as buttons: every text field but the notes. */
+export type PublishingValueKey = Exclude<PublishingTextKey, 'notes'>
+
+export const PUBLISHING_VALUE_FIELDS = PUBLISHING_FIELDS.filter((field): field is { key: PublishingValueKey; label: string } => field.key !== 'notes')
+
+export const emptyPublishing = (): Publishing => ({ publisher: '', originalTitle: '', originalYear: '', originalPublisher: '', translatedBy: '', notes: '', sourceUrl: '' })
 
 /** The publishing data that a folder shares: everything except the source text URL, which differs per translation. */
 export const forFolder = (publishing: Publishing): Publishing => ({ ...publishing, sourceUrl: '' })
@@ -38,12 +46,12 @@ export const isWebAddress = (sourceUrl: string): boolean => /^https?:\/\/\S+$/i.
 
 /** The fields that have a value, with their labels. */
 export const filledFields = (publishing: Publishing) =>
-  PUBLISHING_FIELDS.filter((field) => publishing[field.key].trim()).map((field) => ({ label: field.label, value: publishing[field.key].trim() }))
+  PUBLISHING_FIELDS.filter((field) => publishing[field.key].trim()).map((field) => ({ key: field.key, label: field.label, value: publishing[field.key].trim() }))
 
-/** Free text, one line per filled field: "Publisher: Name". */
+/** Free text, one line per filled field: "Publisher: Name". The notes can have several lines, so their text starts on the line after the label. */
 export const publishingText = (publishing: Publishing): string =>
   filledFields(publishing)
-    .map((f) => `${f.label}: ${f.value}`)
+    .map((f) => (f.key === 'notes' ? `${f.label}:\n${f.value}` : `${f.label}: ${f.value}`))
     .join('\n')
 
 /** One row per filled field for a spreadsheet: the label, then the value. */
