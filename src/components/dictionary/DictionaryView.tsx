@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useScrollEdges } from '../../lib/useScrollEdges'
 import { useStepState } from '../../lib/viewState'
 import { useStore } from '../../store/useStore'
@@ -45,6 +45,9 @@ export function DictionaryView({ language, onBack }: Props) {
   // Whether there are words above or below the visible part, which the lines and the arrows show.
   const root = useRef<HTMLDivElement>(null)
   const edges = useScrollEdges(root)
+  // The search field gets the cursor when the dictionary opens, so a word can be searched for right away.
+  const searchField = useRef<HTMLInputElement>(null)
+  useEffect(() => searchField.current?.focus(), [])
 
   const words = Object.values(dictionary?.words ?? {}).sort((a, b) => displayWord(a).localeCompare(displayWord(b)))
   // The languages the words are in, with the words that have no language (shown as "(none)") last.
@@ -129,6 +132,7 @@ export function DictionaryView({ language, onBack }: Props) {
           </div>
         </div>
         <input
+          ref={searchField}
           id="dictionary-search"
           type="search"
           value={query}
