@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { displayWord, findEntry, wordKey } from '../../features/dictionary/types'
-import { groupWords, isListed, missingWords, type MissingWord } from '../../features/translation/missingWords'
+import { groupWords, missingWords, type MissingWord } from '../../features/translation/missingWords'
+import { hasEnglish, isEnglishForm, isListed } from '../../features/translation/englishForms'
 import { sameLanguage } from '../../features/translation/languages'
 import { isEnglishWord, loadEnglishWords } from '../../lib/englishWords'
 import { isSharedWord, loadSharedWords } from '../../lib/sharedWords'
@@ -73,10 +74,10 @@ function MissingWordList({ language, translation, folder, onEdit }: ListProps) {
   }
 
   const scope = wholeFolder && folder ? folder : translation
-  const isEnglish = (word: string) => isListed(word, (listed) => isEnglishWord(listed) === true)
+  const isEnglish = (word: string) => isEnglishForm(word) === true
   const isShared = (word: string) => isListed(word, (listed) => isSharedWord(listed) === true)
   const { groups, common } = groupWords(
-    missingWords(scope.sentences, searched, (word) => isEnglish(word) || isShared(word)),
+    missingWords(scope.sentences, searched, hasEnglish(scope.sources)),
     scope.sources,
     isEnglish,
     isShared,

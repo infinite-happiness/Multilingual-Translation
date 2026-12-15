@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
 import { sentencePrompt } from '../../features/translation/prompts'
 import { languageTones } from '../../features/dictionary/tones'
-import { findEntry } from '../../features/dictionary/types'
+import { entryWord, findWordEntry, hasEnglish } from '../../features/translation/englishForms'
 import { copyText } from '../../lib/clipboard'
 import { WordDialog } from '../dictionary/WordDialog'
 import { NoLanguageDialog } from '../NoLanguageDialog'
@@ -20,6 +20,8 @@ export function useSentenceActions() {
   const [copied, setCopied] = useState<number | null>(null)
   // Whether the dialog that says no language is chosen is shown.
   const [noLanguage, setNoLanguage] = useState(false)
+  // The English rules, such as a possessive standing for its base word, only apply to texts in English.
+  const english = hasEnglish(sourceLanguages.map((s) => s.name))
 
   const tones = useMemo(
     () => languageTones(sourceLanguages, language, Object.values(dictionary?.words ?? {}).map((w) => w.language)),
@@ -29,11 +31,14 @@ export function useSentenceActions() {
   // that are not edited get the same function again and are not rendered again.
   const originalTone = useCallback(
     (word: string) => {
-      const entryLanguage = findEntry(dictionary, word)?.language.toLowerCase()
+      const entryLanguage = findWordEntry(dictionary, word, english)?.language.toLowerCase()
       return entryLanguage ? (tones[entryLanguage] ?? null) : null
     },
-    [dictionary, tones],
+    [dictionary, tones, english],
   )
+
+  // Opens the entry a clicked word stands for. Like `originalTone`, it only changes with the dictionary.
+  const openWord = useCallback((clicked: string) => setWord(entryWord(dictionary, clicked, english)), [dictionary, english])
 
   // Stays the same function while the language and the source languages do, so the sentences are not rendered again when another one is edited.
   const copyPrompt = useCallback(
@@ -56,5 +61,5 @@ export function useSentenceActions() {
     </>
   )
 
-  return { copied, copyPrompt, openWord: setWord, originalTone, dialogs }
+  return { copied, copyPrompt, openWord, originalTone, dialogs }
 }

@@ -5,7 +5,7 @@ import { TranslationItem } from './TranslationItem'
 import { WordOptions } from './WordOptions'
 import { compactFieldClass, fieldClass, primaryButton, secondaryButton, translationColumns } from './styles'
 import { sameLanguage } from '../../features/translation/languages'
-import { isEnglishWord } from '../../lib/englishWords'
+import { isEnglishForm } from '../../features/translation/englishForms'
 
 /** A link made in the editor that is stored when Save is pressed, together with the entry it leads to. */
 export interface PendingLink {
@@ -39,7 +39,7 @@ interface Props {
 const defaultLanguage = (sources: SourceLanguage[], word: string) => {
   const english = sources.find((s) => sameLanguage(s.name, 'English'))
   if (english && word) {
-    const isEnglish = isEnglishWord(word)
+    const isEnglish = isEnglishForm(word)
     if (isEnglish) return english.name
     const other = isEnglish === false ? sources.find((s) => s !== english) : undefined
     if (other) return other.name
