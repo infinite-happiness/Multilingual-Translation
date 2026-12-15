@@ -1,0 +1,109 @@
+import { useState } from 'react'
+import { folderNameTaken, useStore, type SourceLanguage } from '../../store/useStore'
+import { emptyPublishing, filledFields, type Publishing } from '../../features/translation/publishing'
+import { field } from '../steps/fieldStyles'
+import { LanguageFields } from '../steps/LanguageFields'
+import { PublishingFields } from '../steps/PublishingFields'
+import { Modal, ModalBody, ModalFooter } from '../Modal'
+
+interface Props {
+  /** The folder being edited; null while the dialog is closed. */
+  name: string | null
+  onClose: () => void
+}
+
+/** A dialog for changing the name of a folder, and the languages and publishing data that its translations share. */
+export function EditFolderDialog({ name, onClose }: Props) {
+  // The languages and the publishing data are only edited here when the folder shares them. The extra room is for those fields.
+  const shares = useStore((s) => name !== null && (!!s.folderLanguages[name] || !!s.folderPublishing[name]))
+  return (
+    <Modal open={name !== null} title="Edit folder" onClose={onClose} wide={shares}>
+      {name !== null && <EditForm name={name} onClose={onClose} />}
+    </Modal>
+  )
+}
+
+// The content of the dialog, mounted each time it opens, so the fields start with what the folder has now.
+function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
+  const { folders, folderLanguages, folderPublishing, editFolder } = useStore()
+  const sharedLanguages = folderLanguages[name]
+  const sharedPublishing = folderPublishing[name]
+  const [value, setValue] = useState(name)
+  const [target, setTarget] = useState(sharedLanguages?.language ?? '')
+  const [sources, setSources] = useState<SourceLanguage[]>(sharedLanguages?.sourceLanguages ?? [])
+  const [newSource, setNewSource] = useState('')
+  const [publishing, setPublishing] = useState<Publishing>(sharedPublishing ?? emptyPublishing())
+  const next = value.trim()
+  const taken = folderNameTaken(folders, name, next)
+  const canSave = !!next && !taken
+  const save = () => {
+    if (!canSave) return
+    editFolder(name, {
+      name: next,
+      // Without a target language or without any publishing data, what the folder has stays as it is.
+      languages: sharedLanguages && target.trim() ? { language: target.trim(), sourceLanguages: sources } : undefined,
+      publishing: sharedPublishing && filledFields(publishing).length > 0 ? publishing : undefined,
+    })
+    onClose()
+  }
+
+  return (
+    <>
+      <ModalBody>
+        <div className="space-y-2">
+          <label className="block text-sm font-medium" htmlFor="folder-name">
+            Folder name
+          </label>
+          <input
+            id="folder-name"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            onKeyDown={(e) => e.key === 'Enter' && save()}
+            className={field}
+          />
+          {taken && (
+            <p role="alert" className="text-sm text-(--tone-red)">
+              There is already a folder named “{next}”.
+            </p>
+          )}
+        </div>
+
+        {sharedLanguages && (
+          <section className="space-y-3 border-t border-(--line) pt-4">
+            <h3 className="font-medium">Languages</h3>
+            <p className="max-w-prose text-sm text-(--muted)">The translations in this folder that use the languages of the folder get the changes.</p>
+            <div className="space-y-6">
+              <LanguageFields
+                target={target}
+                onTarget={setTarget}
+                sources={sources}
+                onSources={setSources}
+                newSource={newSource}
+                onNewSource={setNewSource}
+                onSubmit={save}
+                idPrefix="folder-"
+              />
+            </div>
+          </section>
+        )}
+
+        {sharedPublishing && (
+          <section className="space-y-3 border-t border-(--line) pt-4">
+            <h3 className="font-medium">Publishing data</h3>
+            <p className="max-w-prose text-sm text-(--muted)">The translations in this folder that use the publishing data of the folder get the changes.</p>
+            <PublishingFields publishing={publishing} onChange={setPublishing} onEnter={save} idPrefix="folder-publishing" />
+          </section>
+        )}
+      </ModalBody>
+      <ModalFooter>
+        <button type="button" onClick={onClose} className="rounded-md border border-(--line) px-4 py-2 text-sm text-(--muted) hover:text-(--text)">
+          Cancel
+        </button>
+        <button type="button" onClick={save} disabled={!canSave} className="rounded-md bg-(--accent) px-4 py-2 text-sm font-medium text-(--accent-ink) disabled:opacity-40">
+          Save
+        </button>
+      </ModalFooter>
+    </>
+  )
+}
