@@ -130,7 +130,7 @@ export function FinalTextStep() {
 
       <PublishingData />
 
-      <div className="border-t border-(--line) pt-6">
+      <div className="space-y-3 border-t border-(--line) pt-6">
         <h3 className="text-lg font-medium">Automatically find words</h3>
         <button type="button" disabled={!draft.language || sentences.length === 0} onClick={() => setFindingWords(true)} className={secondaryButton}>
           Find words not in dictionary
@@ -138,12 +138,14 @@ export function FinalTextStep() {
       </div>
 
       {draft.sourceLanguages.length > 0 && (
-        <section className="space-y-8 border-t border-(--line) pt-6">
+        <section className="space-y-3 border-t border-(--line) pt-6">
           <h3 className="text-lg font-medium">Glossary</h3>
-          <GlossarySet title="This translation" fileNameParts={[draft.folder, draft.title]} sources={draft.sourceLanguages} paragraphs={sentences} dictionary={dictionary} />
-          {draft.folder && (
-            <GlossarySet title={`The whole folder: ${draft.folder}`} fileNameParts={[draft.folder]} sources={folderSources} paragraphs={folderParagraphs} dictionary={dictionary} />
-          )}
+          <div className="space-y-8">
+            <GlossarySet title="This translation" fileNameParts={[draft.folder, draft.title]} sources={draft.sourceLanguages} paragraphs={sentences} dictionary={dictionary} />
+            {draft.folder && (
+              <GlossarySet title={`The whole folder: ${draft.folder}`} fileNameParts={[draft.folder]} sources={folderSources} paragraphs={folderParagraphs} dictionary={dictionary} />
+            )}
+          </div>
         </section>
       )}
       <BackupStepButton />
