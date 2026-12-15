@@ -1,6 +1,6 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { useStore } from '../../store/useStore'
-import { useStepState } from '../../lib/viewState'
+import { isRevisit, useStepState, ViewKeyContext } from '../../lib/viewState'
 import { startSession } from '../../features/translation/sessionClock'
 import { nextSentenceToTranslate, originalParagraphs, paragraphStarts, type AddWhere } from '../../features/translation/sentences'
 import { passingSentences } from '../../features/translation/search'
@@ -92,9 +92,9 @@ export function TranslateStep() {
   )
 
   const nextToTranslate = nextSentenceToTranslate(draft.sentences)
-  const continueTranslating = () => {
+  // Goes to the next sentence without a translation. It does not start the session clock.
+  const goToNextToTranslate = () => {
     if (!nextToTranslate) return
-    startSession()
     // A sentence hidden by a filter is not on the page, so the filters are cleared before going to it.
     if (visible && !visible.has(nextToTranslate)) {
       applyFilter('', false)
@@ -103,6 +103,27 @@ export function TranslateStep() {
       focusTranslation(nextToTranslate)
     }
   }
+  const continueTranslating = () => {
+    if (!nextToTranslate) return
+    startSession()
+    goToNextToTranslate()
+  }
+
+  // The first time the translate step of a translation is shown (nothing is remembered for it yet), it goes to the next sentence to
+  // translate instead of staying at the top. Two animation frames are waited so that this comes after focusOpenStep, which scrolls a
+  // step that has not been shown before to its start. Opening the step is not an action, so the session clock is not started.
+  const viewKey = useContext(ViewKeyContext)
+  useEffect(() => {
+    if (isRevisit()) return
+    let inner = 0
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(goToNextToTranslate)
+    })
+    return () => {
+      cancelAnimationFrame(outer)
+      cancelAnimationFrame(inner)
+    }
+  }, [viewKey])
   const finish = () => {
     confirmTranslate()
     focusOpenStep()
