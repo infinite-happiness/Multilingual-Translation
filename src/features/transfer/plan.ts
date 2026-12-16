@@ -2,6 +2,7 @@ import type { Dictionary } from '../dictionary/types'
 import { sameLanguage } from '../translation/languages'
 import { PUBLISHING_FIELDS, type Publishing } from '../translation/publishing'
 import { findTitled } from '../translation/titles'
+import type { ExportedPrint } from '../translation/print'
 import type { FolderLanguages, SentenceItem, SourceLanguage, StoredState } from '../../store/useStore'
 import { alignSentences } from './align'
 import { planDictionary, type DictionaryChanges } from './dictionaryMerge'
@@ -39,6 +40,8 @@ export interface FolderPlan {
   exists: boolean
   languages?: SettingChoice<FolderLanguages>
   publishing?: SettingChoice<Publishing>
+  /** Only set for a new folder; a folder that the app has keeps its own print settings. */
+  print?: ExportedPrint
 }
 
 /** What happens to one sentence of a translation that exists in the app and the file. */
@@ -120,6 +123,7 @@ function planFolder(state: StoredState, name: string, record: ExportedFolder | u
     exists,
     languages: settingChoice(exists, state.folderLanguages[appName], record?.languages, sameFolderLanguages),
     publishing: settingChoice(exists, state.folderPublishing[appName], record?.publishing, samePublishing),
+    print: exists ? undefined : record?.print,
   }
 }
 

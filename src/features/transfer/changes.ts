@@ -9,6 +9,8 @@ const sameContent = (a: HistoryEntry, b: HistoryEntry) =>
   a.useFolderLanguages === b.useFolderLanguages &&
   a.publishing === b.publishing &&
   a.useFolderPublishing === b.useFolderPublishing &&
+  a.print === b.print &&
+  a.useFolderPrint === b.useFolderPrint &&
   a.text === b.text &&
   a.sentences === b.sentences &&
   a.createdAt === b.createdAt
@@ -19,7 +21,7 @@ const sameContent = (a: HistoryEntry, b: HistoryEntry) =>
  * The state is only ever replaced by new objects and never changed in place, so objects that are the same object did not change.
  */
 export function contentChanged(prev: StoredState, next: StoredState): boolean {
-  if (prev.folders !== next.folders || prev.folderLanguages !== next.folderLanguages || prev.folderPublishing !== next.folderPublishing || prev.dictionaries !== next.dictionaries) return true
+  if (prev.folders !== next.folders || prev.folderLanguages !== next.folderLanguages || prev.folderPublishing !== next.folderPublishing || prev.folderPrint !== next.folderPrint || prev.dictionaries !== next.dictionaries) return true
   if (prev.history === next.history) return false
   if (prev.history.length !== next.history.length) return true
   // A project file keeps the order of the translations, so a change of the order counts.

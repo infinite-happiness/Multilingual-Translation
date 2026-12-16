@@ -1,8 +1,9 @@
 import type { StepKey } from '../features/translation/steps'
 import type { Dictionary } from '../features/dictionary/types'
 import { unshareIncompleteFolders } from '../features/translation/folderSharing'
+import { defaultPrint } from '../features/translation/print'
 import { draftOf, emptyDraft, type Draft, type HistoryEntry, type StoredState } from '../store/useStore'
-import { isDictionary, isObject, isPublishing, isSentenceList, isSourceLanguages } from '../lib/validate'
+import { isDictionary, isObject, isPrint, isPublishing, isSentenceList, isSourceLanguages } from '../lib/validate'
 
 // The saved data is split into records, so a change to one translation only writes that translation:
 // - meta: the settings, the folders and the view state of the open translation
@@ -19,6 +20,9 @@ const withSourceUrl = (publishing: object) => ({ ...publishing, sourceUrl: '' })
 
 // The publishing data of an older version has no notes.
 const withNotes = (publishing: object) => ({ ...publishing, notes: '' })
+
+// The translations of an older version have no print settings.
+const withPrint = <T extends object>(item: T) => ({ ...item, print: defaultPrint(), useFolderPrint: false })
 
 // Each step converts the records of one format version to the next, so the first one converts version 13.
 // A change to what is saved adds a step here, and that raises FORMAT_VERSION.
@@ -81,12 +85,23 @@ const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
       }
     }
   },
+  // 17 to 18: translations got print settings, so every translation gets the default ones and no folder shares any.
+  (records) => {
+    for (const [key, value] of records) {
+      if (key === META) {
+        const meta = value as Meta
+        records.set(key, { ...meta, folderPrint: {}, unlisted: meta.unlisted && withPrint(meta.unlisted) })
+      } else if (key.startsWith(TRANSLATION)) {
+        records.set(key, withPrint(value as HistoryEntry))
+      }
+    }
+  },
 ]
 
 /** The version of the format the records are saved in. */
 export const FORMAT_VERSION = FIRST_VERSION + UPGRADES.length
 
-interface Meta extends Pick<StoredState, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing'> {
+interface Meta extends Pick<StoredState, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'folderPrint'> {
   version: number
   /** The ids of the translations in the order they are listed in. */
   order: string[]
@@ -111,6 +126,7 @@ const metaOf = (state: StoredState): Meta => {
     openFolders: state.openFolders,
     folderLanguages: state.folderLanguages,
     folderPublishing: state.folderPublishing,
+    folderPrint: state.folderPrint,
     draftId: draft.id,
     done: draft.done,
     open: draft.open,
@@ -174,6 +190,7 @@ const isTranslation = (value: unknown, listed: boolean): boolean =>
   ['done', 'open'].every((key) => Array.isArray(value[key])) &&
   isSourceLanguages(value.sourceLanguages) &&
   isPublishing(value.publishing) &&
+  isPrint(value.print) &&
   isSentenceList(value.sentences)
 
 /**
@@ -183,7 +200,8 @@ const isTranslation = (value: unknown, listed: boolean): boolean =>
 export const isValidState = (state: Record<string, unknown>): boolean =>
   (state.theme === 'dark' || state.theme === 'light') &&
   ['languages', 'folders', 'openFolders', 'history'].every((key) => Array.isArray(state[key])) &&
-  ['folderLanguages', 'folderPublishing', 'dictionaries'].every((key) => isObject(state[key])) &&
+  ['folderLanguages', 'folderPublishing', 'folderPrint', 'dictionaries'].every((key) => isObject(state[key])) &&
+  Object.values(state.folderPrint as object).every(isPrint) &&
   (state.history as unknown[]).every((entry) => isTranslation(entry, true)) &&
   isTranslation(state.draft, false) &&
   Object.values(state.dictionaries as object).every(isDictionary)
@@ -219,6 +237,7 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
     openFolders: meta.openFolders,
     folderLanguages: meta.folderLanguages,
     folderPublishing: meta.folderPublishing,
+    folderPrint: meta.folderPrint,
     dictionaries,
     history,
     draft,
@@ -228,6 +247,6 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
   // anything, the records are written again, like after an upgrade.
   const unshared = unshareIncompleteFolders(state)
   const unticked =
-    unshared.history !== state.history || unshared.folderLanguages !== state.folderLanguages || unshared.folderPublishing !== state.folderPublishing || unshared.draft !== state.draft
+    unshared.history !== state.history || unshared.folderLanguages !== state.folderLanguages || unshared.folderPublishing !== state.folderPublishing || unshared.folderPrint !== state.folderPrint || unshared.draft !== state.draft
   return { state: { ...state, ...unshared }, upgraded: stored.version < FORMAT_VERSION || unticked }
 }

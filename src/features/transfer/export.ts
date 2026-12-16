@@ -1,8 +1,9 @@
 import type { HistoryEntry, StoredState } from '../../store/useStore'
+import { exportedPrint, isDefaultPrint } from '../translation/print'
 import { EXPORT_APP, EXPORT_VERSION, type ExportedFolder, type ExportedTranslation, type ExportFile, type ExportSelection } from './format'
 
 // Keeps the content of a translation; its id, which steps are done or open and the focused field stay behind.
-const exportedTranslation = ({
+const exportedTranslation = (history: HistoryEntry[]) => ({
   folder,
   title,
   language,
@@ -10,6 +11,8 @@ const exportedTranslation = ({
   useFolderLanguages,
   publishing,
   useFolderPublishing,
+  print,
+  useFolderPrint,
   text,
   sentences,
   createdAt,
@@ -21,6 +24,8 @@ const exportedTranslation = ({
   useFolderLanguages,
   publishing,
   useFolderPublishing,
+  ...(!isDefaultPrint(print) && { print: exportedPrint(print, folder, history) }),
+  ...(useFolderPrint && { useFolderPrint }),
   text,
   sentences,
   createdAt,
@@ -50,6 +55,7 @@ export function createExport(state: StoredState, selection: ExportSelection, exp
       name,
       ...(state.folderLanguages[name] && { languages: state.folderLanguages[name] }),
       ...(state.folderPublishing[name] && { publishing: state.folderPublishing[name] }),
+      ...(state.folderPrint[name] && { print: exportedPrint(state.folderPrint[name], name, state.history) }),
     }))
 
   const dictionaries = Object.fromEntries(
@@ -61,7 +67,7 @@ export function createExport(state: StoredState, selection: ExportSelection, exp
     formatVersion: EXPORT_VERSION,
     exportedAt: exportedAt.toISOString(),
     folders,
-    translations: translations.map(exportedTranslation),
+    translations: translations.map(exportedTranslation(state.history)),
     dictionaries,
   }
 }

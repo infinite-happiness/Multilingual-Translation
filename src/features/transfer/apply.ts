@@ -1,6 +1,7 @@
 import { draftOf, type HistoryEntry, type SentenceItem, type Store, type StoredState } from '../../store/useStore'
 import { sameLanguage } from '../translation/languages'
 import { forFolder, fromFolder, type Publishing } from '../translation/publishing'
+import { defaultPrint, importedPrint } from '../translation/print'
 import { unshareIncompleteFolders } from '../translation/folderSharing'
 import { addPublishingValues } from '../translation/publishingValues'
 import { toParagraphs } from '../translation/sentences'
@@ -11,7 +12,7 @@ import { orderImport, type ImportOrder } from './order'
 import { takesAnything } from './review'
 
 /** The parts of the state that an import changes. */
-export type ImportResult = Pick<StoredState, 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'languages' | 'dictionaries' | 'history' | 'draft'> &
+export type ImportResult = Pick<StoredState, 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'languages' | 'dictionaries' | 'history' | 'draft'> &
   Pick<Store, 'publishingValues'>
 
 // An imported translation has its text and sentences in place, so those steps count as done and the next step opens.
@@ -74,6 +75,9 @@ function createEntry(plan: NewTranslationPlan, state: Pick<ImportResult, 'folder
     useFolderLanguages: sharedLanguages !== undefined,
     publishing: sharedPublishing ? fromFolder(sharedPublishing, translation.publishing) : translation.publishing,
     useFolderPublishing: sharedPublishing !== undefined,
+    // Print settings name translations by their titles, so they are filled in once all translations are there.
+    print: defaultPrint(),
+    useFolderPrint: false,
     text: translation.text,
     sentences: translation.sentences,
     createdAt: translation.createdAt,
@@ -134,7 +138,20 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
   })
 
   const added = plan.translations.filter((item): item is NewTranslationPlan => item.kind === 'new')
-  const created = added.map((item) => createEntry(item, { folderLanguages, folderPublishing }))
+  const newEntries = added.map((item) => createEntry(item, { folderLanguages, folderPublishing }))
+
+  const folderPrint = { ...state.folderPrint }
+  const everything = [...newEntries, ...history]
+  for (const folder of plan.folders) {
+    if (folder.print) folderPrint[folder.name] = importedPrint(folder.print, folder.name, everything)
+  }
+  // A new translation in a folder that shares print settings uses them; otherwise it keeps the ones of the file.
+  const created = newEntries.map((entry, i): HistoryEntry => {
+    const shared = entry.folder ? folderPrint[entry.folder] : undefined
+    if (shared) return { ...entry, print: shared, useFolderPrint: true }
+    const own = added[i].translation.print
+    return own ? { ...entry, print: importedPrint(own, entry.folder, everything) } : entry
+  })
   const newIds = new Map(added.map((item, i): [number, string] => [item.index, created[i].id]))
   const ordered = orderImport({ folders: allFolders, translations: [...created, ...history] }, file, newIds, order)
   const { folders } = ordered
@@ -181,6 +198,7 @@ export function applyImport(state: StoredState & Pick<Store, 'publishingValues'>
     openFolders,
     folderLanguages: unchanged(state.folderLanguages, folderLanguages),
     folderPublishing: unchanged(state.folderPublishing, folderPublishing),
+    folderPrint: unchanged(state.folderPrint, folderPrint),
     languages,
     dictionaries: unchanged(state.dictionaries, dictionaries),
     history,

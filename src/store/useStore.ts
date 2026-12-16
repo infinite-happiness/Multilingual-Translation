@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { nextStep, type StepKey } from '../features/translation/steps'
 import { insertSentence, removeSentence, replaceSentenceInText, sentencesFromText, textFromSentences, withParagraphStart, type AddWhere } from '../features/translation/sentences'
 import { sameLanguage } from '../features/translation/languages'
-import { languageConflicts, mergedLanguages, mergedPublishing, publishingConflicts } from '../features/translation/folderSharing'
+import { languageConflicts, mergedLanguages, mergedPrint, mergedPublishing, printConflicts, publishingConflicts } from '../features/translation/folderSharing'
+import { defaultPrint, type PrintSettings } from '../features/translation/print'
 import { titleTaken, untitledTitle } from '../features/translation/titles'
 import { emptyPublishing, forFolder, fromFolder, type Publishing } from '../features/translation/publishing'
 import { addPublishingValues, emptyPublishingValues, type PublishingValues } from '../features/translation/publishingValues'
@@ -47,6 +48,9 @@ export interface Draft {
   publishing: Publishing
   /** Whether the publishing data is the one shared by the translation's folder. */
   useFolderPublishing: boolean
+  print: PrintSettings
+  /** Whether the print settings are the ones shared by the translation's folder. */
+  useFolderPrint: boolean
   text: string
   /** The sentences of the text with their translations, in order. */
   sentences: SentenceItem[]
@@ -66,6 +70,8 @@ export interface HistoryEntry {
   useFolderLanguages: boolean
   publishing: Publishing
   useFolderPublishing: boolean
+  print: PrintSettings
+  useFolderPrint: boolean
   text: string
   sentences: SentenceItem[]
   createdAt: number
@@ -76,7 +82,7 @@ export interface HistoryEntry {
 }
 
 const toEntry = (d: Draft, createdAt: number): HistoryEntry => ({
-  id: d.id, title: d.title, folder: d.folder, language: d.language, sourceLanguages: d.sourceLanguages, useFolderLanguages: d.useFolderLanguages, publishing: d.publishing, useFolderPublishing: d.useFolderPublishing, text: d.text, sentences: d.sentences, createdAt, done: d.done, open: d.open, focus: d.focus,
+  id: d.id, title: d.title, folder: d.folder, language: d.language, sourceLanguages: d.sourceLanguages, useFolderLanguages: d.useFolderLanguages, publishing: d.publishing, useFolderPublishing: d.useFolderPublishing, print: d.print, useFolderPrint: d.useFolderPrint, text: d.text, sentences: d.sentences, createdAt, done: d.done, open: d.open, focus: d.focus,
 })
 
 // Stores the draft in the list, keeping the position and creation time of an existing entry.
@@ -167,11 +173,11 @@ const updateSentence = (d: Draft, index: number, change: Partial<SentenceItem>):
   }),
 })
 
-export const emptyDraft = (): Draft => ({ id: crypto.randomUUID(), title: '', folder: '', language: '', sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, text: '', sentences: [], done: [], open: ['intro'], focus: '' })
+export const emptyDraft = (): Draft => ({ id: crypto.randomUUID(), title: '', folder: '', language: '', sourceLanguages: [], useFolderLanguages: false, publishing: emptyPublishing(), useFolderPublishing: false, print: defaultPrint(), useFolderPrint: false, text: '', sentences: [], done: [], open: ['intro'], focus: '' })
 
 /** The draft of a translation that is opened for editing. */
 export const draftOf = (e: HistoryEntry): Draft => ({
-  id: e.id, title: e.title, folder: e.folder, language: e.language, sourceLanguages: e.sourceLanguages, useFolderLanguages: e.useFolderLanguages, publishing: e.publishing, useFolderPublishing: e.useFolderPublishing, text: e.text, sentences: e.sentences, done: e.done, open: e.open, focus: e.focus,
+  id: e.id, title: e.title, folder: e.folder, language: e.language, sourceLanguages: e.sourceLanguages, useFolderLanguages: e.useFolderLanguages, publishing: e.publishing, useFolderPublishing: e.useFolderPublishing, print: e.print, useFolderPrint: e.useFolderPrint, text: e.text, sentences: e.sentences, done: e.done, open: e.open, focus: e.focus,
 })
 
 export interface Store {
@@ -184,6 +190,8 @@ export interface Store {
   folderLanguages: Record<string, FolderLanguages>
   /** The shared publishing data of folders, by folder name. */
   folderPublishing: Record<string, Publishing>
+  /** The shared print settings of folders, by folder name. */
+  folderPrint: Record<string, PrintSettings>
   /**
    * The distinct values of the publishing text fields, alphabetically, for the buttons of the Title step. They are not saved: they are
    * rebuilt when the saved data is loaded, and a value that nothing uses anymore stays until then.
@@ -224,6 +232,9 @@ export interface Store {
   /** Like confirmTitle, but the step stays as it is, for when the fields of the Title step are left. An empty title becomes untitled-N. */
   saveTitle: (title: string, publishing: Publishing, useFolderPublishing: boolean) => void
   confirmFolder: (folder: string) => void
+  /** Changes the print settings of the open translation, or of its whole folder when they are shared. */
+  setPrint: (print: PrintSettings) => void
+  setUseFolderPrint: (use: boolean) => void
   confirmLanguages: (language: string, sourceLanguages: SourceLanguage[], useFolderLanguages: boolean) => void
   /** Sets the text and splits it into sentences; `translations` holds a pasted translation for each sentence position, empty where a sentence has none. */
   confirmText: (text: string, translations?: string[]) => void
@@ -256,7 +267,7 @@ export interface Store {
 }
 
 /** The part of the store that is saved: everything except the actions. */
-export type StoredState = Pick<Store, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'dictionaries' | 'history' | 'draft'>
+export type StoredState = Pick<Store, 'theme' | 'languages' | 'folders' | 'openFolders' | 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'dictionaries' | 'history' | 'draft'>
 
 /** The state after the title and publishing data are set. Completing the step moves on to the next one; saving does not. */
 const withTitle = (s: Store, title: string, publishing: Publishing, useFolderPublishing: boolean, complete: boolean): Partial<Store> => {
@@ -293,6 +304,7 @@ export const useStore = create<Store>()((set) => ({
   openFolders: [],
   folderLanguages: {},
   folderPublishing: {},
+  folderPrint: {},
   publishingValues: emptyPublishingValues(),
   dictionaries: {},
   history: [],
@@ -356,6 +368,7 @@ export const useStore = create<Store>()((set) => ({
             openFolders: s.openFolders.filter((f) => f !== name),
             folderLanguages: Object.fromEntries(Object.entries(s.folderLanguages).filter(([folder]) => folder !== name)),
             folderPublishing: Object.fromEntries(Object.entries(s.folderPublishing).filter(([folder]) => folder !== name)),
+            folderPrint: withoutFolder(s.folderPrint, name),
           },
     ),
   editFolder: (name, edit) =>
@@ -371,6 +384,7 @@ export const useStore = create<Store>()((set) => ({
         openFolders: s.openFolders.map(renamed),
         folderLanguages: { ...renamedKeys(s.folderLanguages), ...(languages && { [next]: languages }) },
         folderPublishing: { ...renamedKeys(s.folderPublishing), ...(publishing && { [next]: forFolder(publishing) }) },
+        folderPrint: renamedKeys(s.folderPrint),
         languages: languages && !s.languages.includes(languages.language) ? [languages.language, ...s.languages] : s.languages,
         publishingValues: publishing ? addPublishingValues(s.publishingValues, [publishing]) : s.publishingValues,
         // Translations of other folders stay the same objects, so they are not written again.
@@ -427,13 +441,48 @@ export const useStore = create<Store>()((set) => ({
         : { ...base, useFolderLanguages: false }
       // A folder with shared publishing data gives it to the translation too.
       const sharedPublishing = folder ? s.folderPublishing[folder] : undefined
-      const draft = sharedPublishing
+      const withPublishing = sharedPublishing
         ? { ...withLanguages, publishing: fromFolder(sharedPublishing, s.draft.publishing), useFolderPublishing: true }
         : { ...withLanguages, useFolderPublishing: false }
+      // And the same for shared print settings.
+      const sharedPrint = folder ? s.folderPrint[folder] : undefined
+      const draft = sharedPrint ? { ...withPublishing, print: sharedPrint, useFolderPrint: true } : { ...withPublishing, useFolderPrint: false }
       return {
         folders: folder && !existing ? [folder, ...s.folders] : s.folders,
         draft,
         history: syncEntry(s.history, draft),
+      }
+    }),
+  setPrint: (print) =>
+    set((s) => {
+      const folder = s.draft.folder
+      const draft = { ...s.draft, print }
+      if (!folder || !s.draft.useFolderPrint) return { draft, history: syncEntry(s.history, draft) }
+      return {
+        folderPrint: { ...s.folderPrint, [folder]: print },
+        draft,
+        history: s.history.map((h) => (h.folder === folder ? { ...h, print } : h)),
+      }
+    }),
+  setUseFolderPrint: (use) =>
+    set((s) => {
+      const folder = s.draft.folder
+      if (!folder) return s
+      // Turning it off unticks every translation of the folder, which keep their settings.
+      if (!use) {
+        return {
+          folderPrint: withoutFolder(s.folderPrint, folder),
+          draft: { ...s.draft, useFolderPrint: false },
+          history: s.history.map((h) => (h.folder === folder ? { ...h, useFolderPrint: false } : h)),
+        }
+      }
+      if (printConflicts(s.history, s.draft).length > 0) return s
+      const print = mergedPrint(s.history, s.draft)
+      const draft = { ...s.draft, print, useFolderPrint: true }
+      return {
+        folderPrint: { ...s.folderPrint, [folder]: print },
+        draft,
+        history: syncEntry(s.history, draft).map((h) => (h.folder === folder ? { ...h, print, useFolderPrint: true } : h)),
       }
     }),
   confirmLanguages: (language, sourceLanguages, useFolderLanguages) =>
@@ -575,6 +624,7 @@ export const useStore = create<Store>()((set) => ({
       openFolders: [],
       folderLanguages: {},
       folderPublishing: {},
+      folderPrint: {},
       publishingValues: emptyPublishingValues(),
       dictionaries: {},
       history: [],

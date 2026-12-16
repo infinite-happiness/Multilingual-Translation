@@ -1,3 +1,4 @@
+import { isPrintScope } from '../features/translation/print'
 import { PUBLISHING_FIELDS } from '../features/translation/publishing'
 
 // Checks of data that comes from outside the running app (saved records, backup and export files). Data in the wrong shape
@@ -13,6 +14,8 @@ export const isSourceLanguages = (value: unknown): boolean =>
 export const isFolderLanguages = (value: unknown): boolean => isObject(value) && isString(value.language) && isSourceLanguages(value.sourceLanguages)
 
 export const isPublishing = (value: unknown): boolean => isObject(value) && PUBLISHING_FIELDS.every(({ key }) => isString(value[key])) && isString(value.sourceUrl)
+
+export const isPrint = (value: unknown): boolean => isObject(value) && isPrintScope(value.scope) && Array.isArray(value.picked) && value.picked.every(isString)
 
 export const isSentenceList = (value: unknown): boolean =>
   Array.isArray(value) &&

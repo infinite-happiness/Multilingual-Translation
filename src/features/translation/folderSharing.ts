@@ -1,5 +1,6 @@
 import type { FolderLanguages, HistoryEntry, SourceLanguage, StoredState } from '../../store/useStore'
 import { emptyPublishing, PUBLISHING_FIELDS, type Publishing } from './publishing'
+import { defaultPrint, pickedTitles, PRINT_SCOPES, type PrintSettings } from './print'
 
 /** A translation that has a value in a conflict. `own` is the translation being edited, whose value is the one typed and not saved yet. */
 export interface Holder {
@@ -23,6 +24,7 @@ interface Own {
 
 type OwnLanguages = Own & { language: string; sourceLanguages: SourceLanguage[] }
 type OwnPublishing = Own & { publishing: Publishing }
+type OwnPrint = Own & { print: PrintSettings }
 
 const LANGUAGE_LABELS = ['Target language', 'Source languages']
 
@@ -36,6 +38,12 @@ const languageTexts = (language: string, sourceLanguages: SourceLanguage[]): str
 
 // The text of each publishing field that is compared, in the order of PUBLISHING_FIELDS. The source text URL is not shared, so it is left out.
 const publishingTexts = (publishing: Publishing): string[] => PUBLISHING_FIELDS.map(({ key }) => publishing[key].trim())
+
+// The text of each print field that is compared. A setting that still has its default counts as empty.
+const printTexts = (history: HistoryEntry[], folder: string, print: PrintSettings): string[] => [
+  print.scope === 'translation' ? '' : (PRINT_SCOPES.find(({ scope }) => scope === print.scope)?.label ?? ''),
+  pickedTitles(print, folder, history).join(', '),
+]
 
 // The other translations of the folder of `own`.
 const othersOf = (history: HistoryEntry[], own: Own): HistoryEntry[] => history.filter((h) => h.folder === own.folder && h.id !== own.id)
@@ -94,11 +102,32 @@ export function mergedPublishing(history: HistoryEntry[], own: OwnPublishing): P
   return merged
 }
 
-type Sharing = Pick<StoredState, 'folderLanguages' | 'folderPublishing' | 'history' | 'draft'>
+/** What stops the print settings of a translation from being shared with the other translations of its folder; empty when they can be shared. */
+export function printConflicts(history: HistoryEntry[], own: OwnPrint): Conflict[] {
+  if (!own.folder) return []
+  return conflictsOf(
+    ['Text', 'Picked translations'],
+    [
+      { holder: { id: own.id, title: own.title, own: true }, texts: printTexts(history, own.folder, own.print) },
+      ...othersOf(history, own).map((h) => ({ holder: holderOf(h), texts: printTexts(history, own.folder, h.print) })),
+    ],
+  )
+}
+
+/** The print settings the folder gets when the translations agree, in the same way as mergedLanguages. */
+export function mergedPrint(history: HistoryEntry[], own: OwnPrint): PrintSettings {
+  const all = [own.print, ...othersOf(history, own).map((h) => h.print)]
+  const merged = defaultPrint()
+  merged.scope = all.map((print) => print.scope).find((scope) => scope !== 'translation') ?? merged.scope
+  merged.picked = all.map((print) => print.picked).find((picked) => picked.length > 0) ?? merged.picked
+  return merged
+}
+
+type Sharing = Pick<StoredState, 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'history' | 'draft'>
 
 // The folders where the shared data and the translations disagree: a folder has shared data exactly when every translation in it
 // uses it. Translations without a folder (the folder '') never use any.
-function inconsistentFolders(history: HistoryEntry[], shared: Record<string, unknown>, uses: 'useFolderLanguages' | 'useFolderPublishing'): Set<string> {
+function inconsistentFolders(history: HistoryEntry[], shared: Record<string, unknown>, uses: 'useFolderLanguages' | 'useFolderPublishing' | 'useFolderPrint'): Set<string> {
   const folders = new Set([...Object.keys(shared), ...history.map((h) => h.folder)])
   return new Set(
     [...folders].filter((folder) => {
@@ -110,32 +139,36 @@ function inconsistentFolders(history: HistoryEntry[], shared: Record<string, unk
 }
 
 /**
- * Unticks the folders where only some of the translations use the shared languages or publishing data, and the folders whose
+ * Unticks the folders where only some of the translations use the shared languages, publishing data or print settings, and the folders whose
  * shared data nothing uses. Every translation keeps the values it has, and the shared data of those folders is removed. Anything that
  * does not change stays the very same object, so it is not counted as changed.
  */
 export function unshareIncompleteFolders(state: Sharing): Sharing {
   const languages = inconsistentFolders(state.history, state.folderLanguages, 'useFolderLanguages')
   const publishing = inconsistentFolders(state.history, state.folderPublishing, 'useFolderPublishing')
-  if (languages.size === 0 && publishing.size === 0) {
-    return { folderLanguages: state.folderLanguages, folderPublishing: state.folderPublishing, history: state.history, draft: state.draft }
+  const print = inconsistentFolders(state.history, state.folderPrint, 'useFolderPrint')
+  if (languages.size === 0 && publishing.size === 0 && print.size === 0) {
+    return { folderLanguages: state.folderLanguages, folderPublishing: state.folderPublishing, folderPrint: state.folderPrint, history: state.history, draft: state.draft }
   }
 
   const without = <T>(byFolder: Record<string, T>, folders: Set<string>): Record<string, T> =>
     folders.size === 0 ? byFolder : Object.fromEntries(Object.entries(byFolder).filter(([folder]) => !folders.has(folder)))
-  const unticked = <T extends { folder: string; useFolderLanguages: boolean; useFolderPublishing: boolean }>(item: T): T => {
+  const unticked = <T extends { folder: string; useFolderLanguages: boolean; useFolderPublishing: boolean; useFolderPrint: boolean }>(item: T): T => {
     const unticksLanguages = item.useFolderLanguages && languages.has(item.folder)
     const unticksPublishing = item.useFolderPublishing && publishing.has(item.folder)
-    if (!unticksLanguages && !unticksPublishing) return item
+    const unticksPrint = item.useFolderPrint && print.has(item.folder)
+    if (!unticksLanguages && !unticksPublishing && !unticksPrint) return item
     return {
       ...item,
       useFolderLanguages: item.useFolderLanguages && !unticksLanguages,
       useFolderPublishing: item.useFolderPublishing && !unticksPublishing,
+      useFolderPrint: item.useFolderPrint && !unticksPrint,
     }
   }
   return {
     folderLanguages: without(state.folderLanguages, languages),
     folderPublishing: without(state.folderPublishing, publishing),
+    folderPrint: without(state.folderPrint, print),
     history: state.history.map(unticked),
     draft: unticked(state.draft),
   }

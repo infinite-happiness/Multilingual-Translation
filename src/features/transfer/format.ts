@@ -1,4 +1,5 @@
 import type { Dictionary } from '../dictionary/types'
+import type { ExportedPrint } from '../translation/print'
 import type { Publishing } from '../translation/publishing'
 import type { FolderLanguages, SentenceItem, SourceLanguage } from '../../store/useStore'
 
@@ -13,6 +14,8 @@ export interface ExportedFolder {
   name: string
   languages?: FolderLanguages
   publishing?: Publishing
+  /** Only there when the folder shares print settings. */
+  print?: ExportedPrint
 }
 
 /**
@@ -28,6 +31,9 @@ export interface ExportedTranslation {
   useFolderLanguages: boolean
   publishing: Publishing
   useFolderPublishing: boolean
+  /** Left out while nothing has been chosen. */
+  print?: ExportedPrint
+  useFolderPrint?: boolean
   text: string
   sentences: SentenceItem[]
   createdAt: number
