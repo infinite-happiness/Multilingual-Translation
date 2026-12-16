@@ -1,5 +1,5 @@
 export type StepKey =
-  | 'intro' | 'title' | 'folder' | 'language' | 'text' | 'sentences' | 'prompt' | 'translate' | 'errors' | 'final' | 'backup' | 'audiobook'
+  | 'intro' | 'title' | 'folder' | 'language' | 'text' | 'sentences' | 'prompt' | 'translate' | 'errors' | 'final' | 'backup' | 'print' | 'audiobook'
 
 export interface StepDef {
   key: StepKey
@@ -22,6 +22,7 @@ export const STEPS: readonly StepDef[] = [
   { key: 'errors', title: 'Error check', needsText: true },
   { key: 'final', title: 'Final text', needsText: true },
   { key: 'backup', title: 'Backup' },
+  { key: 'print', title: 'Print', needsText: true },
   { key: 'audiobook', title: 'Audiobook' },
 ]
 

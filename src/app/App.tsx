@@ -19,6 +19,7 @@ import { toParagraphs } from '../features/translation/sentences'
 import { languagesSummary } from '../features/translation/languages'
 import { filledFields } from '../features/translation/publishing'
 import { BackupStep } from '../components/steps/BackupStep'
+import { PrintStep } from '../components/steps/PrintStep'
 import { AudiobookStep } from '../components/steps/AudiobookStep'
 import { scrollToStart } from '../lib/scroll'
 import { plural } from '../lib/plural'
@@ -37,6 +38,7 @@ const BODIES: Partial<Record<StepKey, ReactNode>> = {
   errors: <ErrorCheckStep />,
   final: <FinalTextStep />,
   backup: <BackupStep />,
+  print: <PrintStep />,
   audiobook: <AudiobookStep />,
 }
 
