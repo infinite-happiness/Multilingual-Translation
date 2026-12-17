@@ -12,6 +12,9 @@ interface Props {
   onClose: () => void
 }
 
+// The box around each section of the dialog. The background is at half strength, so that hovering a button inside still shows.
+const box = 'rounded-lg border border-(--line) bg-(--raised)/50 p-4'
+
 /** A dialog for changing the name of a folder, and the languages and publishing data that all its translations share. */
 export function EditFolderDialog({ name, onClose }: Props) {
   // A folder has shared languages or publishing data exactly when all its translations use them, and only then are they edited here.
@@ -53,7 +56,7 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
   return (
     <>
       <ModalBody>
-        <div className="space-y-2">
+        <div className={`space-y-2 ${box}`}>
           <label className="block text-sm font-medium" htmlFor="folder-name">
             Folder name
           </label>
@@ -73,7 +76,7 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
         </div>
 
         {sharedLanguages && (
-          <section className="space-y-3 border-t border-(--line) pt-4">
+          <section className={`space-y-3 ${box}`}>
             <h3 className="font-medium">Languages</h3>
             <p className="max-w-prose text-sm text-(--muted)">All translations in this folder use these languages, so changes are made to every one of them.</p>
             <div className="space-y-6">
@@ -93,7 +96,7 @@ function EditForm({ name, onClose }: { name: string; onClose: () => void }) {
         )}
 
         {sharedPublishing && (
-          <section className="space-y-3 border-t border-(--line) pt-4">
+          <section className={`space-y-3 ${box}`}>
             <h3 className="font-medium">Publishing data</h3>
             <p className="max-w-prose text-sm text-(--muted)">All translations in this folder use this publishing data, so changes are made to every one of them.</p>
             <PublishingFields publishing={publishing} onChange={setPublishing} onEnter={save} idPrefix="folder-publishing" />
