@@ -15,8 +15,8 @@ export interface PrintSettings {
   order: string[]
   /** Keys of the contents rows that are left out. */
   excluded: string[]
-  /** Keys of the chapters whose sentence comments are included. */
-  comments: string[]
+  /** Keys of the chapters whose sentence comments are left out. */
+  uncommented: string[]
 }
 
 /** Print settings in a project file, where the chapter keys hold titles instead of ids. */
@@ -50,12 +50,12 @@ export const defaultPrint = (): PrintSettings => ({
   markdownNotes: true,
   order: [],
   excluded: [],
-  comments: [],
+  uncommented: [],
 })
 
 export const hasNoteChoices = (print: PrintSettings): boolean => !print.notes || !print.markdownNotes
 
-export const hasListChoices = (print: PrintSettings): boolean => print.order.length + print.excluded.length + print.comments.length > 0
+export const hasListChoices = (print: PrintSettings): boolean => print.order.length + print.excluded.length + print.uncommented.length > 0
 
 /** Whether nothing has been chosen yet. */
 export const isDefaultPrint = (print: PrintSettings): boolean =>
@@ -99,7 +99,7 @@ function withChapters(print: PrintSettings, convert: (value: string) => string |
       const converted = convert(key.slice(prefix.length))
       return converted === undefined ? [] : [prefix + converted]
     })
-  return { ...print, order: keys(print.order), excluded: keys(print.excluded), comments: keys(print.comments) }
+  return { ...print, order: keys(print.order), excluded: keys(print.excluded), uncommented: keys(print.uncommented) }
 }
 
 export const exportedPrint = (print: PrintSettings, folder: string, history: HistoryEntry[]): ExportedPrint =>

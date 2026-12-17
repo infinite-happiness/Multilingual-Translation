@@ -202,7 +202,7 @@ function readPrint(value: unknown, where: string, log: IssueLog): ExportedPrint 
   const fallback = defaultPrint()
   reportUnknownKeys(value, Object.keys(fallback), place, log)
   const flag = (key: 'originals' | 'notes' | 'markdownNotes') => readValue(value, key, place, log, isFlag, 'true or false', fallback[key])
-  const texts = (key: 'order' | 'excluded' | 'comments') => readList(value, key, place, log).filter(isText)
+  const texts = (key: 'order' | 'excluded' | 'uncommented') => readList(value, key, place, log).filter(isText)
   return {
     scope: readValue(value, 'scope', place, log, isPrintScope, 'a known choice', fallback.scope),
     originals: flag('originals'),
@@ -210,7 +210,7 @@ function readPrint(value: unknown, where: string, log: IssueLog): ExportedPrint 
     markdownNotes: flag('markdownNotes'),
     order: texts('order'),
     excluded: texts('excluded'),
-    comments: texts('comments'),
+    uncommented: texts('uncommented'),
   }
 }
 

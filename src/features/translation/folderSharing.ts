@@ -47,7 +47,7 @@ const printTexts = (chapters: HistoryEntry[], print: PrintSettings): string[] =>
   hasListChoices(print)
     ? printRows(print, chapters)
         .filter((row) => print.originals || row.kind !== 'original')
-        .map((row) => `${print.excluded.includes(row.key) ? '☐' : '☑'} ${row.label}${print.comments.includes(row.key) ? ' (comments)' : ''}`)
+        .map((row) => `${print.excluded.includes(row.key) ? '☐' : '☑'} ${row.label}${print.uncommented.includes(row.key) ? ' (without comments)' : ''}`)
         .join(', ')
     : '',
 ]
@@ -130,8 +130,8 @@ export function mergedPrint(history: HistoryEntry[], own: OwnPrint): PrintSettin
   const { scope } = first((print) => print.scope !== 'translation')
   const { originals } = first((print) => print.originals)
   const { notes, markdownNotes } = first(hasNoteChoices)
-  const { order, excluded, comments } = first(hasListChoices)
-  return { scope, originals, notes, markdownNotes, order, excluded, comments }
+  const { order, excluded, uncommented } = first(hasListChoices)
+  return { scope, originals, notes, markdownNotes, order, excluded, uncommented }
 }
 
 type Sharing = Pick<StoredState, 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'history' | 'draft'>

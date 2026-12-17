@@ -80,10 +80,10 @@ export function PrintStep() {
         </div>
         {row.kind === 'chapter' && (
           <Checkbox
-            state={print.comments.includes(row.key) ? 'all' : 'none'}
+            state={print.uncommented.includes(row.key) ? 'none' : 'all'}
             label="Comments"
             disabled={!included}
-            onChange={() => setPrint({ ...print, comments: toggled(print.comments, row.key) })}
+            onChange={() => setPrint({ ...print, uncommented: toggled(print.uncommented, row.key) })}
           />
         )}
         {row.kind === 'notes' && (

@@ -21,7 +21,7 @@ export const isPrint = (value: unknown): boolean =>
   isObject(value) &&
   isPrintScope(value.scope) &&
   ['originals', 'notes', 'markdownNotes'].every((key) => typeof value[key] === 'boolean') &&
-  ['order', 'excluded', 'comments'].every((key) => isStringList(value[key]))
+  ['order', 'excluded', 'uncommented'].every((key) => isStringList(value[key]))
 
 export const isSentenceList = (value: unknown): boolean =>
   Array.isArray(value) &&
