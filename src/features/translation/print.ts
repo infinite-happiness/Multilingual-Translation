@@ -26,7 +26,7 @@ export type ExportedPrint = PrintSettings
 export interface PrintRow {
   key: string
   label: string
-  kind: 'contents' | 'chapter' | 'original' | 'glossary'
+  kind: 'publishing' | 'contents' | 'chapter' | 'original' | 'glossary'
 }
 
 export const PRINT_SCOPES: { scope: PrintScope; label: string }[] = [
@@ -47,13 +47,13 @@ export const defaultPrint = (): PrintSettings => ({
   scope: 'translation',
   originals: false,
   notes: true,
-  markdownNotes: false,
+  markdownNotes: true,
   order: [],
   excluded: [],
   comments: [],
 })
 
-export const hasNoteChoices = (print: PrintSettings): boolean => !print.notes || print.markdownNotes
+export const hasNoteChoices = (print: PrintSettings): boolean => !print.notes || !print.markdownNotes
 
 export const hasListChoices = (print: PrintSettings): boolean => print.order.length + print.excluded.length + print.comments.length > 0
 
@@ -70,6 +70,7 @@ export function printRows(print: PrintSettings, chapters: HistoryEntry[]): Print
   const languages = new Map(chapters.flatMap((entry) => entry.sourceLanguages.map(({ name }): [string, string] => [name.toLowerCase(), name])))
   const inLanguage = (title: string, language: string) => (language ? `${title} (${language})` : title)
   const defaults: PrintRow[] = [
+    { key: 'publishing', label: 'Publishing data', kind: 'publishing' },
     { key: 'contents', label: 'Table of contents', kind: 'contents' },
     ...chapters.flatMap((entry): PrintRow[] => [
       { key: chapterKey(entry.id), label: print.originals ? inLanguage(entry.title, entry.language) : entry.title, kind: 'chapter' },

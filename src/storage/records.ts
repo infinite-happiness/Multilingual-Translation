@@ -24,6 +24,8 @@ const withNotes = (publishing: object) => ({ ...publishing, notes: '' })
 // The translations of an older version have no print settings.
 const withPrint = <T extends object>(item: T) => ({ ...item, print: defaultPrint(), useFolderPrint: false })
 
+const withMarkdownNotes = <T extends { print: PrintSettings }>(item: T): T => ({ ...item, print: { ...item.print, markdownNotes: true } })
+
 // Print settings that lack fields get the defaults for those.
 const completePrint = (print: PrintSettings): PrintSettings => ({ ...defaultPrint(), ...print })
 const withCompletePrint = <T extends { print: PrintSettings }>(item: T): T => ({ ...item, print: completePrint(item.print) })
@@ -97,6 +99,21 @@ const UPGRADES: ((records: Map<string, unknown>) => void)[] = [
         records.set(key, { ...meta, folderPrint: {}, unlisted: meta.unlisted && withPrint(meta.unlisted) })
       } else if (key.startsWith(TRANSLATION)) {
         records.set(key, withPrint(value as HistoryEntry))
+      }
+    }
+  },
+  // 18 to 19: converting notes from Markdown became the default, so it is turned on in all saved print settings.
+  (records) => {
+    for (const [key, value] of records) {
+      if (key === META) {
+        const meta = value as Meta
+        records.set(key, {
+          ...meta,
+          folderPrint: Object.fromEntries(Object.entries(meta.folderPrint).map(([folder, print]) => [folder, { ...print, markdownNotes: true }])),
+          unlisted: meta.unlisted && withMarkdownNotes(meta.unlisted),
+        })
+      } else if (key.startsWith(TRANSLATION)) {
+        records.set(key, withMarkdownNotes(value as HistoryEntry))
       }
     }
   },

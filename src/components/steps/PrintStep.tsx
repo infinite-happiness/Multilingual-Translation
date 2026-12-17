@@ -21,6 +21,7 @@ export function PrintStep() {
 
   // With only this translation, the other chapters and the glossaries of languages it does not have are not listed.
   const ownRows = new Set([
+    'publishing',
     'contents',
     chapterKey(draft.id),
     originalKey(draft.id),
