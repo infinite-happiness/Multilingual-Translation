@@ -1,7 +1,7 @@
-import { isObject } from '../../lib/validate'
+import { isLength, isMargins, isObject } from '../../lib/validate'
 import type { FolderLanguages, SentenceItem, SourceLanguage } from '../../store/useStore'
 import type { DictTranslation, DictWord, Dictionary } from '../dictionary/types'
-import { defaultPrint, isPrintScope, type ExportedPrint } from '../translation/print'
+import { defaultPrint, isPaperId, isPrintScope, type ExportedPrint } from '../translation/print'
 import { PUBLISHING_FIELDS, emptyPublishing, type Publishing } from '../translation/publishing'
 import { EXPORT_APP, EXPORT_VERSION, type ExportFile, type ExportedFolder, type ExportedTranslation } from './format'
 
@@ -211,6 +211,10 @@ function readPrint(value: unknown, where: string, log: IssueLog): ExportedPrint 
     order: texts('order'),
     excluded: texts('excluded'),
     uncommented: texts('uncommented'),
+    paper: readValue(value, 'paper', place, log, isPaperId, 'a known paper size', fallback.paper),
+    width: readValue(value, 'width', place, log, isLength, 'a length', fallback.width),
+    height: readValue(value, 'height', place, log, isLength, 'a length', fallback.height),
+    margins: readValue(value, 'margins', place, log, isMargins, 'four lengths', fallback.margins),
   }
 }
 

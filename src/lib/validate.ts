@@ -1,4 +1,4 @@
-import { isPrintScope } from '../features/translation/print'
+import { isPaperId, isPrintScope, MARGIN_FIELDS, type Margins } from '../features/translation/print'
 import { PUBLISHING_FIELDS } from '../features/translation/publishing'
 
 // Checks of data that comes from outside the running app (saved records, backup and export files). Data in the wrong shape
@@ -17,9 +17,17 @@ export const isPublishing = (value: unknown): boolean => isObject(value) && PUBL
 
 const isStringList = (value: unknown): boolean => Array.isArray(value) && value.every(isString)
 
+export const isLength = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0
+
+export const isMargins = (value: unknown): value is Margins => isObject(value) && MARGIN_FIELDS.every(({ key }) => isLength(value[key]))
+
 export const isPrint = (value: unknown): boolean =>
   isObject(value) &&
   isPrintScope(value.scope) &&
+  isPaperId(value.paper) &&
+  isLength(value.width) &&
+  isLength(value.height) &&
+  isMargins(value.margins) &&
   ['originals', 'notes', 'markdownNotes'].every((key) => typeof value[key] === 'boolean') &&
   ['order', 'excluded', 'uncommented'].every((key) => isStringList(value[key]))
 

@@ -1,9 +1,11 @@
 import { useStore } from '../../store/useStore'
 import { printConflicts } from '../../features/translation/folderSharing'
-import { chapterKey, originalKey, PRINT_SCOPES, printRows, type PrintRow } from '../../features/translation/print'
+import { chapterKey, MARGIN_FIELDS, originalKey, PAPER_SIZES, PRINT_SCOPES, printRows, type PaperId, type PrintRow } from '../../features/translation/print'
 import type { CheckState } from '../../features/transfer/selection'
 import { Collapsible } from '../backup/Collapsible'
 import { Checkbox } from '../transfer/Checkbox'
+import { field } from './fieldStyles'
+import { MillimetreField } from './MillimetreField'
 import { ShareWithFolder } from './ShareWithFolder'
 
 const toggled = (list: string[], key: string): string[] => (list.includes(key) ? list.filter((item) => item !== key) : [...list, key])
@@ -69,6 +71,9 @@ export function PrintStep() {
     const unplaced = new Set(rows.filter((row) => row.kind === 'original' && !print.originals && !print.order.includes(row.key)).map((row) => row.key))
     setPrint({ ...print, order: order.filter((key) => !unplaced.has(key)) })
   }
+
+  // A preset fills in its width and height; a custom size keeps the ones that are there.
+  const choosePaper = (id: PaperId) => setPrint({ ...print, paper: id, ...PAPER_SIZES.find((paper) => paper.id === id)?.size })
 
   const rowItem = (row: PrintRow, index: number) => {
     // The publishing notes have a setting of their own instead of being listed in the excluded keys.
@@ -144,6 +149,40 @@ export function PrintStep() {
             <Checkbox state={originalState} label="Originals" onChange={toggleOriginals} />
           </div>
           <ul className="space-y-1 border-t border-(--line) pt-3">{shown.map(rowItem)}</ul>
+        </div>
+      </Collapsible>
+
+      <Collapsible title="Step 3: Paper">
+        <div className="max-w-prose space-y-4">
+          <label className="block text-sm">
+            Paper size
+            <select value={print.paper} onChange={(event) => choosePaper(event.target.value as PaperId)} className={`${field} mt-1`}>
+              {PAPER_SIZES.map((paper) => (
+                <option key={paper.id} value={paper.id}>
+                  {paper.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <MillimetreField label="Width" value={print.width} min={1} onChange={(width) => setPrint({ ...print, paper: 'custom', width })} />
+            <MillimetreField label="Height" value={print.height} min={1} onChange={(height) => setPrint({ ...print, paper: 'custom', height })} />
+          </div>
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Margins</legend>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {MARGIN_FIELDS.map(({ key, label }) => (
+                <MillimetreField
+                  key={key}
+                  label={label}
+                  value={print.margins[key]}
+                  min={0}
+                  onChange={(length) => setPrint({ ...print, margins: { ...print.margins, [key]: length } })}
+                />
+              ))}
+            </div>
+            <p className="mt-2 text-sm text-(--muted)">The inside margin is the one at the binding.</p>
+          </fieldset>
         </div>
       </Collapsible>
     </div>

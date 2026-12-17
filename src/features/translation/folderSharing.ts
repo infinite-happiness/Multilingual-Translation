@@ -1,6 +1,6 @@
 import type { FolderLanguages, HistoryEntry, SourceLanguage, StoredState } from '../../store/useStore'
 import { emptyPublishing, PUBLISHING_FIELDS, type Publishing } from './publishing'
-import { defaultPrint, hasListChoices, hasNoteChoices, printRows, type PrintSettings } from './print'
+import { defaultPrint, hasListChoices, hasMarginChoices, hasNoteChoices, hasPaperChoices, MARGIN_FIELDS, PAPER_SIZES, printRows, type PrintSettings } from './print'
 
 /** A translation that has a value in a conflict. `own` is the translation being edited, whose value is the one typed and not saved yet. */
 export interface Holder {
@@ -50,6 +50,8 @@ const printTexts = (chapters: HistoryEntry[], print: PrintSettings): string[] =>
         .map((row) => `${print.excluded.includes(row.key) ? '☐' : '☑'} ${row.label}${print.uncommented.includes(row.key) ? ' (without comments)' : ''}`)
         .join(', ')
     : '',
+  hasPaperChoices(print) ? `${PAPER_SIZES.find(({ id }) => id === print.paper)?.label}, ${print.width} × ${print.height} mm` : '',
+  hasMarginChoices(print) ? MARGIN_FIELDS.map(({ key, label }) => `${label} ${print.margins[key]} mm`).join(', ') : '',
 ]
 
 // The other translations of the folder of `own`.
@@ -114,7 +116,7 @@ export function printConflicts(history: HistoryEntry[], own: OwnPrint): Conflict
   if (!own.folder) return []
   const chapters = history.filter((h) => h.folder === own.folder)
   return conflictsOf(
-    ['Texts', 'Originals', 'Publishing notes', 'Contents list'],
+    ['Texts', 'Originals', 'Publishing notes', 'Contents list', 'Paper size', 'Margins'],
     [
       { holder: { id: own.id, title: own.title, own: true }, texts: printTexts(chapters, own.print) },
       ...othersOf(history, own).map((h) => ({ holder: holderOf(h), texts: printTexts(chapters, h.print) })),
@@ -131,7 +133,9 @@ export function mergedPrint(history: HistoryEntry[], own: OwnPrint): PrintSettin
   const { originals } = first((print) => print.originals)
   const { notes, markdownNotes } = first(hasNoteChoices)
   const { order, excluded, uncommented } = first(hasListChoices)
-  return { scope, originals, notes, markdownNotes, order, excluded, uncommented }
+  const { paper, width, height } = first(hasPaperChoices)
+  const { margins } = first(hasMarginChoices)
+  return { scope, originals, notes, markdownNotes, order, excluded, uncommented, paper, width, height, margins }
 }
 
 type Sharing = Pick<StoredState, 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'history' | 'draft'>

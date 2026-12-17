@@ -4,6 +4,16 @@ import type { HistoryEntry } from '../../store/useStore'
 /** Which texts go into the printed document. */
 export type PrintScope = 'translation' | 'folder'
 
+export type PaperId = 'a4' | 'a5' | 'b5' | 'letter' | 'legal' | 'trade' | 'digest' | 'custom'
+
+/** Page margins in millimetres. The inside margin is the one at the binding. */
+export interface Margins {
+  top: number
+  bottom: number
+  inside: number
+  outside: number
+}
+
 export interface PrintSettings {
   scope: PrintScope
   /** Whether the contents list has a row for the original of each chapter. */
@@ -17,6 +27,12 @@ export interface PrintSettings {
   excluded: string[]
   /** Keys of the chapters whose sentence comments are left out. */
   uncommented: string[]
+  paper: PaperId
+  /** The page width in millimetres. */
+  width: number
+  /** The page height in millimetres. */
+  height: number
+  margins: Margins
 }
 
 /** Print settings in a project file, where the chapter keys hold titles instead of ids. */
@@ -33,6 +49,27 @@ export const PRINT_SCOPES: { scope: PrintScope; label: string }[] = [
   { scope: 'translation', label: 'This translation' },
   { scope: 'folder', label: 'Whole folder' },
 ]
+
+/** The paper sizes to choose from, in millimetres. A custom size keeps the width and height that are filled in. */
+export const PAPER_SIZES: { id: PaperId; label: string; size?: { width: number; height: number } }[] = [
+  { id: 'a4', label: 'A4', size: { width: 210, height: 297 } },
+  { id: 'a5', label: 'A5', size: { width: 148, height: 210 } },
+  { id: 'b5', label: 'B5', size: { width: 176, height: 250 } },
+  { id: 'letter', label: 'US Letter (8.5 × 11 in)', size: { width: 216, height: 279 } },
+  { id: 'legal', label: 'US Legal (8.5 × 14 in)', size: { width: 216, height: 356 } },
+  { id: 'trade', label: 'US Trade book (6 × 9 in)', size: { width: 152, height: 229 } },
+  { id: 'digest', label: 'US Digest (5.5 × 8.5 in)', size: { width: 140, height: 216 } },
+  { id: 'custom', label: 'Custom' },
+]
+
+export const MARGIN_FIELDS: { key: keyof Margins; label: string }[] = [
+  { key: 'top', label: 'Top' },
+  { key: 'bottom', label: 'Bottom' },
+  { key: 'inside', label: 'Inside' },
+  { key: 'outside', label: 'Outside' },
+]
+
+export const isPaperId = (value: unknown): value is PaperId => PAPER_SIZES.some(({ id }) => id === value)
 
 const CHAPTER = 'chapter:'
 const ORIGINAL = 'original:'
@@ -51,15 +88,34 @@ export const defaultPrint = (): PrintSettings => ({
   order: [],
   excluded: [],
   uncommented: [],
+  paper: 'a5',
+  width: 148,
+  height: 210,
+  margins: { top: 20, bottom: 20, inside: 20, outside: 15 },
 })
 
 export const hasNoteChoices = (print: PrintSettings): boolean => !print.notes || !print.markdownNotes
 
 export const hasListChoices = (print: PrintSettings): boolean => print.order.length + print.excluded.length + print.uncommented.length > 0
 
+export const hasPaperChoices = (print: PrintSettings): boolean => {
+  const { paper, width, height } = defaultPrint()
+  return print.paper !== paper || print.width !== width || print.height !== height
+}
+
+export const hasMarginChoices = (print: PrintSettings): boolean => {
+  const { margins } = defaultPrint()
+  return MARGIN_FIELDS.some(({ key }) => print.margins[key] !== margins[key])
+}
+
 /** Whether nothing has been chosen yet. */
 export const isDefaultPrint = (print: PrintSettings): boolean =>
-  print.scope === 'translation' && !print.originals && !hasNoteChoices(print) && !hasListChoices(print)
+  print.scope === 'translation' &&
+  !print.originals &&
+  !hasNoteChoices(print) &&
+  !hasListChoices(print) &&
+  !hasPaperChoices(print) &&
+  !hasMarginChoices(print)
 
 /**
  * The contents rows of the chapters in the chosen order. A row without a chosen position, such as a new chapter,
