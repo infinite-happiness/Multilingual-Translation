@@ -22,6 +22,7 @@ export function PrintStep() {
   // With only this translation, the other chapters and the glossaries of languages it does not have are not listed.
   const ownRows = new Set([
     'publishing',
+    'notes',
     'contents',
     chapterKey(draft.id),
     originalKey(draft.id),
@@ -51,6 +52,7 @@ export function PrintStep() {
   const toggleOriginals = () => setPrint({ ...print, originals: originalState !== 'all', excluded: ticking(originalRows) })
 
   const toggleRow = (row: PrintRow) => {
+    if (row.kind === 'notes') return setPrint({ ...print, notes: !print.notes })
     const excluded = toggled(print.excluded, row.key)
     // Leaving out the last original is the same as unticking Originals.
     const noOriginals = row.kind === 'original' && originalRows.every((original) => excluded.includes(original.key))
@@ -69,7 +71,8 @@ export function PrintStep() {
   }
 
   const rowItem = (row: PrintRow, index: number) => {
-    const included = !print.excluded.includes(row.key)
+    // The publishing notes have a setting of their own instead of being listed in the excluded keys.
+    const included = row.kind === 'notes' ? print.notes : !print.excluded.includes(row.key)
     return (
       <li key={row.key} className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
@@ -81,6 +84,14 @@ export function PrintStep() {
             label="Comments"
             disabled={!included}
             onChange={() => setPrint({ ...print, comments: toggled(print.comments, row.key) })}
+          />
+        )}
+        {row.kind === 'notes' && (
+          <Checkbox
+            state={print.markdownNotes ? 'all' : 'none'}
+            label="Convert from Markdown"
+            disabled={!included}
+            onChange={() => setPrint({ ...print, markdownNotes: !print.markdownNotes })}
           />
         )}
         <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move ${row.label} up`} className={arrowButton}>
@@ -131,15 +142,6 @@ export function PrintStep() {
           <div>
             <Checkbox state={translationState} label="Translation" onChange={toggleTranslations} />
             <Checkbox state={originalState} label="Originals" onChange={toggleOriginals} />
-            <Checkbox state={print.notes ? 'all' : 'none'} label="Publishing notes" onChange={() => setPrint({ ...print, notes: !print.notes })} />
-            <div className="pl-6">
-              <Checkbox
-                state={print.markdownNotes ? 'all' : 'none'}
-                label="Convert from Markdown"
-                disabled={!print.notes}
-                onChange={() => setPrint({ ...print, markdownNotes: !print.markdownNotes })}
-              />
-            </div>
           </div>
           <ul className="space-y-1 border-t border-(--line) pt-3">{shown.map(rowItem)}</ul>
         </div>

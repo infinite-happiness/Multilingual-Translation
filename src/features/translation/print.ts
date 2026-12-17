@@ -26,7 +26,7 @@ export type ExportedPrint = PrintSettings
 export interface PrintRow {
   key: string
   label: string
-  kind: 'publishing' | 'contents' | 'chapter' | 'original' | 'glossary'
+  kind: 'publishing' | 'notes' | 'contents' | 'chapter' | 'original' | 'glossary'
 }
 
 export const PRINT_SCOPES: { scope: PrintScope; label: string }[] = [
@@ -71,6 +71,7 @@ export function printRows(print: PrintSettings, chapters: HistoryEntry[]): Print
   const inLanguage = (title: string, language: string) => (language ? `${title} (${language})` : title)
   const defaults: PrintRow[] = [
     { key: 'publishing', label: 'Publishing data', kind: 'publishing' },
+    { key: 'notes', label: 'Publishing notes', kind: 'notes' },
     { key: 'contents', label: 'Table of contents', kind: 'contents' },
     ...chapters.flatMap((entry): PrintRow[] => [
       { key: chapterKey(entry.id), label: print.originals ? inLanguage(entry.title, entry.language) : entry.title, kind: 'chapter' },
