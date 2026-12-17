@@ -1,8 +1,14 @@
 import { useStore } from '../../store/useStore'
 import { printConflicts } from '../../features/translation/folderSharing'
-import { PRINT_SCOPES } from '../../features/translation/print'
+import { chapterKey, originalKey, PRINT_SCOPES, printRows, type PrintRow } from '../../features/translation/print'
+import type { CheckState } from '../../features/transfer/selection'
+import { Collapsible } from '../backup/Collapsible'
 import { Checkbox } from '../transfer/Checkbox'
 import { ShareWithFolder } from './ShareWithFolder'
+
+const toggled = (list: string[], key: string): string[] => (list.includes(key) ? list.filter((item) => item !== key) : [...list, key])
+
+const arrowButton = 'size-8 shrink-0 rounded-md border border-(--line) text-xs hover:border-(--muted) disabled:pointer-events-none disabled:opacity-30'
 
 /** Where the translations are prepared as a document for printing. Every change is saved as it is made. */
 export function PrintStep() {
@@ -10,10 +16,81 @@ export function PrintStep() {
   const { folder, print, useFolderPrint } = draft
   // A translation without a folder can only be printed on its own.
   const scope = folder ? print.scope : 'translation'
-  const members = history.filter((h) => h.folder === folder)
+  const chapters = history.filter((h) => (folder ? h.folder === folder : h.id === draft.id))
+  const rows = printRows(print, chapters)
 
-  const togglePicked = (id: string) =>
-    setPrint({ ...print, picked: print.picked.includes(id) ? print.picked.filter((picked) => picked !== id) : [...print.picked, id] })
+  // With only this translation, the other chapters and the glossaries of languages it does not have are not listed.
+  const ownRows = new Set([
+    'contents',
+    chapterKey(draft.id),
+    originalKey(draft.id),
+    ...draft.sourceLanguages.map(({ name }) => `glossary:${name.toLowerCase()}`),
+  ])
+  const inScope = scope === 'folder' ? rows : rows.filter((row) => ownRows.has(row.key))
+  const translationRows = inScope.filter((row) => row.kind === 'chapter')
+  const originalRows = inScope.filter((row) => row.kind === 'original')
+  const shown = inScope.filter((row) => print.originals || row.kind !== 'original')
+
+  const stateOf = (list: PrintRow[]): CheckState => {
+    const left = list.filter((row) => print.excluded.includes(row.key)).length
+    return left === 0 ? 'all' : left === list.length ? 'none' : 'some'
+  }
+  const translationState = stateOf(translationRows)
+  const originalState = print.originals ? stateOf(originalRows) : 'none'
+
+  // The excluded keys without those of the given rows, which ticks them.
+  const ticking = (list: PrintRow[]) => print.excluded.filter((key) => !list.some((row) => row.key === key))
+
+  const toggleTranslations = () =>
+    setPrint({
+      ...print,
+      excluded: translationState === 'all' ? [...print.excluded, ...translationRows.map((row) => row.key)] : ticking(translationRows),
+    })
+
+  const toggleOriginals = () => setPrint({ ...print, originals: originalState !== 'all', excluded: ticking(originalRows) })
+
+  const toggleRow = (row: PrintRow) => {
+    const excluded = toggled(print.excluded, row.key)
+    // Leaving out the last original is the same as unticking Originals.
+    const noOriginals = row.kind === 'original' && originalRows.every((original) => excluded.includes(original.key))
+    setPrint(noOriginals ? { ...print, originals: false, excluded: ticking(originalRows) } : { ...print, excluded })
+  }
+
+  // Swaps a row with the shown row above (-1) or below (1) it, so the rows that are not shown keep their places.
+  const move = (index: number, offset: -1 | 1) => {
+    const order = rows.map((row) => row.key)
+    const from = order.indexOf(shown[index].key)
+    const to = order.indexOf(shown[index + offset].key)
+    ;[order[from], order[to]] = [order[to], order[from]]
+    // Originals that are left out and have no chosen place are not given one, so they follow their chapters.
+    const unplaced = new Set(rows.filter((row) => row.kind === 'original' && !print.originals && !print.order.includes(row.key)).map((row) => row.key))
+    setPrint({ ...print, order: order.filter((key) => !unplaced.has(key)) })
+  }
+
+  const rowItem = (row: PrintRow, index: number) => {
+    const included = !print.excluded.includes(row.key)
+    return (
+      <li key={row.key} className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <Checkbox state={included ? 'all' : 'none'} label={row.label} onChange={() => toggleRow(row)} />
+        </div>
+        {row.kind === 'chapter' && (
+          <Checkbox
+            state={print.comments.includes(row.key) ? 'all' : 'none'}
+            label="Comments"
+            disabled={!included}
+            onChange={() => setPrint({ ...print, comments: toggled(print.comments, row.key) })}
+          />
+        )}
+        <button type="button" disabled={index === 0} onClick={() => move(index, -1)} aria-label={`Move ${row.label} up`} className={arrowButton}>
+          ▲
+        </button>
+        <button type="button" disabled={index === shown.length - 1} onClick={() => move(index, 1)} aria-label={`Move ${row.label} down`} className={arrowButton}>
+          ▼
+        </button>
+      </li>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -28,36 +105,44 @@ export function PrintStep() {
         />
       )}
 
-      <fieldset className="space-y-2 text-sm">
-        <legend className="mb-2 font-medium">Texts in the document</legend>
-        {PRINT_SCOPES.map((option) => (
-          <label key={option.scope} className="flex items-center gap-2">
-            <input
-              type="radio"
-              name="print-scope"
-              checked={scope === option.scope}
-              disabled={!folder && option.scope !== 'translation'}
-              onChange={() => setPrint({ ...print, scope: option.scope })}
-              className="size-4 accent-(--accent)"
-            />
-            {option.label}
-          </label>
-        ))}
-        {!folder && <p className="text-(--muted)">This translation is not in a folder.</p>}
-      </fieldset>
-
-      {scope === 'picked' && (
-        <div className="max-w-prose rounded-md border border-(--line) p-2">
-          {members.map((entry) => (
-            <Checkbox
-              key={entry.id}
-              state={print.picked.includes(entry.id) ? 'all' : 'none'}
-              label={entry.title}
-              onChange={() => togglePicked(entry.id)}
-            />
+      <Collapsible title="Step 1: Texts">
+        <fieldset className="space-y-2 text-sm">
+          <legend className="sr-only">Texts in the document</legend>
+          {PRINT_SCOPES.map((option) => (
+            <label key={option.scope} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="print-scope"
+                checked={scope === option.scope}
+                disabled={!folder && option.scope === 'folder'}
+                onChange={() => setPrint({ ...print, scope: option.scope })}
+                className="size-4 accent-(--accent)"
+              />
+              {option.label}
+            </label>
           ))}
+          {!folder && <p className="text-(--muted)">This translation is not in a folder.</p>}
+        </fieldset>
+      </Collapsible>
+
+      <Collapsible title="Step 2: Contents">
+        <div className="max-w-prose space-y-4">
+          <div>
+            <Checkbox state={translationState} label="Translation" onChange={toggleTranslations} />
+            <Checkbox state={originalState} label="Originals" onChange={toggleOriginals} />
+            <Checkbox state={print.notes ? 'all' : 'none'} label="Publishing notes" onChange={() => setPrint({ ...print, notes: !print.notes })} />
+            <div className="pl-6">
+              <Checkbox
+                state={print.markdownNotes ? 'all' : 'none'}
+                label="Convert from Markdown"
+                disabled={!print.notes}
+                onChange={() => setPrint({ ...print, markdownNotes: !print.markdownNotes })}
+              />
+            </div>
+          </div>
+          <ul className="space-y-1 border-t border-(--line) pt-3">{shown.map(rowItem)}</ul>
         </div>
-      )}
+      </Collapsible>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import type { FolderLanguages, HistoryEntry, SourceLanguage, StoredState } from '../../store/useStore'
 import { emptyPublishing, PUBLISHING_FIELDS, type Publishing } from './publishing'
-import { defaultPrint, pickedTitles, PRINT_SCOPES, type PrintSettings } from './print'
+import { defaultPrint, hasListChoices, hasNoteChoices, printRows, type PrintSettings } from './print'
 
 /** A translation that has a value in a conflict. `own` is the translation being edited, whose value is the one typed and not saved yet. */
 export interface Holder {
@@ -40,9 +40,16 @@ const languageTexts = (language: string, sourceLanguages: SourceLanguage[]): str
 const publishingTexts = (publishing: Publishing): string[] => PUBLISHING_FIELDS.map(({ key }) => publishing[key].trim())
 
 // The text of each print field that is compared. A setting that still has its default counts as empty.
-const printTexts = (history: HistoryEntry[], folder: string, print: PrintSettings): string[] => [
-  print.scope === 'translation' ? '' : (PRINT_SCOPES.find(({ scope }) => scope === print.scope)?.label ?? ''),
-  pickedTitles(print, folder, history).join(', '),
+const printTexts = (chapters: HistoryEntry[], print: PrintSettings): string[] => [
+  print.scope === 'folder' ? 'Whole folder' : '',
+  print.originals ? 'Included' : '',
+  hasNoteChoices(print) ? `${print.notes ? 'Included' : 'Left out'}${print.markdownNotes ? ', converted from Markdown' : ''}` : '',
+  hasListChoices(print)
+    ? printRows(print, chapters)
+        .filter((row) => print.originals || row.kind !== 'original')
+        .map((row) => `${print.excluded.includes(row.key) ? '☐' : '☑'} ${row.label}${print.comments.includes(row.key) ? ' (comments)' : ''}`)
+        .join(', ')
+    : '',
 ]
 
 // The other translations of the folder of `own`.
@@ -105,11 +112,12 @@ export function mergedPublishing(history: HistoryEntry[], own: OwnPublishing): P
 /** What stops the print settings of a translation from being shared with the other translations of its folder; empty when they can be shared. */
 export function printConflicts(history: HistoryEntry[], own: OwnPrint): Conflict[] {
   if (!own.folder) return []
+  const chapters = history.filter((h) => h.folder === own.folder)
   return conflictsOf(
-    ['Text', 'Picked translations'],
+    ['Texts', 'Originals', 'Publishing notes', 'Contents list'],
     [
-      { holder: { id: own.id, title: own.title, own: true }, texts: printTexts(history, own.folder, own.print) },
-      ...othersOf(history, own).map((h) => ({ holder: holderOf(h), texts: printTexts(history, own.folder, h.print) })),
+      { holder: { id: own.id, title: own.title, own: true }, texts: printTexts(chapters, own.print) },
+      ...othersOf(history, own).map((h) => ({ holder: holderOf(h), texts: printTexts(chapters, h.print) })),
     ],
   )
 }
@@ -117,10 +125,13 @@ export function printConflicts(history: HistoryEntry[], own: OwnPrint): Conflict
 /** The print settings the folder gets when the translations agree, in the same way as mergedLanguages. */
 export function mergedPrint(history: HistoryEntry[], own: OwnPrint): PrintSettings {
   const all = [own.print, ...othersOf(history, own).map((h) => h.print)]
-  const merged = defaultPrint()
-  merged.scope = all.map((print) => print.scope).find((scope) => scope !== 'translation') ?? merged.scope
-  merged.picked = all.map((print) => print.picked).find((picked) => picked.length > 0) ?? merged.picked
-  return merged
+  // Each group of fields comes from the first translation that has made a choice in it.
+  const first = (chosen: (print: PrintSettings) => boolean) => all.find(chosen) ?? defaultPrint()
+  const { scope } = first((print) => print.scope !== 'translation')
+  const { originals } = first((print) => print.originals)
+  const { notes, markdownNotes } = first(hasNoteChoices)
+  const { order, excluded, comments } = first(hasListChoices)
+  return { scope, originals, notes, markdownNotes, order, excluded, comments }
 }
 
 type Sharing = Pick<StoredState, 'folderLanguages' | 'folderPublishing' | 'folderPrint' | 'history' | 'draft'>

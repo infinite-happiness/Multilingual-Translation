@@ -1,7 +1,7 @@
 import { isObject } from '../../lib/validate'
 import type { FolderLanguages, SentenceItem, SourceLanguage } from '../../store/useStore'
 import type { DictTranslation, DictWord, Dictionary } from '../dictionary/types'
-import { isPrintScope, type ExportedPrint } from '../translation/print'
+import { defaultPrint, isPrintScope, type ExportedPrint } from '../translation/print'
 import { PUBLISHING_FIELDS, emptyPublishing, type Publishing } from '../translation/publishing'
 import { EXPORT_APP, EXPORT_VERSION, type ExportFile, type ExportedFolder, type ExportedTranslation } from './format'
 
@@ -191,16 +191,27 @@ function readPublishing(value: unknown, where: string, log: IssueLog, forFolder:
   return publishing
 }
 
-/** Print settings, which files without them leave out, so their absence is not reported. */
+/** Print settings, which may be left out wholly or in part, so their absence is not reported. */
 function readPrint(value: unknown, where: string, log: IssueLog): ExportedPrint | undefined {
   if (value === undefined) return undefined
-  if (!isObject(value) || !isPrintScope(value.scope)) {
-    log.addIgnored(`${where}: print (not in a known form, left out)`)
+  if (!isObject(value)) {
+    log.addIgnored(`${where}: print (expected an object, found ${describe(value)}, left out)`)
     return undefined
   }
   const place = `${where}, print`
-  reportUnknownKeys(value, ['scope', 'pickedTitles'], place, log)
-  return { scope: value.scope, pickedTitles: readList(value, 'pickedTitles', place, log).filter(isText) }
+  const fallback = defaultPrint()
+  reportUnknownKeys(value, Object.keys(fallback), place, log)
+  const flag = (key: 'originals' | 'notes' | 'markdownNotes') => readValue(value, key, place, log, isFlag, 'true or false', fallback[key])
+  const texts = (key: 'order' | 'excluded' | 'comments') => readList(value, key, place, log).filter(isText)
+  return {
+    scope: readValue(value, 'scope', place, log, isPrintScope, 'a known choice', fallback.scope),
+    originals: flag('originals'),
+    notes: flag('notes'),
+    markdownNotes: flag('markdownNotes'),
+    order: texts('order'),
+    excluded: texts('excluded'),
+    comments: texts('comments'),
+  }
 }
 
 function readSentences(source: Record<string, unknown>, where: string, log: IssueLog): SentenceItem[] {

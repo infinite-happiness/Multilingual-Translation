@@ -15,7 +15,13 @@ export const isFolderLanguages = (value: unknown): boolean => isObject(value) &&
 
 export const isPublishing = (value: unknown): boolean => isObject(value) && PUBLISHING_FIELDS.every(({ key }) => isString(value[key])) && isString(value.sourceUrl)
 
-export const isPrint = (value: unknown): boolean => isObject(value) && isPrintScope(value.scope) && Array.isArray(value.picked) && value.picked.every(isString)
+const isStringList = (value: unknown): boolean => Array.isArray(value) && value.every(isString)
+
+export const isPrint = (value: unknown): boolean =>
+  isObject(value) &&
+  isPrintScope(value.scope) &&
+  ['originals', 'notes', 'markdownNotes'].every((key) => typeof value[key] === 'boolean') &&
+  ['order', 'excluded', 'comments'].every((key) => isStringList(value[key]))
 
 export const isSentenceList = (value: unknown): boolean =>
   Array.isArray(value) &&

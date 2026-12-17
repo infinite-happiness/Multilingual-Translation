@@ -1,7 +1,7 @@
 import type { StepKey } from '../features/translation/steps'
 import type { Dictionary } from '../features/dictionary/types'
 import { unshareIncompleteFolders } from '../features/translation/folderSharing'
-import { defaultPrint } from '../features/translation/print'
+import { defaultPrint, type PrintSettings } from '../features/translation/print'
 import { draftOf, emptyDraft, type Draft, type HistoryEntry, type StoredState } from '../store/useStore'
 import { isDictionary, isObject, isPrint, isPublishing, isSentenceList, isSourceLanguages } from '../lib/validate'
 
@@ -23,6 +23,10 @@ const withNotes = (publishing: object) => ({ ...publishing, notes: '' })
 
 // The translations of an older version have no print settings.
 const withPrint = <T extends object>(item: T) => ({ ...item, print: defaultPrint(), useFolderPrint: false })
+
+// Print settings that lack fields get the defaults for those.
+const completePrint = (print: PrintSettings): PrintSettings => ({ ...defaultPrint(), ...print })
+const withCompletePrint = <T extends { print: PrintSettings }>(item: T): T => ({ ...item, print: completePrint(item.print) })
 
 // Each step converts the records of one format version to the next, so the first one converts version 13.
 // A change to what is saved adds a step here, and that raises FORMAT_VERSION.
@@ -237,10 +241,10 @@ export function fromRecords(rows: [string, unknown][]): { state: StoredState; up
     openFolders: meta.openFolders,
     folderLanguages: meta.folderLanguages,
     folderPublishing: meta.folderPublishing,
-    folderPrint: meta.folderPrint,
+    folderPrint: Object.fromEntries(Object.entries(meta.folderPrint).map(([folder, print]) => [folder, completePrint(print)])),
     dictionaries,
-    history,
-    draft,
+    history: history.map(withCompletePrint),
+    draft: withCompletePrint(draft),
   }
   if (!isValidState(state)) throw new Error('The saved data is damaged.')
   // A folder shares data with all its translations or with none, so a folder that is only partly ticked is unticked. When that changes
