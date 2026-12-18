@@ -41,7 +41,7 @@ export function TranslationProgress({ number, showCompleted }: Props) {
           This session: {formatTime(time)}
           {started && (
             <button type="button" onClick={restartSession} className="ml-2 cursor-pointer hover:underline">
-              restart
+              restart timer
             </button>
           )}
         </p>
