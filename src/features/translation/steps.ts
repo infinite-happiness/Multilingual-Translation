@@ -22,7 +22,7 @@ export const STEPS: readonly StepDef[] = [
   { key: 'errors', title: 'Error check', needsText: true },
   { key: 'final', title: 'Final text', needsText: true },
   { key: 'backup', title: 'Backup' },
-  { key: 'print', title: 'Print', needsText: true },
+  { key: 'print', title: 'Print layout', needsText: true },
   { key: 'audiobook', title: 'Audiobook' },
 ]
 

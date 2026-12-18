@@ -109,50 +109,40 @@ export function PrintStep() {
     )
   }
 
-  return (
-    <div className="space-y-4">
-      {folder && (
-        <ShareWithFolder
-          label="Use for the whole folder"
-          hint="Every translation in the folder uses these print settings."
-          checked={useFolderPrint}
-          onChange={setUseFolderPrint}
-          conflicts={useFolderPrint ? [] : printConflicts(history, draft)}
-          step="print"
-        />
-      )}
-
-      <Collapsible title="Step 1: Texts">
-        <fieldset className="space-y-2 text-sm">
-          <legend className="sr-only">Texts in the document</legend>
-          {PRINT_SCOPES.map((option) => (
-            <label key={option.scope} className="flex items-center gap-2">
-              <input
-                type="radio"
-                name="print-scope"
-                checked={scope === option.scope}
-                disabled={!folder && option.scope === 'folder'}
-                onChange={() => setPrint({ ...print, scope: option.scope })}
-                className="size-4 accent-(--accent)"
-              />
-              {option.label}
-            </label>
-          ))}
-          {!folder && <p className="text-(--muted)">This translation is not in a folder.</p>}
-        </fieldset>
-      </Collapsible>
-
-      <Collapsible title="Step 2: Contents">
+  // The steps of the form, numbered by their order in this list.
+  const printSteps = [
+    {
+      title: 'Contents',
+      content: (
         <div className="max-w-prose space-y-4">
-          <div>
+          <fieldset className="space-y-2 text-sm">
+            <legend className="sr-only">Texts in the document</legend>
+            {PRINT_SCOPES.map((option) => (
+              <label key={option.scope} className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="print-scope"
+                  checked={scope === option.scope}
+                  disabled={!folder && option.scope === 'folder'}
+                  onChange={() => setPrint({ ...print, scope: option.scope })}
+                  className="size-4 accent-(--accent)"
+                />
+                {option.label}
+              </label>
+            ))}
+            {!folder && <p className="text-(--muted)">This translation is not in a folder.</p>}
+          </fieldset>
+          <div className="border-t border-(--line) pt-3">
             <Checkbox state={translationState} label="Translation" onChange={toggleTranslations} />
             <Checkbox state={originalState} label="Originals" onChange={toggleOriginals} />
           </div>
           <ul className="space-y-1 border-t border-(--line) pt-3">{shown.map(rowItem)}</ul>
         </div>
-      </Collapsible>
-
-      <Collapsible title="Step 3: Paper">
+      ),
+    },
+    {
+      title: 'Paper',
+      content: (
         <div className="max-w-prose space-y-4">
           <label className="block text-sm">
             Paper size
@@ -184,7 +174,29 @@ export function PrintStep() {
             <p className="mt-2 text-sm text-(--muted)">The inside margin is the one at the binding.</p>
           </fieldset>
         </div>
-      </Collapsible>
+      ),
+    },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <p className="max-w-prose text-sm leading-relaxed text-(--tone-orange)">This step is under development. Nothing can be done in it right now.</p>
+      {folder && (
+        <ShareWithFolder
+          label="Use for the whole folder"
+          hint="Every translation in the folder uses these print settings."
+          checked={useFolderPrint}
+          onChange={setUseFolderPrint}
+          conflicts={useFolderPrint ? [] : printConflicts(history, draft)}
+          step="print"
+        />
+      )}
+
+      {printSteps.map((step, index) => (
+        <Collapsible key={step.title} title={`Step ${index + 1}: ${step.title}`}>
+          {step.content}
+        </Collapsible>
+      ))}
     </div>
   )
 }
